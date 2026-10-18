@@ -192,7 +192,6 @@ declare
   v_code        text := null;
   v_reason      text;
   v_rec         public.promo_codes;
-  v_chk         record;
   v_sale        uuid := null;
   v_sale_p      integer;
   v_promo_p     integer;
@@ -251,9 +250,8 @@ begin
   if v_sale is not null then v_amount := v_sale_p; end if;
 
   if p_promo is not null and btrim(p_promo) <> '' then
-    select * into v_chk from public._promo_check(p_promo, p_game_slug, v_user);
-    v_reason := v_chk.reason;
-    v_rec    := v_chk.rec;
+    select c.reason, c.rec into v_reason, v_rec
+      from public._promo_check(p_promo, p_game_slug, v_user) as c;
     if v_reason is null and v_rec.kind = 'discount' then
       v_promo_p := public._promo_apply(v_rec, v_full);
       if v_promo_p < v_amount then
