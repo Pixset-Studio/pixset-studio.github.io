@@ -56,11 +56,15 @@ function fmt(iso, lang) {
   } catch { return String(iso).slice(0, 10); }
 }
 
-/** Плашка: «🔥 РАСПРОДАЖА −30% · до 30 сентября» сразу на двух языках. */
+/** Плашка: «🔥 ОСЕННЯЯ РАСПРОДАЖА −30% · до 30 сентября» сразу на двух языках.
+ *  Название распродажи вместо слова «РАСПРОДАЖА», а не рядом с ним — иначе
+ *  выходило «РАСПРОДАЖА −17% · … · Осенняя распродажа». Нет названия — прежний
+ *  общий текст. */
 export function saleBadgeHtml(sale) {
   const off = esc(saleOffText(sale));
-  return `<span data-l="ru">🔥 РАСПРОДАЖА ${off} · до ${esc(fmt(sale.ends_at, 'ru'))}</span>`
-       + `<span data-l="en">🔥 SALE ${off} · until ${esc(fmt(sale.ends_at, 'en'))}</span>`;
+  const name = sale.title ? esc(String(sale.title).toUpperCase()) : '';
+  return `<span data-l="ru">🔥 ${name || 'РАСПРОДАЖА'} ${off} · до ${esc(fmt(sale.ends_at, 'ru'))}</span>`
+       + `<span data-l="en">🔥 ${name || 'SALE'} ${off} · until ${esc(fmt(sale.ends_at, 'en'))}</span>`;
 }
 
 /** Цена с зачёркнутой старой — HTML для любого блока с ценой. */

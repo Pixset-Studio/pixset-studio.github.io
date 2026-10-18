@@ -304,8 +304,7 @@ function tile(game, owned, isHero) {
                local ? ` <small class="dim" style="font-size:13px">(${esc(local)})</small>` : ''}</span>
              <a class="btn solid" href="${esc(href)}">${esc(L('Купить', 'Buy'))}</a>`}
       </div>
-      ${!owned && sale ? `<div class="note" style="margin-top:4px;font-size:14px"><b>${saleBadgeHtml(sale)}</b>${
-        sale.title ? ` · ${esc(sale.title)}` : ''}</div>` : ''}
+      ${!owned && sale ? `<div class="note" style="margin-top:4px;font-size:14px"><b>${saleBadgeHtml(sale)}</b></div>` : ''}
       ${!owned && !settings.payments_enabled ? offlineNote() : ''}
     </div>`;
 }

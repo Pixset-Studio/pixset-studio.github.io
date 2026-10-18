@@ -759,6 +759,7 @@ import {
   adminListRegionRequests, adminDecideRegionRequest,
   adminBan, adminUnban, adminListBans,
   adminPromoList, adminPromoSave, adminPromoDelete, adminPromoUses, getGames,
+  adminListPaymentEvents,
 } from '/byte-blaster/assets/pixset-auth.js?v=822f1690';
 import {
   paintNickBadges, forgetNickBadges, gameIconHtml, sortableRows,
@@ -1311,6 +1312,30 @@ $('gaSlSave').onclick = async () => {
   } catch (err) { say(humanError(err)); }
   finally { $('gaSlSave').disabled = false; }
 };
+
+// Уведомления ЮKassa как есть — для разбора, когда оплата пришла, а игра не
+// открылась. «Не найден» = платёж не привязался ни к одному заказу.
+async function loadPaymentEvents() {
+  let rows;
+  try { rows = await adminListPaymentEvents(); }
+  catch (err) {
+    $('gaEventsTbl').innerHTML = `<tr><td class="dim">${esc(humanError(err))}</td></tr>`;
+    return;
+  }
+  $('gaEventsTbl').innerHTML = rows.length
+    ? '<tr><th>Когда</th><th>Событие</th><th>Заказ</th><th>Данные</th></tr>' +
+      rows.map((e) => `<tr>
+          <td>${esc(new Date(e.received_at).toLocaleString('ru-RU'))}</td>
+          <td>${esc(e.event_type || '—')}</td>
+          <td>${e.matched
+            ? `<span class="chip">${esc(String(e.order_id).slice(0, 8))}</span>`
+            : '<span class="chip off">не найден</span>'}</td>
+          <td><details><summary style="cursor:pointer">показать</summary>
+            <pre style="white-space:pre-wrap;font-size:12px;margin-top:6px">${
+              esc(JSON.stringify(e.payload, null, 1))}</pre></details></td>
+        </tr>`).join('')
+    : '<tr><td class="dim">Оплат пока не было</td></tr>';
+}
 
 async function loadOrders() {
   const rows = (await adminListOrders()).filter((o) => o.game_slug === GAME);
@@ -2102,7 +2127,7 @@ async function refreshAll() {
   await fillPromoGames();                  // названия игр нужны списку кодов
   await Promise.all([loadStats(), loadChannels(), loadReleases(), loadPlayers(), loadOrders(),
     loadAnnouncements(), loadBadges(), loadRegionRequests(), loadBans(), loadPromos(),
-    loadPayAutoToggle(), loadPendingOrders(), loadSalesAdmin()]);
+    loadPayAutoToggle(), loadPendingOrders(), loadSalesAdmin(), loadPaymentEvents()]);
 }
 
 // График подстраивается под ширину окна — перерисовываем без перезапроса.
