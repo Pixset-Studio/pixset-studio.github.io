@@ -1,222 +1,204 @@
 <!DOCTYPE html>
-<html lang="ru" data-site-lang="ru">
+<html lang="ru"
+      data-title-ru="Вики — HEARTHHOLD"
+      data-title-en="Wiki — HEARTHHOLD"
+      data-desc-ru="Полная энциклопедия Hearthhold: очаг, постройки, 12 профессий, приручение 10 пород животных, дороги 5 уровней, сезоны и бои с рейдерами."
+      data-desc-en="Complete Hearthhold encyclopedia: hearth heat, 25 buildings, 12 professions, 10 animal breeds, 5 road tiers, seasons, and bandit skirmishes.">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Вики — HEARTHHOLD</title>
-  <meta name="description" content="Полная энциклопедия Hearthhold: постройки, профессии, приручение 10 пород животных, дороги 5 уровней, механики выживания и смена сезонов.">
+  <meta name="description" content="Полная энциклопедия Hearthhold: очаг, постройки, 12 профессий, приручение 10 пород животных, дороги 5 уровней, сезоны и бои с рейдерами.">
+  <meta name="theme-color" content="#080604">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/site.css">
+  <script>(function(){try{var s=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('hhSiteLang');if(s!=='ru'&&s!=='en'){var L=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';s=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(L)?'ru':'en';}document.documentElement.setAttribute('data-site-lang',s);document.documentElement.setAttribute('lang',s);}catch(e){document.documentElement.setAttribute('data-site-lang','ru');}})();</script>
 </head>
 <body>
-
-  <!-- Шапка сайта -->
-  <header class="top">
-    <div class="wrap">
-      <a class="brand" href="../">
-        <img src="../assets/logo.png" alt="Hearthhold">
-        HEARTHHOLD
-      </a>
-      
-      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
-        <img src="../assets/pixset-mark.png" alt="">
-        <span data-l="ru">СТУДИЯ</span>
-        <span data-l="en">STUDIO</span>
-      </a>
-
-      <button class="burger" id="burger" aria-label="Меню">☰</button>
-
-      <nav class="main">
-        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-        <a href="./" aria-current="page"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-        <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-        <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-        <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-        <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-        <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-        <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
-        
-        <span class="langsw">
-          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </span>
-
-        <a class="btn-play" href="../game/">
-          <span data-l="ru">▶ ИГРАТЬ</span>
-          <span data-l="en">▶ PLAY NOW</span>
-        </a>
-      </nav>
-    </div>
-  </header>
-
-  <!-- Мобильное меню -->
-  <div id="mobileNav">
-    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
-    <a href="./"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-    <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-    <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-    <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-    <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-    <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-    <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img class="brand-ico" src="../assets/logo.png" alt="">HEARTHHOLD</a>
+    <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio"><img src="../assets/pixset-mark.png" alt="" width="18" height="18"><span data-l="ru">СТУДИЯ</span><span data-l="en">STUDIO</span></a>
+    <nav class="main">
+      <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+      <a href="./" aria-current="page"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+      <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+      <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+      <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+      <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+      <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+      <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+      <span class="langsw">
+        <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </span>
+    </nav>
   </div>
+</header>
 
-  <main style="padding-top: 30px;">
-    <div class="wrap">
-      <h1>
-        <span data-l="ru">ЭНЦИКЛОПЕДИЯ HEARTHHOLD</span>
-        <span data-l="en">HEARTHHOLD ENCYCLOPEDIA</span>
-      </h1>
-      <p class="lead" data-l="ru">
-        Полное руководство по правилам жизни поселения: от поддержания священного пламени до разведения редких пород волков и отражения набегов.
-      </p>
-      <p class="lead" data-l="en">
-        Comprehensive guide to village survival: from tending the sacred hearth to breeding rare wolf hounds and fending off bandit raiders.
-      </p>
-
-      <div class="wiki-layout">
-        <!-- Боковая колонка-навигатор -->
-        <aside class="wiki-sidebar">
-          <h4><span data-l="ru">Разделы вики</span><span data-l="en">Wiki Contents</span></h4>
-          <a href="#hearth"><span data-l="ru">🔥 Очаг и тепло</span><span data-l="en">🔥 Hearth & Heat</span></a>
-          <a href="#buildings"><span data-l="ru">🏠 Здания и постройки</span><span data-l="en">🏠 Buildings & Upgrades</span></a>
-          <a href="#professions"><span data-l="ru">⚒️ Профессии жителей</span><span data-l="en">⚒️ Villager Professions</span></a>
-          <a href="#animals"><span data-l="ru">🐺 Животные и укрощение</span><span data-l="en">🐺 Animals & Taming</span></a>
-          <a href="#roads"><span data-l="ru">🛣️ Дороги и маршруты</span><span data-l="en">🛣️ Roads & Movement</span></a>
-          <a href="#seasons"><span data-l="ru">❄️ Времена года</span><span data-l="en">❄️ Seasons & Winter</span></a>
-          <a href="#raids"><span data-l="ru">⚔️ Разбойники и бои</span><span data-l="en">⚔️ Raiders & Combat</span></a>
-        </aside>
-
-        <!-- Основной контент статей -->
-        <div class="wiki-content">
-          <!-- 1. Очаг -->
-          <article class="wiki-block" id="hearth">
-            <h3><span data-l="ru">🔥 Сердце поселения — Костёр и Очаг</span><span data-l="en">🔥 The Core — Campfire & Hearth</span></h3>
-            <span class="badge-tag orange"><span data-l="ru">Ключевая механика</span><span data-l="en">Core Mechanic</span></span>
-            <span class="badge-tag"><span data-l="ru">Радиус тепла: 18 клеток</span><span data-l="en">Warmth Radius: 18 tiles</span></span>
-            
-            <p data-l="ru" style="margin-top: 12px;">
-              Костёр является центром вашей цивилизации. Он служит стартовым складом припасов (вместимость 250 ед.), освещает окрестности и излучает жизненно необходимое тепло.
-              Каждый житель в радиусе очага восстанавливает температуру тела и не замерзает зимой. Если костёр погаснет из-за нехватки дров, всё поселение окажется под угрозой вымерзания.
-            </p>
-            <p data-l="en" style="margin-top: 12px;">
-              The campfire is the heart of your colony. It acts as the initial stockpile (capacity 250 units), illuminates the gloom, and emits life-saving heat.
-              Settlers within warmth range avoid hypothermia in winter. If fuel runs out, the settlement quickly freezes.
-            </p>
-          </article>
-
-          <!-- 2. Здания -->
-          <article class="wiki-block" id="buildings">
-            <h3><span data-l="ru">🏠 Здания и архитектура</span><span data-l="en">🏠 Buildings & Upgrades</span></h3>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th><span data-l="ru">Постройка</span><span data-l="en">Building</span></th>
-                    <th><span data-l="ru">Стоимость</span><span data-l="en">Cost</span></th>
-                    <th><span data-l="ru">Вместимость / Функция</span><span data-l="en">Function / Capacity</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><b><span data-l="ru">Хижина</span><span data-l="en">Hut</span></b></td>
-                    <td>10 <span data-l="ru">Древесины</span><span data-l="en">Wood</span></td>
-                    <td><span data-l="ru">Дом для 2 жителей. Защита от холода во время сна.</span><span data-l="en">Shelter for 2 settlers. Cold protection while asleep.</span></td>
-                  </tr>
-                  <tr>
-                    <td><b><span data-l="ru">Склад</span><span data-l="en">Stockpile</span></b></td>
-                    <td>20 <span data-l="ru">Древесины</span><span data-l="en">Wood</span></td>
-                    <td><span data-l="ru">+500 к вместимости ресурсов поселения.</span><span data-l="en">+500 colony resource capacity.</span></td>
-                  </tr>
-                  <tr>
-                    <td><b><span data-l="ru">Ферма и поле</span><span data-l="en">Farm & Field</span></b></td>
-                    <td>15 <span data-l="ru">Древесины</span><span data-l="en">Wood</span></td>
-                    <td><span data-l="ru">Производство зерна и моркови. Требует 1 фермера.</span><span data-l="en">Wheat & carrot cultivation. Employs 1 farmer.</span></td>
-                  </tr>
-                  <tr>
-                    <td><b><span data-l="ru">Загон для скота</span><span data-l="en">Animal Pen</span></b></td>
-                    <td>25 <span data-l="ru">Древесины</span><span data-l="en">Wood</span> + 5 <span data-l="ru">Камня</span><span data-l="en">Stone</span></td>
-                    <td><span data-l="ru">Вмещает до 4 прирученных животных (лимит строения).</span><span data-l="en">Houses up to 4 tamed livestock/pets (building limit).</span></td>
-                  </tr>
-                  <tr>
-                    <td><b><span data-l="ru">Питомник псов</span><span data-l="en">Kennel</span></b></td>
-                    <td>30 <span data-l="ru">Дерева</span><span data-l="en">Wood</span> + 10 <span data-l="ru">Камня</span><span data-l="en">Stone</span></td>
-                    <td><span data-l="ru">Рабочее место Укротителя. Позволяет приручать волков.</span><span data-l="en">Animal Handler workplace. Enables wolf taming.</span></td>
-                  </tr>
-                  <tr>
-                    <td><b><span data-l="ru">Сторожевая вышка</span><span data-l="en">Watchtower</span></b></td>
-                    <td>40 <span data-l="ru">Камня</span><span data-l="en">Stone</span></td>
-                    <td><span data-l="ru">Дальность обзора +25 клеток. Лучник атакует рейдеров.</span><span data-l="en">+25 tiles line of sight. Archer repels hostile raiders.</span></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </article>
-
-          <!-- 3. Профессии -->
-          <article class="wiki-block" id="professions">
-            <h3><span data-l="ru">⚒️ Профессии и распределение труда</span><span data-l="en">⚒️ Professions & Labor</span></h3>
-            <p data-l="ru">В Hearthhold действует 12 специализированных ролей:</p>
-            <p data-l="en">Hearthhold features 12 specialized roles:</p>
-            <ul style="font-family: var(--mono); color: var(--text-dim); line-height: 1.8;">
-              <li><b><span data-l="ru">Строитель</span><span data-l="en">Builder</span></b> — <span data-l="ru">немедленно выдвигается на стройплощадки, возводит здания и мостит дороги с анимацией ударов молота.</span><span data-l="en">immediately dispatches to sites, builds structures and paves roads with hammer strikes.</span></li>
-              <li><b><span data-l="ru">Дровосек</span><span data-l="en">Woodcutter</span></b> — <span data-l="ru">рубит деревья в радиусе рабочей зоны, снабжает склад дровами.</span><span data-l="en">chops trees within assigned work radius, feeds the wood stockpile.</span></li>
-              <li><b><span data-l="ru">Шахтёр</span><span data-l="en">Miner</span></b> — <span data-l="ru">добывает камень и минералы из скальных образований.</span><span data-l="en">extracts stone and ores from mountain rock faces.</span></li>
-              <li><b><span data-l="ru">Фермер</span><span data-l="en">Farmer</span></b> — <span data-l="ru">вспахивает грядки, сеет семена весной и собирает сытный урожай осенью.</span><span data-l="en">tills soil, sows wheat in spring, and harvests crops in autumn.</span></li>
-              <li><b><span data-l="ru">Укротитель животных</span><span data-l="en">Animal Handler</span></b> — <span data-l="ru">единственный специалист, способный приручать диких зверей в пределах лимита зданий.</span><span data-l="en">the only specialist licensed to tame wild creatures up to building limits.</span></li>
-              <li><b><span data-l="ru">Охранник</span><span data-l="en">Guard</span></b> — <span data-l="ru">патрулирует границы, вступает в 3D ближний бой с нападающими разбойниками.</span><span data-l="en">patrols perimeter borders, enters 3D combat against raiding bandits.</span></li>
-            </ul>
-          </article>
-
-          <!-- 4. Животные -->
-          <article class="wiki-block" id="animals">
-            <h3><span data-l="ru">🐺 Фауна, 10 пород и приручение</span><span data-l="en">🐺 Animals, 10 Breeds & Taming</span></h3>
-            <span class="badge-tag green"><span data-l="ru">Специализированная система</span><span data-l="en">Specialized System</span></span>
-            <p data-l="ru">
-              Дикие животные свободно бродят по лесам и полянам. Просто так приручить зверя нельзя — для этого требуется построить загон или питомник и назначить обученного укротителя.
-              Каждый вид имеет ровно <b>10 уникальных пород</b> с индивидуальными оттенками шерсти, именами и поведением.
-            </p>
-            <p data-l="en">
-              Wild beasts roam forests and meadows freely. Animals cannot be tamed casually — doing so requires an animal building and an employed animal handler.
-              Each species possesses exactly <b>10 distinct breeds</b> with unique coats, names, and traits.
-            </p>
-          </article>
-
-          <!-- 5. Дороги -->
-          <article class="wiki-block" id="roads">
-            <h3><span data-l="ru">🛣️ 5 уровней дорог и алгоритм A*</span><span data-l="en">🛣️ 5 Road Tiers & A* Navigation</span></h3>
-            <p data-l="ru">
-              Дороги снижают сопротивление движению: от утоптанной земли (0.9×) до царской мостовой (0.56×). Жители автоматически выбирают самые быстрые маршруты благодаря WA* с октиль-эвристикой.
-            </p>
-            <p data-l="en">
-              Roads drastically reduce movement cost: from dirt trail (0.9×) to royal cobble (0.56×). Settlers always pick the quickest paths thanks to WA* octile heuristics.
-            </p>
-          </article>
-        </div>
-      </div>
+<div class="wrap wiki">
+  <aside class="toc">
+    <h4><span data-l="ru">СОДЕРЖАНИЕ</span><span data-l="en">CONTENTS</span></h4>
+    <input type="search" id="tocFind" placeholder="Поиск по разделам…" aria-label="Поиск по разделам">
+    <div id="tocList">
+      <a href="#overview"><span data-l="ru">Обзор</span><span data-l="en">Overview</span></a>
+      <a href="#hearth"><span data-l="ru">Очаг и тепло</span><span data-l="en">Hearth &amp; Heat</span></a>
+      <a href="#buildings"><span data-l="ru">Постройки</span><span data-l="en">Buildings</span></a>
+      <a href="#professions"><span data-l="ru">Профессии и вспашка</span><span data-l="en">Professions &amp; Farming</span></a>
+      <a href="#animals"><span data-l="ru">Животные и 10 пород</span><span data-l="en">Fauna &amp; 10 Breeds</span></a>
+      <a href="#flora"><span data-l="ru">10 видов деревьев</span><span data-l="en">10 Tree Species</span></a>
+      <a href="#roads"><span data-l="ru">Дороги и поиск пути</span><span data-l="en">Roads &amp; WA* AI</span></a>
+      <a href="#seasons"><span data-l="ru">Сезоны и погода</span><span data-l="en">Seasons &amp; Weather</span></a>
+      <a href="#combat"><span data-l="ru">Разбойники и торговля</span><span data-l="en">Raiders &amp; Trade</span></a>
+      <a href="#faq"><span data-l="ru">Вопросы и ответы</span><span data-l="en">FAQ</span></a>
     </div>
-  </main>
+  </aside>
 
-  <footer class="bot">
-    <div class="wrap">
-      <div class="copy">
-        <b>HEARTHHOLD</b> · Pixset Studio<br>
-        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
-      </div>
-      <div class="links">
-        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
-        <a href="../leaderboard/"><span data-l="ru">Рекорды</span><span data-l="en">Records</span></a>
-        <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a>
-        <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
-        <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
-      </div>
+  <article>
+    <h1 style="font-size:clamp(18px,4vw,30px)"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></h1>
+    <p class="lead" data-l="ru">Полное руководство по механикам Hearthhold: от поддержания первого костра до разведения 10 пород волков и защиты каменных башен.</p>
+    <p class="lead" data-l="en">Complete Hearthhold survival manual: from tending the first campfire to breeding 10 wolf hounds and defending stone watchtowers.</p>
+
+    <div class="note cy">
+      <span data-l="ru">Используйте поле поиска в оглавлении слева, чтобы мгновенно найти нужное здание, профессию или правило.</span>
+      <span data-l="en">Use the search box in the table of contents on the left to jump straight to any building, job, or rule.</span>
     </div>
-  </footer>
 
-  <script src="../assets/site.js"></script>
+    <section id="overview">
+      <h2><span data-l="ru">ОБЗОР</span><span data-l="en">OVERVIEW</span></h2>
+      <p data-l="ru"><b>Hearthhold</b> — воксельный градостроительный симулятор выживания от Pixset Studio. Вы управляете северным поселением вокруг священного костра: расставляете хижины и мастерские, прокладываете дороги, рисуете кистью угодья и помогаете людям пережить суровую зиму.</p>
+      <p data-l="en"><b>Hearthhold</b> is a voxel colony survival simulator by Pixset Studio. Guide a northern settlement around its sacred campfire: construct homes and workshops, paint work zones, pave roads, and help villagers endure harsh winters.</p>
+      <div class="tw"><table><tbody>
+        <tr><th><span data-l="ru">Жанр</span><span data-l="en">Genre</span></th><td><span data-l="ru">3D-симулятор поселения, выживание</span><span data-l="en">3D colony simulator, survival</span></td></tr>
+        <tr><th><span data-l="ru">Зданий и дорог</span><span data-l="en">Structures</span></th><td><span data-l="ru">25 типов построек (до 5 уровней улучшения) + 5 видов дорог</span><span data-l="en">25 building types (up to tier 5 upgrades) + 5 road tiers</span></td></tr>
+        <tr><th><span data-l="ru">Профессий</span><span data-l="en">Professions</span></th><td>12</td></tr>
+        <tr><th><span data-l="ru">Фауна</span><span data-l="en">Wildlife</span></th><td><span data-l="ru">7 видов домашнего скота, 8 видов диких зверей (по 10 пород)</span><span data-l="en">7 livestock, 8 wild fauna (10 breeds per species)</span></td></tr>
+        <tr><th><span data-l="ru">Режимы карты</span><span data-l="en">World Modes</span></th><td><span data-l="ru">Обычный, Случайный, Плоский и Кастомный (до 500x500) · 12 биомов</span><span data-l="en">Normal, Random, Flat &amp; Custom (up to 500x500) · 12 biomes</span></td></tr>
+        <tr><th><span data-l="ru">Сложность</span><span data-l="en">Difficulty</span></th><td><span data-l="ru">Мирная, Лёгкая, Средняя, Сложная, Хардкор</span><span data-l="en">Peaceful, Easy, Normal, Hard, Hardcore</span></td></tr>
+        <tr><th><span data-l="ru">Версия</span><span data-l="en">Version</span></th><td>0.1.0</td></tr>
+      </tbody></table></div>
+    </section>
+
+    <section id="hearth">
+      <h2><span data-l="ru">ОЧАГ И ТЕПЛО</span><span data-l="en">HEARTH &amp; HEAT</span></h2>
+      <p data-l="ru">Костёр — центр вашей цивилизации. Он служит начальным складом припасов (250 ед.), освещает ночь живым шейдерным пламенем и излучает тепло в радиусе 18 клеток.</p>
+      <p data-l="en">The campfire is the heart of your colony. It acts as the initial stockpile (250 capacity), lights up the dark with volumetric GLSL flames, and projects warmth across 18 tiles.</p>
+      <div class="note">
+        <span data-l="ru">Если дрова заканчиваются и пламя гаснет, жители стремительно теряют тепло тела и рискуют замёрзнуть даже в хижинах. Заготавливайте дрова до наступления зимы!</span>
+        <span data-l="en">If firewood runs out and the flame dies, settlers lose warmth rapidly even indoors. Gather firewood stockpiles before winter arrives.</span>
+      </div>
+      <p data-l="ru">Все <b>14 типов огненных построек</b> (костры, уличные жаровни, факелы, канделябры, кузницы, домницы, маяки) переведены на единый GLSL-шейдер с турбулентностью пламени и углями, а стеклянные фонари дают мягкое локальное свечение.</p>
+      <p data-l="en">All <b>14 fire-bearing structures</b> (campfires, braziers, torches, candelabras, forges, smelters, lighthouses) render volumetric GLSL flames and embers, while street lanterns cast focused amber light cones.</p>
+    </section>
+
+    <section id="buildings">
+      <h2><span data-l="ru">ОСНОВНЫЕ ПОСТРОЙКИ</span><span data-l="en">BUILDINGS &amp; UPGRADES</span></h2>
+      <div class="tw"><table>
+        <thead>
+          <tr>
+            <th><span data-l="ru">Постройка</span><span data-l="en">Building</span></th>
+            <th><span data-l="ru">Базовая стоимость</span><span data-l="en">Base Cost</span></th>
+            <th><span data-l="ru">Назначение</span><span data-l="en">Function</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><b><span data-l="ru">Хижина</span><span data-l="en">Hut</span></b></td><td>10 <span data-l="ru">дерева</span><span data-l="en">wood</span></td><td><span data-l="ru">Дом для жителей, защита от холода во сне и восстановление сил.</span><span data-l="en">Housing for settlers, warmth protection while sleeping.</span></td></tr>
+          <tr><td><b><span data-l="ru">Склад и амбар</span><span data-l="en">Stockpile &amp; Granary</span></b></td><td>20 <span data-l="ru">дерева</span><span data-l="en">wood</span></td><td><span data-l="ru">Общее расширение хранилища припасов (+500 и выше при улучшении).</span><span data-l="en">Shared resource storage capacity (+500, scales up to tier 5).</span></td></tr>
+          <tr><td><b><span data-l="ru">Ферма и яблоневый сад</span><span data-l="en">Farm &amp; Orchard</span></b></td><td>15 <span data-l="ru">дерева</span><span data-l="en">wood</span></td><td><span data-l="ru">Фермеры сами расчищают кусты и вручную вспахивают клетки под пшеницу и овощи.</span><span data-l="en">Farmers manually clear shrubs and plow soil tile-by-tile for wheat and apples.</span></td></tr>
+          <tr><td><b><span data-l="ru">Загон и скотные дворы</span><span data-l="en">Pens &amp; Stables</span></b></td><td>25 <span data-l="ru">дерева</span><span data-l="en">wood</span> + 5 <span data-l="ru">камня</span><span data-l="en">stone</span></td><td><span data-l="ru">Курятник, козий двор и коровник. Задают строгий лимит прирученных зверей.</span><span data-l="en">Coop, goat yard, and cattle barn. Sets strict housing limit for livestock.</span></td></tr>
+          <tr><td><b><span data-l="ru">Питомник псов</span><span data-l="en">Kennel</span></b></td><td>30 <span data-l="ru">дерева</span><span data-l="en">wood</span> + 10 <span data-l="ru">камня</span><span data-l="en">stone</span></td><td><span data-l="ru">Рабочее место укротителя, открывающее приручение лесных волков.</span><span data-l="en">Animal Handler post that unlocks taming wild forest wolves.</span></td></tr>
+          <tr><td><b><span data-l="ru">Ткацкая и травница</span><span data-l="en">Weaver &amp; Herbalist</span></b></td><td>25 <span data-l="ru">дерева</span><span data-l="en">wood</span> + 10 <span data-l="ru">камня</span><span data-l="en">stone</span></td><td><span data-l="ru">Шерсть в тёплую одежду (-50% расхода дров зимой) и целебные травы от болезней.</span><span data-l="en">Weaves warm coats (halves winter fuel use) and brews healing herbs.</span></td></tr>
+          <tr><td><b><span data-l="ru">Сторожевая вышка</span><span data-l="en">Watchtower</span></b></td><td>40 <span data-l="ru">камня</span><span data-l="en">stone</span></td><td><span data-l="ru">Обзор +25 клеток и дистанционная защита деревни от набегов разбойников.</span><span data-l="en">+25 tile vision and ranged arrow defense against hostile raider squads.</span></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="professions">
+      <h2><span data-l="ru">ПРОФЕССИИ И РЕМЕСЛО</span><span data-l="en">PROFESSIONS &amp; LABOR</span></h2>
+      <p data-l="ru">В колонии действуют 12 ролей. Ремесленники набирают опыт через 5 ступеней мастерства и выполняют очереди заказов. Работу можно задавать тремя способами: радиусом, кистью угодий или точечным обводом ресурсов.</p>
+      <p data-l="en">The colony features 12 specialized roles. Crafters advance through 5 mastery tiers and process build queues. Work areas can be set by building radius, painted zone brushes, or direct resource selection.</p>
+      <ul class="clean">
+        <li><b><span data-l="ru">Строитель</span><span data-l="en">Builder</span></b> — <span data-l="ru">возводит здания, насыпает берега на воду и мостит все 5 уровней дорог.</span><span data-l="en">erects buildings, reclaims water tiles, and paves all 5 road tiers.</span></li>
+        <li><b><span data-l="ru">Дровосек</span><span data-l="en">Woodcutter</span></b> — <span data-l="ru">рубит зрелые деревья выбранных рощ и пополняет запас поленьев у очага.</span><span data-l="en">fells mature trees inside designated groves and feeds hearth firewood.</span></li>
+        <li><b><span data-l="ru">Шахтёр</span><span data-l="en">Miner</span></b> — <span data-l="ru">добывает гранитный камень и железную руду в скальных массивах.</span><span data-l="en">quarries granite stone and mines iron ore from hillside deposits.</span></li>
+        <li><b><span data-l="ru">Фермер и садовник</span><span data-l="en">Farmer &amp; Orchardist</span></b> — <span data-l="ru">выходят с мотыгами, вручную вспахивают клетки земли и выращивают золотую пшеницу.</span><span data-l="en">manually plow earth cell-by-cell with hoes and tend golden wheat crops.</span></li>
+        <li><b><span data-l="ru">Укротитель и скотник</span><span data-l="en">Handler &amp; Herder</span></b> — <span data-l="ru">единственные специалисты для приручения диких зверей и ухода за приплодом.</span><span data-l="en">exclusively handle wild beast taming and seasonal livestock breeding.</span></li>
+        <li><b><span data-l="ru">Стражник и травница</span><span data-l="en">Guard &amp; Herbalist</span></b> — <span data-l="ru">вступают в 3D ближний бой с разбойниками и лечат переохлаждение.</span><span data-l="en">fight raiders in 3D skirmishes and cure frostbite or village illnesses.</span></li>
+      </ul>
+    </section>
+
+    <section id="animals">
+      <h2><span data-l="ru">ФАУНА И 10 ПОРОД</span><span data-l="en">WILDLIFE &amp; 10 BREEDS</span></h2>
+      <p data-l="ru">Дикие звери не приручаются одним кликом — нужен построенный загон или питомник с назначенным укротителем. Все 7 домашних и 8 диких видов имеют по 10 пород, индивидуальные клички и детализированные 3D-силуэты.</p>
+      <p data-l="en">Wild animals require an animal facility and an active Animal Handler within capacity limits. Every livestock (7) and wild species (8) features 10 unique coat breeds, custom pet names, and sculpted 3D anatomy.</p>
+    </section>
+
+    <section id="flora">
+      <h2><span data-l="ru">10 ВИДОВ ДЕРЕВЬЕВ</span><span data-l="en">10 TREE SPECIES</span></h2>
+      <p data-l="ru">Леса растут живыми массивами и рощами. В игре произрастают ель, сосна, лиственница, берёза, дуб, клён, ясень, рябина, тополь и плакучая ива с вьющимися стволовыми и свисающими 3D-лианами на ветровом шейдере.</p>
+      <p data-l="en">Forests grow as natural groves rather than scattered dots. Biomes support spruce, pine, larch, birch, oak, maple, ash, rowan, poplar, and weeping willows draped with wind-swaying 3D vines and cascading lianas.</p>
+    </section>
+
+    <section id="roads">
+      <h2><span data-l="ru">ДОРОГИ И ПОИСК ПУТИ</span><span data-l="en">ROADS &amp; WA* NAVIGATION</span></h2>
+      <p data-l="ru">5 уровней мощения ускоряют передвижение жителей: от грунтовой тропы (0.9x стоимости шага) до королевского известнякового Имперского тракта (0.56x). Прокладываются прямоугольными участками и автоматически обходятся алгоритмом WA* с октиль-эвристикой.</p>
+      <p data-l="en">5 road tiers speed up travel from beaten dirt (0.9x movement cost) to limestone Imperial Highway (0.56x). Rectangular road placement automatically preserves plowed farm tiles while 8-way WA* octile pathfinding routes villagers smoothly.</p>
+    </section>
+
+    <section id="seasons">
+      <h2><span data-l="ru">СЕЗОНЫ И ПОГОДА</span><span data-l="en">SEASONS &amp; WEATHER</span></h2>
+      <p data-l="ru">Весна, лето, осень и зима сменяют 7 погодных явлений: солнце, дождь (орошает грядки), гроза, туман, засуха, снегопад и вьюга. В конце сезона при достатке припасов жители собираются у очага на общий праздник.</p>
+      <p data-l="en">Spring, summer, autumn, and winter cycle alongside 7 weather phenomena: sun, rain (irrigates crops), storm, fog, drought, snowfall, and blizzard. Well-stocked villages celebrate seasonal festivals by the hearth.</p>
+    </section>
+
+    <section id="combat">
+      <h2><span data-l="ru">РАЗБОЙНИКИ И ТОРГОВЛЯ</span><span data-l="en">RAIDERS &amp; TRADE</span></h2>
+      <p data-l="ru">К богатым деревням выходят отряды вооружённых рейдеров в бригантинах с секирами. Откупитесь золотыми монетами или примите 3D-бой силами стражей, вышек и боевых псов. Между набегами караваны скупают товары партиями по 1, 5 или 10 штук.</p>
+      <p data-l="en">Prosperous colonies attract armed bandit parties demanding tribute. Pay gold coins or fight back with guards, archer watchtowers, and trained hounds. Travelling merchants buy and sell crafted supplies in bulk batches.</p>
+    </section>
+
+    <section id="faq">
+      <h2><span data-l="ru">ЧАСТЫЕ ВОПРОСЫ</span><span data-l="en">FAQ</span></h2>
+      <details>
+        <summary><span data-l="ru">Где хранятся сохранения моей деревни?</span><span data-l="en">Where are my colony saves stored?</span></summary>
+        <p data-l="ru">Сейчас сохранения хранятся локально в вашем браузере (LocalStorage). На странице «Аккаунт» можно в любой момент скачать полную резервную копию в формате JSON.</p>
+        <p data-l="en">Currently saves persist locally in your browser's LocalStorage. You can export or restore a full JSON backup anytime from the Account page.</p>
+      </details>
+      <details>
+        <summary><span data-l="ru">Можно ли строить мосты или засыпать воду?</span><span data-l="en">Can villagers build across rivers?</span></summary>
+        <p data-l="ru">Да! Инструменты терраформирования позволяют насыпать землю, песок или камень на воду для создания дамб, а также жители умеют переплывать узкие реки вплавь.</p>
+        <p data-l="en">Yes. Terraforming lets builders fill water cells with dirt, sand, or stone to create causeways, and villagers can swim across narrow rivers when paths are blocked.</p>
+      </details>
+      <details>
+        <summary><span data-l="ru">Почему ферма не вспахивает поле сразу после постройки?</span><span data-l="en">Why aren't farm plots instantly plowed?</span></summary>
+        <p data-l="ru">По задумке симуляции назначенный фермер лично выходит с мотыгой, расчищает кусты и вручную вспахивает каждую клетку пашни перед посевом.</p>
+        <p data-l="en">By design, assigned farmers walk out with a hoe, clear wild shrubs, and manually plow every farmland tile one by one before sowing seeds.</p>
+      </details>
+    </section>
+  </article>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <div>© 2022–2026 <a href="https://pixset-studio.github.io/">Pixset Studio</a> · HEARTHHOLD</div>
+    <div>
+      <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a> ·
+      <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a> ·
+      <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a> ·
+      <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
+    </div>
+  </div>
+  <div class="legal-line">
+    <a href="https://pixset-studio.github.io/legal/offer/"><span data-l="ru">Оферта</span><span data-l="en">Offer</span></a>
+    <a href="https://pixset-studio.github.io/legal/terms/"><span data-l="ru">Соглашение</span><span data-l="en">Terms</span></a>
+    <a href="https://pixset-studio.github.io/legal/privacy/"><span data-l="ru">Конфиденциальность</span><span data-l="en">Privacy</span></a>
+    <a href="https://pixset-studio.github.io/legal/contacts/"><span data-l="ru">Контакты и реквизиты</span><span data-l="en">Contacts</span></a>
+  </div>
+</footer>
+
+<script src="../assets/site.js"></script>
 </body>
 </html>

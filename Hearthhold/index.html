@@ -1,239 +1,203 @@
 <!DOCTYPE html>
-<html lang="ru" data-site-lang="ru">
+<html lang="ru"
+      data-title-ru="HEARTHHOLD — средневековая воксельная стратегия"
+      data-title-en="HEARTHHOLD — Medieval Voxel Strategy"
+      data-desc-ru="Hearthhold — 3D-симулятор средневекового поселения от Pixset Studio: 25 типов построек, 12 профессий, приручение животных, 10 видов деревьев, смена сезонов и бои с разбойниками. Запуск в браузере."
+      data-desc-en="Hearthhold is a 3D medieval settlement simulator by Pixset Studio: 25 building types, 12 professions, animal taming, 10 tree species, seasonal survival and bandit skirmishes. Runs right in your browser.">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Hearthhold — средневековая воксельная стратегия от Pixset Studio</title>
-  <meta name="description" content="Hearthhold — уютный 3D-симулятор средневекового поселения: 25+ типов зданий, 12 профессий, приручение диких животных, смена сезонов, набеги разбойников и умный поиск путей. Играйте прямо в браузере.">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HEARTHHOLD — средневековая воксельная стратегия</title>
+  <meta name="description" content="Hearthhold — 3D-симулятор средневекового поселения от Pixset Studio: 25 типов построек, 12 профессий, приручение животных, 10 видов деревьев, смена сезонов и бои с разбойниками. Запуск в браузере.">
+  <meta name="theme-color" content="#080604">
   <link rel="icon" type="image/png" href="./assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/site.css">
+  <script>(function(){try{var s=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('hhSiteLang');if(s!=='ru'&&s!=='en'){var L=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';s=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(L)?'ru':'en';}document.documentElement.setAttribute('data-site-lang',s);document.documentElement.setAttribute('lang',s);}catch(e){document.documentElement.setAttribute('data-site-lang','ru');}})();</script>
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Hearthhold — Pixset Studio">
-  <meta property="og:title" content="Hearthhold — уютная воксельная стратегия">
+  <meta property="og:site_name" content="Hearthhold · Pixset Studio">
+  <meta property="og:title" content="HEARTHHOLD — Pixset Studio">
   <meta property="og:description" content="Построй процветающую деревню вокруг священного очага. Запускается прямо в браузере без установки.">
   <meta property="og:image" content="./assets/logo-cover.jpg">
 </head>
 <body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img class="brand-ico" src="./assets/logo.png" alt="">HEARTHHOLD</a>
+    <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio"><img src="./assets/pixset-mark.png" alt="" width="18" height="18"><span data-l="ru">СТУДИЯ</span><span data-l="en">STUDIO</span></a>
+    <nav class="main">
+      <a href="./" aria-current="page"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+      <a href="./wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+      <a href="./leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+      <a href="./updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+      <a href="./music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+      <a href="./archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+      <a href="./about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+      <a href="./account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+      <span class="langsw">
+        <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </span>
+    </nav>
+  </div>
+</header>
 
-  <!-- Шапка сайта в стиле Pixset Studio -->
-  <header class="top">
-    <div class="wrap">
-      <a class="brand" href="./">
-        <img src="./assets/logo.png" alt="Hearthhold">
-        HEARTHHOLD
+<main>
+  <div class="hero wrap">
+    <img class="logo" src="./assets/logo.png" alt="HEARTHHOLD" width="256" height="256">
+    <h1>HEARTHHOLD</h1>
+    <div class="sub"><span data-l="ru">СРЕДНЕВЕКОВАЯ ВОКСЕЛЬНАЯ СТРАТЕГИЯ</span><span data-l="en">MEDIEVAL VOXEL COLONY SIMULATOR</span></div>
+    <p class="lead" data-l="ru">
+      Огонь первозданного очага — единственное, что защищает горстку уцелевших от ледяных северных буранов.
+      Возводите поселение, прокладывайте дороги, приручайте диких зверей и переживите суровую зиму.
+    </p>
+    <p class="lead" data-l="en">
+      The primeval hearth flame is all that shields a handful of survivors from freezing northern blizzards.
+      Found a colony, pave stone roads, tame wild beasts, and endure the merciless winter frost.
+    </p>
+
+    <div class="btns" id="play">
+      <a class="btn primary" href="./game/">
+        <span data-l="ru"><svg class="ico-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>ИГРАТЬ<small>бесплатно в браузере · 3D WebGL</small></span>
+        <span data-l="en"><svg class="ico-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>PLAY NOW<small>free in browser · 3D WebGL</small></span>
       </a>
-      
-      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
-        <img src="./assets/pixset-mark.png" alt="">
-        <span data-l="ru">СТУДИЯ</span>
-        <span data-l="en">STUDIO</span>
+      <a class="btn" href="./wiki/">
+        <span data-l="ru"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>ЭНЦИКЛОПЕДИЯ<small>постройки · профессии · фауна</small></span>
+        <span data-l="en"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>WIKI GUIDE<small>buildings · jobs · wildlife</small></span>
       </a>
-
-      <button class="burger" id="burger" aria-label="Меню">☰</button>
-
-      <nav class="main">
-        <a href="./" aria-current="page"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-        <a href="./wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-        <a href="./leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-        <a href="./updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-        <a href="./music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-        <a href="./archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-        <a href="./about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-        <a href="./account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
-        
-        <span class="langsw">
-          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </span>
-
-        <a class="btn-play" href="./game/">
-          <span data-l="ru">▶ ИГРАТЬ</span>
-          <span data-l="en">▶ PLAY NOW</span>
-        </a>
-      </nav>
     </div>
-  </header>
 
-  <!-- Мобильное меню -->
-  <div id="mobileNav">
-    <a href="./"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-    <a href="./game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
-    <a href="./wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-    <a href="./leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-    <a href="./updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-    <a href="./music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-    <a href="./archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-    <a href="./about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-    <a href="./account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+    <p style="margin-top:6px">
+      <a class="btn ghost" href="./music/">
+        <span data-l="ru">САУНДТРЕК И АМБИЕНТ</span>
+        <span data-l="en">ORIGINAL SOUNDTRACK</span>
+      </a>
+      <a class="btn ghost" href="./updates/">
+        <span data-l="ru">ЖУРНАЛ ОБНОВЛЕНИЙ · v0.1.0</span>
+        <span data-l="en">CHANGELOG · v0.1.0</span>
+      </a>
+    </p>
+    <p class="dim" style="font-size:14px">
+      <span data-l="ru">Запускается прямо в браузере на ПК и смартфонах. Ничего скачивать не нужно.</span>
+      <span data-l="en">Runs directly in your browser on desktop and mobile. No installation required.</span>
+    </p>
   </div>
 
-  <main>
-    <!-- Главный Hero-блок -->
-    <div class="hero wrap">
-      <div class="logo-box">
-        <img src="./assets/logo.png" alt="Hearthhold Hero Logo">
+  <section>
+    <div class="wrap">
+      <div class="stats">
+        <div class="stat"><b>25</b><span><span data-l="ru">типов построек</span><span data-l="en">building types</span></span></div>
+        <div class="stat"><b>12</b><span><span data-l="ru">профессий</span><span data-l="en">professions</span></span></div>
+        <div class="stat"><b>10</b><span><span data-l="ru">пород каждого зверя</span><span data-l="en">animal breeds</span></span></div>
+        <div class="stat"><b>10</b><span><span data-l="ru">видов деревьев</span><span data-l="en">tree species</span></span></div>
+        <div class="stat"><b>100</b><span><span data-l="ru">звуков и 200 реплик</span><span data-l="en">SFX &amp; 200 voice lines</span></span></div>
       </div>
-      <div class="badge">
-        <span data-l="ru">Pixset Studio · Поселенческая 3D-стратегия</span>
-        <span data-l="en">Pixset Studio · 3D Settlement Simulator</span>
-      </div>
-      <h1>HEARTHHOLD</h1>
-      <div class="sub">
-        <span data-l="ru">УЮТНЫЙ ВОКСЕЛЬНЫЙ СИМУЛЯТОР СРЕДНЕВЕКОВОГО ПОСЕЛЕНИЯ</span>
-        <span data-l="en">COZY VOXEL MEDIEVAL SETTLEMENT SIMULATOR</span>
-      </div>
+    </div>
+  </section>
 
-      <p class="lead" data-l="ru">
-        Огонь первозданного костра — единственное, что защищает горстку храбрых поселенцев от ледяных северных ветров и ночной тьмы.
-        Возводите хижины, прокладывайте мощёные дороги, назначайте профессии, приручайте диких зверей и переживите суровые зимние морозы.
-      </p>
-      <p class="lead" data-l="en">
-        The primeval hearth flame is the only thing shielding a handful of brave settlers from freezing northern gales and nighttime shadows.
-        Build dwellings, pave stone roads, assign professions, tame wild beasts, and survive harsh winter blizzards.
-      </p>
+  <section id="features">
+    <div class="wrap">
+      <h2><span data-l="ru">ЧТО ЭТО ЗА ИГРА</span><span data-l="en">WHAT IS HEARTHHOLD</span></h2>
+      <p class="lead" data-l="ru">Атмосферный симулятор колонии в живом воксельном 3D-мире: следите за теплом, припасами, настроением жителей и обороной деревни сквозь смену сезонов.</p>
+      <p class="lead" data-l="en">An atmospheric colony survival simulator in a living 3D voxel world: balance warmth, stockpiles, settler morale, and perimeter defense across four seasons.</p>
 
+      <div class="grid">
+        <div class="card">
+          <div class="ico"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2c1 4 4 6 4 10a4 4 0 1 1-8 0c0-2 1-4 2-5.5C9.5 9 11 9.5 11 11c0-2 .5-5 1-9z"/><path d="M5 21h14"/></svg></div>
+          <h3><span data-l="ru">Живой очаг и шейдер огня</span><span data-l="en">Living Hearth &amp; Flame</span></h3>
+          <p data-l="ru">Центральный костёр согревает поселенцев в морозы и освещает ночь. Процедурное GLSL-пламя и искры оживляют все 14 огненных построек.</p>
+          <p data-l="en">The central campfire shields villagers from hypothermia. Procedural GLSL turbulence flames and rising sparks animate all 14 fire structures.</p>
+        </div>
+
+        <div class="card">
+          <div class="ico"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M5 21v-2a6 6 0 0 1 14 0v2"/><path d="M17 11l3 3-3 3"/></svg></div>
+          <h3><span data-l="ru">Детальные NPC и WA* ИИ</span><span data-l="en">Detailed NPCs &amp; WA* AI</span></h3>
+          <p data-l="ru">Скульптурные 3D-жители в 100 обликах, голод, усталость, болезни, ручная вспашка полей и умный поиск путей с 8 направлениями по дорогам.</p>
+          <p data-l="en">Sculpted 3D villagers across 100 looks, hunger, rest, herbs, manual field plowing, and 8-direction weighted A* navigation over 5 road tiers.</p>
+        </div>
+
+        <div class="card">
+          <div class="ico"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 15s1-4 4-4 3 2 5 2 3-5 7-4c0 4-2 8-6 10l-2-3-3 3H6l-2-4z"/><circle cx="17" cy="9" r="1" fill="currentColor"/></svg></div>
+          <h3><span data-l="ru">Приручение и 10 пород</span><span data-l="en">Taming &amp; 10 Breeds</span></h3>
+          <p data-l="ru">7 видов скота, 8 видов диких зверей и 10 уникальных пород для каждого вида. Укротители приручают волков для охраны деревни.</p>
+          <p data-l="en">7 livestock species, 8 wild fauna species, and 10 unique coat breeds each. Animal Handlers tame forest wolves into loyal colony guardians.</p>
+        </div>
+
+        <div class="card">
+          <div class="ico"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22V8"/><path d="M12 13l5-4"/><path d="M12 17l-5-4"/><path d="M12 8c0-3 2-5 5-5 0 3-2 5-5 5z"/><path d="M12 11c-3 0-5-2-5-5 3 0 5 2 5 5z"/></svg></div>
+          <h3><span data-l="ru">10 пород лесов и сезоны</span><span data-l="en">10 Tree Species &amp; Seasons</span></h3>
+          <p data-l="ru">Сплошные леса из елей, дубов, берёз и плакучих ив с 3D-лианами. Весенний сев, золотая осень, вьюги зимой и 7 типов погоды.</p>
+          <p data-l="en">Dense forests of spruce, oak, birch, and weeping willows with swaying 3D lianas. Spring sowing, golden autumn, winter blizzards, and 7 weather states.</p>
+        </div>
+
+        <div class="card">
+          <div class="ico"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="3,6 9,3 15,6 21,3 21,18 15,21 9,18 3,21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></div>
+          <h3><span data-l="ru">Процедурные миры 500x500</span><span data-l="en">500x500 Procedural Worlds</span></h3>
+          <p data-l="ru">12 природных ландшафтов и 4 генератора карт до 500x500 клеток, настройка герба поселения и гибкий выбор точки стартового костра.</p>
+          <p data-l="en">12 terrain biomes and 4 map generators up to 500x500 tiles, custom colony crest designer, and flexible starting campfire placement.</p>
+        </div>
+
+        <div class="card">
+          <div class="ico"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6"/></svg></div>
+          <h3><span data-l="ru">Рейдеры и торговля</span><span data-l="en">Raiders &amp; Caravans</span></h3>
+          <p data-l="ru">Отряды бронированных разбойников проверяют оборону вышками и стражей, а странствующий купец скупает ремесленные товары за монеты.</p>
+          <p data-l="en">Armored bandit squads challenge your watchtowers and guards while travelling merchants buy crafted goods for gold coins.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="world">
+    <div class="wrap">
+      <h2><span data-l="ru">АТМОСФЕРА И ЗВУК</span><span data-l="en">AUDIO &amp; ATMOSPHERE</span></h2>
+      <p class="lead" data-l="ru">10 авторских музыкальных тем, 100 звуковых эффектов природы и ремесла и 200 озвученных реплик персонажей.</p>
+      <p class="lead" data-l="en">10 original music tracks, 100 handcrafted environmental and craft sound effects, and 200 bilingual voice lines.</p>
+      <p style="margin-top:22px">
+        <a class="btn ghost" href="./music/"><span data-l="ru">ОТКРЫТЬ ПЛЕЕР OST</span><span data-l="en">OPEN OST PLAYER</span></a>
+        <a class="btn ghost" href="./about/"><span data-l="ru">КАК УСТРОЕНА ИГРА</span><span data-l="en">ARCHITECTURE &amp; STORY</span></a>
+      </p>
+    </div>
+  </section>
+
+  <section id="cta">
+    <div class="wrap" style="text-align:center">
+      <h2><span data-l="ru">ОСНОВАТЬ ПОСЕЛЕНИЕ</span><span data-l="en">KINDLE YOUR SETTLEMENT</span></h2>
+      <p class="lead" data-l="ru">Ваши первые пять основателей уже собрались вокруг костра и ждут приказа.</p>
+      <p class="lead" data-l="en">Your first five founders have gathered round the spark, awaiting your first command.</p>
       <div class="btns">
         <a class="btn primary" href="./game/">
-          <span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ<small>без установки · 3D WebGL движок</small></span>
-          <span data-l="en">▶ PLAY IN BROWSER<small>no download · 3D WebGL engine</small></span>
+          <span data-l="ru"><svg class="ico-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>ЗАПУСТИТЬ HEARTHHOLD<small>работает без установки</small></span>
+          <span data-l="en"><svg class="ico-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>LAUNCH HEARTHHOLD<small>zero installation needed</small></span>
         </a>
-        <a class="btn ghost" href="./wiki/">
-          <span data-l="ru">📖 ИЗУЧИТЬ ВИКИ<small>постройки · профессии · животные</small></span>
-          <span data-l="en">📖 EXPLORE WIKI<small>buildings · jobs · animals</small></span>
+        <a class="btn" href="./account/">
+          <span data-l="ru">АККАУНТ И СОХРАНЕНИЯ<small>резервная копия · профиль студии</small></span>
+          <span data-l="en">ACCOUNT &amp; SAVES<small>save backup · studio profile</small></span>
         </a>
-      </div>
-
-      <p class="note">
-        <span data-l="ru">⚡ Игра полностью работает в любом современном браузере на ПК, планшете или смартфоне. Ничего скачивать не нужно.</span>
-        <span data-l="en">⚡ The game runs entirely inside any modern browser on PC, tablet, or smartphone. No downloads required.</span>
-      </p>
-    </div>
-
-    <!-- Статистика -->
-    <section>
-      <div class="wrap">
-        <div class="stats">
-          <div class="stat">
-            <b>25+</b>
-            <span><span data-l="ru">видов построек</span><span data-l="en">building types</span></span>
-          </div>
-          <div class="stat">
-            <b>12</b>
-            <span><span data-l="ru">профессий жителей</span><span data-l="en">villager jobs</span></span>
-          </div>
-          <div class="stat">
-            <b>10</b>
-            <span><span data-l="ru">пород животных</span><span data-l="en">animal breeds</span></span>
-          </div>
-          <div class="stat">
-            <b>4</b>
-            <span><span data-l="ru">времени года</span><span data-l="en">seasons</span></span>
-          </div>
-          <div class="stat">
-            <b>5</b>
-            <span><span data-l="ru">уровней дорог</span><span data-l="en">road tiers</span></span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Особенности игры -->
-    <section>
-      <div class="wrap">
-        <h2>
-          <span data-l="ru">ОСОБЕННОСТИ ИГРЫ</span>
-          <span data-l="en">GAME FEATURES</span>
-        </h2>
-
-        <div class="grid-3">
-          <div class="card">
-            <div class="icon">🔥</div>
-            <h3><span data-l="ru">Живой очаг и тепло</span><span data-l="en">Living Hearth & Heat</span></h3>
-            <p data-l="ru">Центральный костёр согревает поселение в холода. Поддерживайте запас дров, иначе жители замёрзнут в лютые зимние метели.</p>
-            <p data-l="en">The central campfire warms the colony. Keep wood stockpiles stocked, or villagers will freeze during harsh winter blizzards.</p>
-          </div>
-
-          <div class="card">
-            <div class="icon">🪓</div>
-            <h3><span data-l="ru">Умные жители и симуляция</span><span data-l="en">Smart Villagers & AI</span></h3>
-            <p data-l="ru">Каждый житель обладает характером, голодом, усталостью и эмоциями. Алгоритм A* с октиль-эвристикой строит умные маршруты по дорогам.</p>
-            <p data-l="en">Each settler has hunger, fatigue, and emotions. Enhanced A* pathfinding with octile heuristic finds optimal paths along constructed roads.</p>
-          </div>
-
-          <div class="card">
-            <div class="icon">🐺</div>
-            <h3><span data-l="ru">Приручение диких животных</span><span data-l="en">Wild Animal Taming</span></h3>
-            <p data-l="ru">Стройте загоны и питомники, нанимайте укротителей, приручайте волков, кабанов и оленей с 10 уникальными породами и окрасами.</p>
-            <p data-l="en">Build pens and kennels, assign animal handlers, and domesticate wolves, boars, and deer across 10 distinct breeds and coat variations.</p>
-          </div>
-
-          <div class="card">
-            <div class="icon">🌾</div>
-            <h3><span data-l="ru">Смена сезонов и урожай</span><span data-l="en">Seasons & Agriculture</span></h3>
-            <p data-l="ru">Весенние посевы, жаркое лето, сбор урожая осенью и борьба за выживание зимой с замерзающими реками и сугробами.</p>
-            <p data-l="en">Spring planting, summer sun, autumn harvests, and winter survival with freezing rivers and heavy snowdrifts.</p>
-          </div>
-
-          <div class="card">
-            <div class="icon">🗺️</div>
-            <h3><span data-l="ru">Процедурные миры</span><span data-l="en">Procedural Worlds</span></h3>
-            <p data-l="ru">4 режима генерации: Нормальный, Случайный, Плоский и Кастомный до 500×500 клеток с регулировкой высот, рек и лесов.</p>
-            <p data-l="en">4 terrain modes: Normal, Random, Flat, and Custom maps up to 500×500 tiles with customizable elevations, rivers, and dense forests.</p>
-          </div>
-
-          <div class="card">
-            <div class="icon">⚔️</div>
-            <h3><span data-l="ru">Набеги разбойников и торговля</span><span data-l="en">Raiders & Caravans</span></h3>
-            <p data-l="ru">Отражайте внезапные набеги лесных рейдеров в 3D боях и торгуйте ценными ресурсами со странствующими купцами за золотые монеты.</p>
-            <p data-l="en">Repel surprise bandit raids in 3D tactical skirmishes and trade valuable craft goods with travelling merchant caravans for coins.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Призыв играть -->
-    <section style="text-align: center; background: rgba(17, 24, 36, 0.4); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);">
-      <div class="wrap">
-        <h2>
-          <span data-l="ru">ГОТОВЫ ОСНОВАТЬ СВОЙ ОЧАГ?</span>
-          <span data-l="en">READY TO FOUND YOUR HEARTH?</span>
-        </h2>
-        <p class="lead" style="margin-bottom: 28px;" data-l="ru">
-          Запустите игру прямо сейчас в браузере. Ваши поселенцы уже ждут первого удара топора.
-        </p>
-        <p class="lead" style="margin-bottom: 28px;" data-l="en">
-          Launch the game right now in your web browser. Your settlers await your first command.
-        </p>
-        <a class="btn primary" href="./game/" style="margin: 0 auto; display: inline-flex;">
-          <span data-l="ru">▶ ЗАПУСТИТЬ HEARTHHOLD</span>
-          <span data-l="en">▶ LAUNCH HEARTHHOLD</span>
-        </a>
-      </div>
-    </section>
-  </main>
-
-  <!-- Футер в стиле Pixset Studio -->
-  <footer class="bot">
-    <div class="wrap">
-      <div class="copy">
-        <b>HEARTHHOLD</b> · <span data-l="ru">проект независимой студии Pixset Studio</span><span data-l="en">an independent project by Pixset Studio</span><br>
-        <small>© 2026 Pixset Studio. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
-      </div>
-      <div class="links">
-        <a href="https://pixset-studio.github.io/"><span data-l="ru">Студия</span><span data-l="en">Studio</span></a>
-        <a href="https://pixset-studio.github.io/byte-blaster/">Byte Blaster</a>
-        <a href="./wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
-        <a href="./leaderboard/"><span data-l="ru">Рекорды</span><span data-l="en">Records</span></a>
-        <a href="./updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a>
-        <a href="./music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
-        <a href="./about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
       </div>
     </div>
-  </footer>
+  </section>
+</main>
 
-  <script src="./assets/site.js"></script>
+<footer class="site">
+  <div class="wrap">
+    <div>© 2022–2026 <a href="https://pixset-studio.github.io/">Pixset Studio</a> · HEARTHHOLD v0.1.0</div>
+    <div>
+      <a href="./wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a> ·
+      <a href="./updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a> ·
+      <a href="./music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a> ·
+      <a href="./about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
+    </div>
+  </div>
+  <div class="legal-line">
+    <a href="https://pixset-studio.github.io/legal/offer/"><span data-l="ru">Оферта</span><span data-l="en">Offer</span></a>
+    <a href="https://pixset-studio.github.io/legal/terms/"><span data-l="ru">Соглашение</span><span data-l="en">Terms</span></a>
+    <a href="https://pixset-studio.github.io/legal/privacy/"><span data-l="ru">Конфиденциальность</span><span data-l="en">Privacy</span></a>
+    <a href="https://pixset-studio.github.io/legal/contacts/"><span data-l="ru">Контакты и реквизиты</span><span data-l="en">Contacts</span></a>
+  </div>
+</footer>
+
+<script src="./assets/site.js"></script>
 </body>
 </html>

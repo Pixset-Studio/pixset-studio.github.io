@@ -1,127 +1,116 @@
 <!DOCTYPE html>
-<html lang="ru" data-site-lang="ru">
+<html lang="ru"
+      data-title-ru="Архив — HEARTHHOLD"
+      data-title-en="Archive — HEARTHHOLD"
+      data-desc-ru="Хронология этапов разработки Hearthhold: от первого воксельного костра и сетки ландшафта до WA*-навигации и объёмного шейдерного пламени."
+      data-desc-en="Development archive of Hearthhold: from the first voxel campfire and terrain mesh to WA* pathfinding and procedural flame shaders.">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Архив — HEARTHHOLD</title>
-  <meta name="description" content="История создания Hearthhold: ранние прототипы, концепт-арты, разработка воксельного движка и хронология эволюции игры в Pixset Studio.">
+  <meta name="description" content="Хронология этапов разработки Hearthhold: от первого воксельного костра и сетки ландшафта до WA*-навигации и объёмного шейдерного пламени.">
+  <meta name="theme-color" content="#080604">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/site.css">
+  <script>(function(){try{var s=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('hhSiteLang');if(s!=='ru'&&s!=='en'){var L=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';s=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(L)?'ru':'en';}document.documentElement.setAttribute('data-site-lang',s);document.documentElement.setAttribute('lang',s);}catch(e){document.documentElement.setAttribute('data-site-lang','ru');}})();</script>
 </head>
 <body>
-
-  <header class="top">
-    <div class="wrap">
-      <a class="brand" href="../">
-        <img src="../assets/logo.png" alt="Hearthhold">
-        HEARTHHOLD
-      </a>
-      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
-        <img src="../assets/pixset-mark.png" alt="">
-        <span data-l="ru">СТУДИЯ</span>
-        <span data-l="en">STUDIO</span>
-      </a>
-      <button class="burger" id="burger" aria-label="Меню">☰</button>
-      <nav class="main">
-        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-        <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-        <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-        <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-        <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-        <a href="./" aria-current="page"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-        <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-        <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
-        <span class="langsw">
-          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </span>
-        <a class="btn-play" href="../game/"><span data-l="ru">▶ ИГРАТЬ</span><span data-l="en">▶ PLAY NOW</span></a>
-      </nav>
-    </div>
-  </header>
-
-  <div id="mobileNav">
-    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
-    <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-    <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-    <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-    <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-    <a href="./"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-    <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-    <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img class="brand-ico" src="../assets/logo.png" alt="">HEARTHHOLD</a>
+    <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio"><img src="../assets/pixset-mark.png" alt="" width="18" height="18"><span data-l="ru">СТУДИЯ</span><span data-l="en">STUDIO</span></a>
+    <nav class="main">
+      <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+      <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+      <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+      <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+      <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+      <a href="./" aria-current="page"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+      <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+      <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+      <span class="langsw">
+        <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </span>
+    </nav>
   </div>
+</header>
 
-  <main style="padding-top: 30px;">
+<main>
+  <section>
     <div class="wrap">
-      <h1>
-        <span data-l="ru">АРХИВ И ИСТОРИЯ РАЗРАБОТКИ</span>
-        <span data-l="en">DEVELOPMENT ARCHIVE & HISTORY</span>
-      </h1>
-      <p class="lead" data-l="ru">
-        Как зарождался Hearthhold: от первых набросков сетки изометрической карты до высокопроизводительного 3D воксельного движка на Three.js.
-      </p>
-      <p class="lead" data-l="en">
-        The genesis of Hearthhold: from the earliest isometric grid prototypes to a high-performance custom 3D voxel engine on Three.js.
-      </p>
+      <h1><span data-l="ru">АРХИВ РАЗРАБОТКИ</span><span data-l="en">DEVELOPMENT ARCHIVE</span></h1>
+      <p class="lead" data-l="ru">Ключевые вехи становления Hearthhold: от первого прототипа тлеющего костра до оптимизированной Three.js колонии.</p>
+      <p class="lead" data-l="en">Key engineering milestones in Hearthhold's evolution: from the first smoldering hearth prototype to an instanced Three.js colony engine.</p>
 
-      <div class="grid-3" style="margin-top: 28px;">
+      <div class="grid" style="margin-top:26px">
         <div class="card">
-          <div class="icon">📜</div>
-          <h3><span data-l="ru">Эпоха 1: Рождение Очага</span><span data-l="en">Phase 1: Birth of the Hearth</span></h3>
-          <p data-l="ru">
-            Идея родилась из желания объединить атмосферу скандинавских легенд о выживании и механику уютной воксельной колонии. Первым объектом в пустом мире стал тлеющий костёр.
-          </p>
-          <p data-l="en">
-            The idea stemmed from combining Nordic survival folklore with a cozy voxel colony simulation. The first entity in the void world was a lone smoking campfire.
-          </p>
+          <div class="ico"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2c1 4 4 6 4 10a4 4 0 1 1-8 0c0-2 1-4 2-5.5C9.5 9 11 9.5 11 11c0-2 .5-5 1-9z"/><path d="M4 21h16"/></svg></div>
+          <span class="tag">v0.0.1 – v0.0.3</span>
+          <h3><span data-l="ru">Эпоха 1: Первый Очаг</span><span data-l="en">Phase 1: First Hearth</span></h3>
+          <p data-l="ru">Генерация северного острова, базовое строительство вокруг костра, общие склады припасов, ремёсла и первые профессии поселенцев.</p>
+          <p data-l="en">Northern island generation, campfire survival radius, shared depot capacity, early crafts, and first villager labor roles.</p>
         </div>
 
         <div class="card">
-          <div class="icon">📐</div>
-          <h3><span data-l="ru">Эпоха 2: Воксельный движок</span><span data-l="en">Phase 2: Custom Voxel Grid</span></h3>
-          <p data-l="ru">
-            Разработка быстрой воксельной сетки без лагов на сотнях жителей. Оптимизация буферов геометрии, шейдеры воды с покачивающимися волнами и процедурный шум ландшафта.
-          </p>
-          <p data-l="en">
-            Developing a zero-lag voxel grid handling hundreds of settlers. Batching geometry buffers, reactive water shaders, and procedural heightmap noise.
-          </p>
+          <div class="ico"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg></div>
+          <span class="tag orn">v0.0.4 – v0.0.6</span>
+          <h3><span data-l="ru">Эпоха 2: Мир и Сезоны</span><span data-l="en">Phase 2: Living World</span></h3>
+          <p data-l="ru">12 ландшафтных биомов, дичь в лесах, рисование угодий кистью, 7 погодных явлений, праздники у костра и золотая листва осени.</p>
+          <p data-l="en">12 terrain biomes, forest wildlife, brushed work zones, 7 weather states, bonfire festivals, and seasonal foliage shifts.</p>
         </div>
 
         <div class="card">
-          <div class="icon">🧭</div>
-          <h3><span data-l="ru">Эпоха 3: Искусственный интеллект A*</span><span data-l="en">Phase 3: Deep AI & WA*</span></h3>
-          <p data-l="ru">
-            Переход от прямолинейного движения к продвинутому поиску путей: 8 диагональных направлений, учет крутых уступов, избегание толпы и сглаживание по лучу видимости (LOS).
-          </p>
-          <p data-l="en">
-            Transitioning to advanced AI pathfinding: 8-directional movement, steep ledge costs, crowd repulsion, and line-of-sight smoothing.
-          </p>
+          <div class="ico"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24,7.76 14.12,14.12 7.76,16.24 9.88,9.88"/></svg></div>
+          <span class="tag grn">v0.0.7 – v0.1.0</span>
+          <h3><span data-l="ru">Эпоха 3: Инстансинг и ИИ</span><span data-l="en">Phase 3: Instancing &amp; AI</span></h3>
+          <p data-l="ru">8-направленный поиск пути WA*, приручение 10 пород зверей, бои с рейдерами, 10 видов деревьев с лианами, GLSL-огонь и 200 реплик озвучки.</p>
+          <p data-l="en">8-way WA* pathfinding, 10-breed taming, armored bandit raids, 10 tree species with 3D lianas, GLSL flames, and 200 voice lines.</p>
+        </div>
+      </div>
+
+      <div class="dl" style="margin-top:34px">
+        <div class="card">
+          <span class="badge"><span data-l="ru">АКТУАЛЬНО</span><span data-l="en">LIVE</span></span>
+          <h3>v0.1.0 (WebGL)</h3>
+          <p class="dim" data-l="ru">Актуальная сборка прямо в браузере с полным звуковым пакетом, WA*-навигацией и оптимизированным инстансингом Three.js.</p>
+          <p class="dim" data-l="en">Latest browser build featuring full audio package, WA* pathfinding, and instanced Three.js geometry rendering.</p>
+          <a class="btn primary" href="../game/"><span data-l="ru">ЗАПУСТИТЬ В БРАУЗЕРЕ</span><span data-l="en">PLAY IN BROWSER</span></a>
+        </div>
+
+        <div class="card soon">
+          <span class="badge off"><span data-l="ru">В РАЗРАБОТКЕ</span><span data-l="en">COMING SOON</span></span>
+          <h3><span data-l="ru">Архив ранних версий</span><span data-l="en">Historical Archive</span></h3>
+          <p class="dim" data-l="ru">Закрытое хранилище сборок v0.0.1–v0.0.9 по лицензии Pixset Studio откроется после загрузки сборок <code>hearthhold</code> в каталог релизов студии.</p>
+          <p class="dim" data-l="en">Protected storage for legacy v0.0.1–v0.0.9 snapshots via your Pixset Studio licence unlocks once <code>hearthhold</code> release artifacts are uploaded.</p>
+          <span class="btn disabled"><span data-l="ru">ТРЕБУЕТСЯ ЛИЦЕНЗИЯ</span><span data-l="en">LICENCE REQUIRED</span></span>
         </div>
       </div>
     </div>
-  </main>
+  </section>
+</main>
 
-  <footer class="bot">
-    <div class="wrap">
-      <div class="copy">
-        <b>HEARTHHOLD</b> · Pixset Studio<br>
-        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
-      </div>
-      <div class="links">
-        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
-        <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
-        <a href="../leaderboard/"><span data-l="ru">Рекорды</span><span data-l="en">Records</span></a>
-        <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a>
-        <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
-        <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
-      </div>
+<footer class="site">
+  <div class="wrap">
+    <div>© 2022–2026 <a href="https://pixset-studio.github.io/">Pixset Studio</a> · HEARTHHOLD</div>
+    <div>
+      <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a> ·
+      <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a> ·
+      <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a> ·
+      <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
     </div>
-  </footer>
+  </div>
+  <div class="legal-line">
+    <a href="https://pixset-studio.github.io/legal/offer/"><span data-l="ru">Оферта</span><span data-l="en">Offer</span></a>
+    <a href="https://pixset-studio.github.io/legal/terms/"><span data-l="ru">Соглашение</span><span data-l="en">Terms</span></a>
+    <a href="https://pixset-studio.github.io/legal/privacy/"><span data-l="ru">Конфиденциальность</span><span data-l="en">Privacy</span></a>
+    <a href="https://pixset-studio.github.io/legal/contacts/"><span data-l="ru">Контакты и реквизиты</span><span data-l="en">Contacts</span></a>
+  </div>
+</footer>
 
-  <script src="../assets/site.js"></script>
+<script src="../assets/site.js"></script>
 </body>
 </html>

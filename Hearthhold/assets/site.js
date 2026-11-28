@@ -1,246 +1,516 @@
-/**
- * HEARTHHOLD — Официальный скрипт сайта Pixset Studio.
- * Управляет языками (RU/EN), мобильным меню, аккаунтом студии и аудиоплеером.
- */
-
+/* HEARTHHOLD — Единый скрипт сайта игры (Pixset Studio).
+   Язык (RU/EN), заголовок/описание документа, плавная перерисовка,
+   появления блоков [data-rv], счётчики .stat, прогресс-бар чтения,
+   кнопка «Наверх», экран запуска игры (#launchFx), живой поиск по вики (#tocFind),
+   озвучивание плейлиста и синхронизация кнопки аккаунта в шапке. */
 (function () {
-  // ── Инициализация языка (RU/EN) ──────────────────────────────────────────
-  function initLang() {
-    let lang = 'ru';
+  'use strict';
+
+  var STORAGE_LANG_A = 'pixsetSiteLang';
+  var STORAGE_LANG_B = 'hhSiteLang';
+
+  function detectLang() {
+    var saved = null;
     try {
-      lang =
-        localStorage.getItem('pixsetSiteLang') ||
-        localStorage.getItem('hhSiteLang');
-      if (lang !== 'ru' && lang !== 'en') {
-        const browser =
-          (navigator.languages && navigator.languages[0]) ||
-          navigator.language ||
-          'ru';
-        lang = /^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(browser) ? 'ru' : 'en';
-      }
-    } catch (e) {
-      lang = 'ru';
+      saved = localStorage.getItem(STORAGE_LANG_A) || localStorage.getItem(STORAGE_LANG_B);
+    } catch (e) {}
+    if (saved === 'ru' || saved === 'en') return saved;
+    var nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'ru';
+    return /^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(nav) ? 'ru' : 'en';
+  }
+
+  var curLang = detectLang();
+
+  function applyLang(lang, silent) {
+    curLang = lang === 'en' ? 'en' : 'ru';
+    var root = document.documentElement;
+    if (!silent && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.body.classList.remove('langswap');
+      void document.body.offsetWidth;
+      document.body.classList.add('langswap');
+    }
+    root.setAttribute('data-site-lang', curLang);
+    root.setAttribute('lang', curLang);
+
+    var title = root.getAttribute('data-title-' + curLang);
+    if (title) document.title = title;
+    var desc = root.getAttribute('data-desc-' + curLang);
+    var metaDesc = document.querySelector('meta[name="description"]');
+    if (desc && metaDesc) metaDesc.setAttribute('content', desc);
+
+    var find = document.getElementById('tocFind');
+    if (find) {
+      find.placeholder = curLang === 'en' ? 'Search sections…' : 'Поиск по разделам…';
+      find.setAttribute('aria-label', curLang === 'en' ? 'Search sections' : 'Поиск по разделам');
     }
 
-    setLang(lang);
+    var btns = document.querySelectorAll('.langsw button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-lang') === curLang ? 'true' : 'false');
+    }
 
-    document.querySelectorAll('.langsw button').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const targetLang = btn.getAttribute('data-lang');
-        if (targetLang) setLang(targetLang);
-      });
-    });
-  }
-
-  function setLang(lang) {
-    document.documentElement.setAttribute('data-site-lang', lang);
-    document.documentElement.setAttribute('lang', lang);
     try {
-      localStorage.setItem('pixsetSiteLang', lang);
-      localStorage.setItem('hhSiteLang', lang);
+      localStorage.setItem(STORAGE_LANG_A, curLang);
+      localStorage.setItem(STORAGE_LANG_B, curLang);
     } catch (e) {}
 
-    document.querySelectorAll('.langsw button').forEach((b) => {
-      const isTarget = b.getAttribute('data-lang') === lang;
-      b.setAttribute('aria-pressed', isTarget ? 'true' : 'false');
-    });
+    window.dispatchEvent(new CustomEvent('hearthhold:lang', { detail: { lang: curLang } }));
   }
 
-  // ── Мобильное бургер-меню ────────────────────────────────────────────────
-  function initBurger() {
-    const burger = document.getElementById('burger');
-    const mobileNav = document.getElementById('mobileNav');
-    if (burger && mobileNav) {
-      burger.addEventListener('click', () => {
-        mobileNav.classList.toggle('open');
+  applyLang(curLang, true);
+
+  document.querySelectorAll('.langsw button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = btn.getAttribute('data-lang');
+      if (target && target !== curLang) applyLang(target, false);
+    });
+  });
+
+  /* ── Единая кнопка аккаунта в шапке (pixset-me) ──────────────────────── */
+  function paintHeaderAccount() {
+    var API = 'https://zyjhvuhovimorpokiwty.supabase.co';
+    var PUBKEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
+    var SESSION_KEY = 'sb-zyjhvuhovimorpokiwty-auth-token';
+    var CACHE_KEY = 'pixsetMe';
+    var TTL = 6 * 60 * 60 * 1000;
+    var IMG_RE = /^data:image\/(png|jpeg|webp);base64,/;
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
       });
-      // Закрытие при клике по ссылке
-      mobileNav.querySelectorAll('a').forEach((link) => {
-        link.addEventListener('click', () => {
-          mobileNav.classList.remove('open');
+    }
+
+    function readSession() {
+      try {
+        var raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return null;
+        if (raw.indexOf('base64-') === 0) raw = decodeURIComponent(escape(atob(raw.slice(7))));
+        var s = JSON.parse(raw);
+        if (s && s.expires_at && s.expires_at * 1000 < Date.now()) return null;
+        if (!s || !s.user) return null;
+        return {
+          id: s.user.id,
+          nick: (s.user.user_metadata && s.user.user_metadata.nickname) || ''
+        };
+      } catch (e) { return null; }
+    }
+
+    function paintMe(me) {
+      if (!me || !me.nick) return;
+      var targets = document.querySelectorAll('nav.main a[href*="account"]');
+      if (!targets.length) return;
+      var avaHtml = IMG_RE.test(me.avatar || '')
+        ? '<img class="me-ava" alt="" src="' + esc(me.avatar) + '">'
+        : '<i class="me-ava">' + esc(me.nick.charAt(0).toUpperCase()) + '</i>';
+      var bdgHtml = '';
+      if (me.badges && me.badges.length) {
+        bdgHtml = '<span class="nbdgs">' + me.badges.map(function (b) {
+          var title = (curLang === 'en' ? b.title_en : b.title_ru) || b.slug || '';
+          var inner = IMG_RE.test(b.icon_url || '')
+            ? '<img alt="' + esc(title) + '" src="' + esc(b.icon_url) + '">'
+            : '<i style="background:' + esc(b.color || '#ffd400') + '"></i>';
+          return '<span class="nbdg" title="' + esc(title) + '">' + inner + '</span>';
+        }).join('') + '</span>';
+      }
+      var html = '<span class="me">' + avaHtml + '<span class="me-nick">' + esc(me.nick) + '</span>' + bdgHtml + '</span>';
+      for (var i = 0; i < targets.length; i++) {
+        targets[i].innerHTML = html;
+      }
+    }
+
+    var ses = readSession();
+    if (!ses) return;
+
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) {}
+    if (cached && cached.id === ses.id) {
+      paintMe(cached);
+      if (Date.now() - (cached.ts || 0) < TTL) return;
+    } else if (ses.nick) {
+      paintMe({ id: ses.id, nick: ses.nick, avatar: '', badges: [] });
+    }
+
+    if (typeof fetch !== 'function') return;
+    Promise.all([
+      fetch(API + '/rest/v1/profiles?id=eq.' + encodeURIComponent(ses.id) + '&select=nickname,avatar_url', {
+        headers: { apikey: PUBKEY }
+      }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+      fetch(API + '/rest/v1/nick_badges?user_id=eq.' + encodeURIComponent(ses.id) + '&select=slug,title_ru,title_en,color,icon_url', {
+        headers: { apikey: PUBKEY }
+      }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+    ]).then(function (res) {
+      var prof = (res[0] && res[0][0]) || {};
+      var next = {
+        id: ses.id,
+        nick: prof.nickname || ses.nick || 'Player',
+        avatar: prof.avatar_url || '',
+        badges: Array.isArray(res[1]) ? res[1] : [],
+        ts: Date.now()
+      };
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(next)); } catch (e) {}
+      paintMe(next);
+    }).catch(function () {});
+  }
+
+  paintHeaderAccount();
+
+  /* ── Прокрутка и анимации (GPU-only) ───────────────────────────────────── */
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function barHeight() {
+    var h = document.querySelector('header.top');
+    return h ? h.getBoundingClientRect().height : 64;
+  }
+
+  function tagReveals() {
+    var els = document.querySelectorAll('section h2, .card, .stat, .rel, details, .panel, .tr');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el.hasAttribute('data-rv')) {
+        el.setAttribute('data-rv', el.classList.contains('stat') ? 'zoom' : '');
+      }
+      var idx = 0;
+      var p = el.parentElement;
+      if (p && (p.classList.contains('grid') || p.classList.contains('stats') || p.classList.contains('dl') || p.classList.contains('list'))) {
+        idx = Array.prototype.indexOf.call(p.children, el);
+      }
+      el.style.setProperty('--d', Math.min(idx * 0.055, 0.35) + 's');
+    }
+  }
+
+  function watchReveals() {
+    var nodes = document.querySelectorAll('[data-rv]');
+    if (!nodes.length) return;
+    if (!('IntersectionObserver' in window)) {
+      for (var i = 0; i < nodes.length; i++) nodes[i].classList.add('in');
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+    for (var i = 0; i < nodes.length; i++) io.observe(nodes[i]);
+  }
+
+  function countUp(el) {
+    var raw = el.textContent.trim();
+    if (!/^\d{1,7}$/.test(raw)) return;
+    var target = parseInt(raw, 10);
+    if (target < 2) return;
+    var dur = 900, t0 = 0;
+    el.textContent = '0';
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      var v = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      el.textContent = String(v);
+      if (p < 1) requestAnimationFrame(step);
+      else el.textContent = raw;
+    }
+    requestAnimationFrame(step);
+  }
+
+  function watchCounters() {
+    var nums = document.querySelectorAll('.stat b');
+    if (!nums.length || !('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        countUp(e.target);
+        io.unobserve(e.target);
+      });
+    }, { threshold: 0.5 });
+    for (var i = 0; i < nums.length; i++) io.observe(nums[i]);
+  }
+
+  function chrome() {
+    var bar = document.createElement('div');
+    bar.id = 'readProgress';
+    document.body.appendChild(bar);
+
+    var top = document.createElement('button');
+    top.id = 'toTop';
+    top.type = 'button';
+    top.textContent = '↑';
+    top.setAttribute('aria-label', curLang === 'en' ? 'Back to top' : 'Наверх');
+    document.body.appendChild(top);
+    top.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    });
+
+    var ticking = false;
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        var h = document.documentElement.scrollHeight - window.innerHeight;
+        var p = h > 0 ? Math.min(1, window.pageYOffset / h) : 0;
+        bar.style.transform = 'scaleX(' + p + ')';
+        top.classList.toggle('show', window.pageYOffset > 420);
+        ticking = false;
+      });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  if (!reduced) {
+    tagReveals();
+    watchReveals();
+    watchCounters();
+  } else {
+    document.querySelectorAll('[data-rv]').forEach(function (el) { el.classList.add('in'); });
+  }
+  chrome();
+
+  /* ── Последовательность запуска игры (#launchFx) ───────────────────────── */
+  function launchSequence() {
+    var LINES_RU = ['ПРОГРЕВ ОЧАГА…', 'ИНИЦИАЛИЗАЦИЯ СЕМЕНИ МИРА…', 'ЗАГРУЗКА 3D-СЕКТОРОВ…', 'ГОТОВО'];
+    var LINES_EN = ['KINDLING THE HEARTH…', 'INITIALIZING WORLD SEED…', 'LOADING 3D SECTORS…', 'READY'];
+
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      var hrefAttr = a.getAttribute('href') || '';
+      if (!/(^|\.\.?\/)game(\/|$)/.test(hrefAttr)) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      if (a.target && a.target !== '_self') return;
+      e.preventDefault();
+
+      var targetUrl = a.href;
+      var inSub = /\/(wiki|leaderboard|updates|music|archive|about|account)\//.test(location.pathname);
+      var logoSrc = (inSub ? '../assets/logo.png' : './assets/logo.png');
+      var lines = curLang === 'en' ? LINES_EN : LINES_RU;
+
+      var fx = document.createElement('div');
+      fx.id = 'launchFx';
+      fx.innerHTML =
+        '<div class="fxInner">' +
+          '<img class="fxLogo" src="' + logoSrc + '" alt="">' +
+          '<div class="fxTitle">HEARTHHOLD</div>' +
+          '<div class="fxLog"></div>' +
+          '<div class="fxBar"><i></i></div>' +
+        '</div>';
+      document.body.appendChild(fx);
+      void fx.offsetWidth;
+      fx.classList.add('on');
+
+      var log = fx.querySelector('.fxLog');
+      var i = 0;
+      var step = reduced ? 80 : 300;
+      log.textContent = lines[0];
+      var tick = setInterval(function () {
+        i++;
+        if (i < lines.length) log.textContent = lines[i];
+        else clearInterval(tick);
+      }, step);
+
+      setTimeout(function () { window.location.href = targetUrl; }, reduced ? 220 : 1250);
+    });
+
+    window.addEventListener('pageshow', function (ev) {
+      if (!ev.persisted) return;
+      var old = document.getElementById('launchFx');
+      if (old) old.remove();
+    });
+  }
+  launchSequence();
+
+  /* ── Вики: живой поиск по оглавлению (#tocFind) и активный якорь ───────── */
+  (function initWiki() {
+    var list = document.getElementById('tocList');
+    if (!list) return;
+    var links = [].slice.call(list.querySelectorAll('a'));
+    var find = document.getElementById('tocFind');
+
+    if (find) {
+      var hay = links.map(function (a) {
+        var sec = document.querySelector(a.getAttribute('href'));
+        return (a.textContent + ' ' + (sec ? sec.textContent : '')).toLowerCase();
+      });
+      find.addEventListener('input', function () {
+        var q = find.value.trim().toLowerCase();
+        links.forEach(function (a, i) {
+          a.style.display = (!q || hay[i].indexOf(q) !== -1) ? '' : 'none';
         });
       });
+      find.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          find.value = '';
+          find.dispatchEvent(new Event('input'));
+        }
+      });
     }
-  }
 
-  // ── Интеграция аккаунта Pixset Studio ────────────────────────────────────
-  function initAccount() {
-    let account = null;
-    try {
-      const raw =
-        localStorage.getItem('pixsetAccount') ||
-        localStorage.getItem('pixsetMe') ||
-        localStorage.getItem('pixset_user');
-      if (raw) account = JSON.parse(raw);
-    } catch (e) {}
+    var sections = links
+      .map(function (a) { return document.querySelector(a.getAttribute('href')); })
+      .filter(Boolean);
 
-    const accLabels = document.querySelectorAll('[data-account-name]');
-    accLabels.forEach((el) => {
-      if (account && account.name) {
-        el.textContent = account.name;
+    function markActive() {
+      var best = null, bestTop = -Infinity, off = barHeight() + 20;
+      for (var i = 0; i < sections.length; i++) {
+        var top = sections[i].getBoundingClientRect().top - off;
+        if (top <= 0 && top > bestTop) { bestTop = top; best = sections[i]; }
       }
-    });
-  }
+      if (!best) best = sections[0];
+      links.forEach(function (a) {
+        a.classList.toggle('active', !!best && a.getAttribute('href') === '#' + best.id);
+      });
+    }
 
-  // ── Аудиоплеер для страницы Музыки ───────────────────────────────────────
-  function initMusicPlayer() {
-    const playerContainer = document.getElementById('musicApp');
-    if (!playerContainer) return;
+    var ticking = false;
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { markActive(); ticking = false; });
+    }, { passive: true });
+    markActive();
+  })();
 
-    const tracks = [
-      { id: 'hearth_ballad', titleRu: 'Баллада очага', titleEn: 'Hearth Ballad', file: 'hearth_ballad.mp3', dur: '1:00' },
-      { id: 'forest_rain', titleRu: 'Лесной дождь', titleEn: 'Forest Rain', file: 'forest_rain.mp3', dur: '1:00' },
-      { id: 'nordic_fjord', titleRu: 'Северный фьорд', titleEn: 'Nordic Fjord', file: 'nordic_fjord.mp3', dur: '1:00' },
-      { id: 'morning_meadow', titleRu: 'Утренний луг', titleEn: 'Morning Meadow', file: 'morning_meadow.mp3', dur: '1:00' },
-      { id: 'lute_tavern', titleRu: 'Деревенская лютня', titleEn: 'Village Lute', file: 'lute_tavern.mp3', dur: '1:00' },
-      { id: 'harvest_kalimba', titleRu: 'Осенний урожай', titleEn: 'Autumn Kalimba', file: 'harvest_kalimba.mp3', dur: '1:00' },
-      { id: 'winter_cathedral', titleRu: 'Зимний собор', titleEn: 'Winter Cathedral', file: 'winter_cathedral.mp3', dur: '1:00' },
-      { id: 'spring_brook', titleRu: 'Весенняя капель', titleEn: 'Spring Awakening', file: 'spring_brook.mp3', dur: '1:00' },
-      { id: 'ancestral_chronicle', titleRu: 'Летопись предков', titleEn: 'Ancestral Chronicle', file: 'ancestral_chronicle.mp3', dur: '1:00' },
-      { id: 'starlight_celesta', titleRu: 'Звёздная челеста', titleEn: 'Starlight Celesta', file: 'starlight_celesta.mp3', dur: '1:00' }
-    ];
-
-    let currentAudio = null;
-    let currentIdx = -1;
-    let isPlaying = false;
-
-    const listEl = document.getElementById('trackList');
-    const playBtn = document.getElementById('masterPlayBtn');
-    const nowPlayingEl = document.getElementById('nowPlayingTitle');
-    const seekSlider = document.getElementById('seekSlider');
-    const volumeSlider = document.getElementById('volSlider');
-
+  /* ── Музыкальный плеер (без эмодзи, горячие клавиши) ───────────────────── */
+  (function initMusicPlayer() {
+    var listEl = document.getElementById('list');
     if (!listEl) return;
 
-    function renderTracks() {
-      listEl.innerHTML = '';
-      tracks.forEach((tr, idx) => {
-        const row = document.createElement('div');
-        row.className = 'track-row' + (idx === currentIdx && isPlaying ? ' playing' : '');
-        row.innerHTML = `
-          <div class="track-num">${idx + 1 < 10 ? '0' + (idx + 1) : idx + 1}</div>
-          <div class="track-info">
-            <b><span data-l="ru">${tr.titleRu}</span><span data-l="en">${tr.titleEn}</span></b>
-            <span>Hearthhold OST · Pixset Studio</span>
-          </div>
-          <div class="track-dur">${tr.dur}</div>
-          <button class="track-btn">${idx === currentIdx && isPlaying ? '❚❚' : '▶'}</button>
-        `;
-        row.addEventListener('click', () => {
-          if (currentIdx === idx) {
-            togglePlay();
-          } else {
-            playTrack(idx);
-          }
-        });
-        listEl.appendChild(row);
-      });
-    }
+    var tracks = [
+      { id: 'hearth_ballad',       ru: 'БАЛЛАДА ОЧАГА',      subRu: 'спокойная лютня у ночного огня',        subEn: 'quiet lute by the night hearth',     file: 'hearth_ballad.mp3',       dur: '1:00' },
+      { id: 'morning_meadow',      ru: 'УТРЕННИЙ ЛУГ',       subRu: 'пробуждение деревни на рассвете',       subEn: 'village waking at sunrise',          file: 'morning_meadow.mp3',      dur: '1:00' },
+      { id: 'spring_brook',        ru: 'ВЕСЕННЯЯ КАПЕЛЬ',    subRu: 'талая вода, ручьи и первый сев',        subEn: 'thawing streams and spring sowing',  file: 'spring_brook.mp3',        dur: '1:00' },
+      { id: 'lute_tavern',         ru: 'ДЕРЕВЕНСКАЯ ЛЮТНЯ',  subRu: 'праздничный вечер у костра',            subEn: 'festive evening round the bonfire',  file: 'lute_tavern.mp3',         dur: '1:00' },
+      { id: 'forest_rain',         ru: 'ЛЕСНОЙ ДОЖДЬ',       subRu: 'шум листвы и капли в сосновом бору',   subEn: 'canopy leaves and pine woodland rain', file: 'forest_rain.mp3',       dur: '1:00' },
+      { id: 'nordic_fjord',        ru: 'СЕВЕРНЫЙ ФЬОРД',     subRu: 'высокие скалы, туман и ветер с моря',   subEn: 'granite cliffs, fog and sea breeze', file: 'nordic_fjord.mp3',        dur: '1:00' },
+      { id: 'harvest_kalimba',     ru: 'ОСЕННИЙ УРОЖАЙ',     subRu: 'перезвон калимбы и золотые колосья',    subEn: 'warm kalimba chimes and ripe wheat', file: 'harvest_kalimba.mp3',     dur: '1:00' },
+      { id: 'winter_cathedral',    ru: 'ЗИМНИЙ СОБОР',       subRu: 'холодный хор и метель за стенами',      subEn: 'frost choir and howling blizzard',   file: 'winter_cathedral.mp3',    dur: '1:00' },
+      { id: 'ancestral_chronicle', ru: 'ЛЕТОПИСЬ ПРЕДКОВ',   subRu: 'виолончель и гусли старой эпохи',       subEn: 'cello and gusli of ancient kings',   file: 'ancestral_chronicle.mp3', dur: '1:00' },
+      { id: 'starlight_celesta',   ru: 'ЗВЁЗДНАЯ ЧЕЛЕСТА',   subRu: 'ясная зимняя ночь над поселением',      subEn: 'clear starry frost above the keep',  file: 'starlight_celesta.mp3',   dur: '1:00' }
+    ];
 
-    function playTrack(idx) {
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio = null;
+    var titleMapEn = {
+      hearth_ballad: 'HEARTH BALLAD',
+      morning_meadow: 'MORNING MEADOW',
+      spring_brook: 'SPRING AWAKENING',
+      lute_tavern: 'VILLAGE LUTE',
+      forest_rain: 'FOREST RAIN',
+      nordic_fjord: 'NORDIC FJORD',
+      harvest_kalimba: 'AUTUMN HARVEST',
+      winter_cathedral: 'WINTER CATHEDRAL',
+      ancestral_chronicle: 'ANCESTRAL CHRONICLE',
+      starlight_celesta: 'STARLIGHT CELESTA'
+    };
+
+    var ICON_PLAY = '<svg class="ico-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>';
+    var ICON_PAUSE = '<svg class="ico-svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+
+    var rows = [];
+    var audio = null;
+    var idx = -1;
+    var isPlaying = false;
+
+    var toggleBtn = document.getElementById('toggle');
+    var prevBtn = document.getElementById('prev');
+    var nextBtn = document.getElementById('next');
+    var volSlider = document.getElementById('vol');
+    var nowEl = document.getElementById('nowTrack');
+
+    tracks.forEach(function (t, i) {
+      var row = document.createElement('div');
+      row.className = 'tr';
+      row.setAttribute('data-rv', '');
+      row.innerHTML =
+        '<span class="ico">' + (i + 1 < 10 ? '0' + (i + 1) : String(i + 1)) + '</span>' +
+        '<span class="nm"><b><span data-l="ru">' + t.ru + '</span><span data-l="en">' + titleMapEn[t.id] + '</span></b>' +
+        '<span><span data-l="ru">' + t.subRu + '</span><span data-l="en">' + t.subEn + '</span></span>' +
+        '<span class="bar"><i></i></span></span>' +
+        '<span class="dur">' + t.dur + '</span>';
+      row.addEventListener('click', function () { select(i); });
+      listEl.appendChild(row);
+      rows.push(row);
+    });
+
+    if (!reduced) watchReveals();
+
+    function paint() {
+      rows.forEach(function (r, i) {
+        r.classList.toggle('on', i === idx);
+        var bar = r.querySelector('.bar i');
+        if (i !== idx && bar) bar.style.width = '0%';
+      });
+      if (toggleBtn) {
+        var label = isPlaying
+          ? (curLang === 'en' ? 'PAUSE' : 'ПАУЗА')
+          : (curLang === 'en' ? 'PLAY' : 'ИГРАТЬ');
+        toggleBtn.innerHTML = (isPlaying ? ICON_PAUSE : ICON_PLAY) + '<span>' + label + '</span>';
       }
-      currentIdx = idx;
-      const tr = tracks[idx];
-      // Путь к аудиофайлу
-      const audioPath = `../assets/audio/${tr.file}`;
-      currentAudio = new Audio(audioPath);
-      currentAudio.volume = volumeSlider ? parseFloat(volumeSlider.value) : 0.8;
-
-      currentAudio.addEventListener('timeupdate', () => {
-        if (seekSlider && currentAudio.duration) {
-          seekSlider.value = (currentAudio.currentTime / currentAudio.duration) * 100;
-        }
-      });
-
-      currentAudio.addEventListener('ended', () => {
-        playTrack((currentIdx + 1) % tracks.length);
-      });
-
-      currentAudio
-        .play()
-        .then(() => {
-          isPlaying = true;
-          updateUI();
-        })
-        .catch((err) => {
-          console.warn('Audio autoplay blocked or failed:', err);
-          isPlaying = false;
-          updateUI();
-        });
+      if (nowEl && idx >= 0) {
+        var t = tracks[idx];
+        nowEl.textContent = (curLang === 'en' ? titleMapEn[t.id] : t.ru);
+      }
     }
 
-    function togglePlay() {
-      if (!currentAudio) {
-        playTrack(0);
+    function select(i) {
+      i = (i + tracks.length) % tracks.length;
+      if (i === idx && audio) {
+        if (isPlaying) {
+          audio.pause();
+          isPlaying = false;
+        } else {
+          audio.play().catch(function () {});
+          isPlaying = true;
+        }
+        paint();
         return;
       }
-      if (isPlaying) {
-        currentAudio.pause();
+      if (audio) {
+        audio.pause();
+        audio = null;
+      }
+      idx = i;
+      audio = new Audio('../assets/audio/' + tracks[i].file);
+      audio.volume = volSlider ? parseFloat(volSlider.value) / 100 : 0.8;
+      audio.addEventListener('timeupdate', function () {
+        var r = rows[idx];
+        if (r && audio.duration) {
+          r.querySelector('.bar i').style.width = ((audio.currentTime / audio.duration) * 100).toFixed(1) + '%';
+        }
+      });
+      audio.addEventListener('ended', function () {
+        select(idx + 1);
+      });
+      audio.play().then(function () {
+        isPlaying = true;
+        paint();
+      }).catch(function () {
         isPlaying = false;
-        updateUI();
-      } else {
-        const playPromise = currentAudio.play();
-        if (playPromise && typeof playPromise.then === 'function') {
-          playPromise
-            .then(() => {
-              isPlaying = true;
-              updateUI();
-            })
-            .catch((err) => {
-              console.warn('Audio playback failed:', err);
-              isPlaying = false;
-              updateUI();
-            });
-        } else {
-          isPlaying = !currentAudio.paused;
-          updateUI();
-        }
-      }
+        paint();
+      });
+      paint();
     }
 
-    function updateUI() {
-      if (playBtn) playBtn.textContent = isPlaying ? '❚❚ ПАУЗА' : '▶ ВОСПРОИЗВЕСТИ';
-      if (nowPlayingEl && currentIdx >= 0) {
-        const tr = tracks[currentIdx];
-        nowPlayingEl.innerHTML = `<span data-l="ru">Сейчас играет: <b>${tr.titleRu}</b></span><span data-l="en">Now playing: <b>${tr.titleEn}</b></span>`;
-      }
-      renderTracks();
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function () {
+        select(idx < 0 ? 0 : idx);
+      });
     }
-
-    if (playBtn) playBtn.addEventListener('click', togglePlay);
-
-    if (seekSlider) {
-      seekSlider.addEventListener('input', () => {
-        if (currentAudio && currentAudio.duration) {
-          currentAudio.currentTime = (seekSlider.value / 100) * currentAudio.duration;
-        }
+    if (prevBtn) prevBtn.addEventListener('click', function () { select(idx <= 0 ? tracks.length - 1 : idx - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { select(idx < 0 ? 0 : idx + 1); });
+    if (volSlider) {
+      volSlider.addEventListener('input', function () {
+        if (audio) audio.volume = parseFloat(volSlider.value) / 100;
       });
     }
 
-    if (volumeSlider) {
-      volumeSlider.addEventListener('input', () => {
-        if (currentAudio) currentAudio.volume = parseFloat(volumeSlider.value);
-      });
-    }
-
-    renderTracks();
-  }
-
-  // ── Запуск при загрузке DOM ──────────────────────────────────────────────
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      initLang();
-      initBurger();
-      initAccount();
-      initMusicPlayer();
+    document.addEventListener('keydown', function (e) {
+      if (e.target && /INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); if (toggleBtn) toggleBtn.click(); }
+      else if (e.code === 'ArrowDown' || e.code === 'ArrowRight') select(idx < 0 ? 0 : idx + 1);
+      else if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') select(idx <= 0 ? tracks.length - 1 : idx - 1);
     });
-  } else {
-    initLang();
-    initBurger();
-    initAccount();
-    initMusicPlayer();
-  }
+
+    window.addEventListener('hearthhold:lang', paint);
+    paint();
+  })();
 })();

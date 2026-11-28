@@ -1,161 +1,623 @@
 <!DOCTYPE html>
-<html lang="ru" data-site-lang="ru">
+<html lang="ru"
+      data-title-ru="Аккаунт — HEARTHHOLD"
+      data-title-en="Account — HEARTHHOLD"
+      data-desc-ru="Единый аккаунт Pixset Studio в Hearthhold: вход, регистрация по коду, статус лицензий, облачные сохранения cloud_saves и JSON-экспорт."
+      data-desc-en="Pixset Studio account in Hearthhold: sign in, OTP registration, game licences, Supabase cloud_saves sync, and local JSON backup.">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Аккаунт — HEARTHHOLD</title>
-  <meta name="description" content="Единый аккаунт Pixset Studio в Hearthhold: статистика поселения, статус лицензии студии, экспорт и импорт сохранений.">
+  <meta name="description" content="Единый аккаунт Pixset Studio в Hearthhold: вход, регистрация по коду, статус лицензий, облачные сохранения cloud_saves и JSON-экспорт.">
+  <meta name="theme-color" content="#080604">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/site.css">
+  <script>(function(){try{var s=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('hhSiteLang');if(s!=='ru'&&s!=='en'){var L=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';s=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(L)?'ru':'en';}document.documentElement.setAttribute('data-site-lang',s);document.documentElement.setAttribute('lang',s);}catch(e){document.documentElement.setAttribute('data-site-lang','ru');}})();</script>
 </head>
 <body>
-
-  <header class="top">
-    <div class="wrap">
-      <a class="brand" href="../">
-        <img src="../assets/logo.png" alt="Hearthhold">
-        HEARTHHOLD
-      </a>
-      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
-        <img src="../assets/pixset-mark.png" alt="">
-        <span data-l="ru">СТУДИЯ</span>
-        <span data-l="en">STUDIO</span>
-      </a>
-      <button class="burger" id="burger" aria-label="Меню">☰</button>
-      <nav class="main">
-        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-        <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-        <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-        <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-        <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-        <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-        <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-        <a href="./" aria-current="page"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
-        <span class="langsw">
-          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </span>
-        <a class="btn-play" href="../game/"><span data-l="ru">▶ ИГРАТЬ</span><span data-l="en">▶ PLAY NOW</span></a>
-      </nav>
-    </div>
-  </header>
-
-  <div id="mobileNav">
-    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
-    <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-    <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-    <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-    <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-    <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-    <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-    <a href="./"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img class="brand-ico" src="../assets/logo.png" alt="">HEARTHHOLD</a>
+    <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio"><img src="../assets/pixset-mark.png" alt="" width="18" height="18"><span data-l="ru">СТУДИЯ</span><span data-l="en">STUDIO</span></a>
+    <nav class="main">
+      <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+      <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+      <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+      <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+      <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+      <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+      <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+      <a href="./" aria-current="page"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+      <span class="langsw">
+        <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </span>
+    </nav>
   </div>
+</header>
 
-  <main style="padding-top: 30px;">
-    <div class="wrap" style="max-width: 860px;">
-      <h1>
-        <span data-l="ru">АККАУНТ PIXSET STUDIO</span>
-        <span data-l="en">PIXSET STUDIO ACCOUNT</span>
-      </h1>
-      <p class="lead" data-l="ru">
-        Единый профиль студии Pixset объединяет ваши достижения в Byte Blaster и Hearthhold, сохраняя прогресс в браузере.
-      </p>
-      <p class="lead" data-l="en">
-        Universal Pixset Studio account unites your progress in Byte Blaster and Hearthhold, persisting your save states in browser.
-      </p>
-
-      <div class="card" style="margin-top: 24px; border-color: var(--line-strong);">
-        <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap;">
-          <div style="width: 56px; height: 56px; border-radius: 8px; background: #0c1524; border: 2px solid var(--accent); display: grid; place-items: center; font-size: 26px;">
-            🏰
-          </div>
-          <div>
-            <h3 style="margin-bottom: 4px;">
-              <span data-account-name><span data-l="ru">Гость Pixset</span><span data-l="en">Pixset Guest</span></span>
-            </h3>
-            <span class="badge-tag orange"><span data-l="ru">Правитель Hearthhold</span><span data-l="en">Hearthhold Chieftain</span></span>
-            <span class="badge-tag green"><span data-l="ru">WebGL Готов</span><span data-l="en">WebGL Ready</span></span>
-          </div>
-        </div>
-
-        <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line);">
-          <h4><span data-l="ru">Управление сохранениями мира</span><span data-l="en">World Save Management</span></h4>
-          <p data-l="ru" style="font-size: 14px; color: var(--text-dim); margin-bottom: 14px;">
-            Сохранения вашей деревни хранятся в защищённом хранилище браузера (LocalStorage). Вы можете экспортировать файл мира для переноса на другое устройство или создать резервную копию.
-          </p>
-          <p data-l="en" style="font-size: 14px; color: var(--text-dim); margin-bottom: 14px;">
-            Your settlement saves reside in local browser storage. You can export a backup .json world file to transfer it across devices.
-          </p>
-          
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button class="btn ghost" id="exportSaveBtn" style="min-width: 170px; padding: 10px 16px; font-size: 10px;">
-              <span data-l="ru">💾 ЭКСПОРТ СОХРАНЕНИЙ</span>
-              <span data-l="en">💾 EXPORT SAVES</span>
-            </button>
-            <a class="btn primary" href="../game/" style="min-width: 170px; padding: 10px 16px; font-size: 10px;">
-              <span data-l="ru">▶ ПРОДОЛЖИТЬ ИГРУ</span>
-              <span data-l="en">▶ RESUME GAME</span>
-            </a>
-          </div>
-          <div id="saveStatus" style="margin-top: 10px; font-family: var(--mono); font-size: 13px; color: var(--accent);"></div>
-        </div>
-      </div>
-
-      <div style="margin-top: 24px;">
-        <p class="note" data-l="ru">
-          Нужен полный аккаунт студии? Перейдите на официальный портал: <a href="https://pixset-studio.github.io/account">pixset-studio.github.io/account</a>
-        </p>
-        <p class="note" data-l="en">
-          Need full studio account? Visit the official portal: <a href="https://pixset-studio.github.io/account">pixset-studio.github.io/account</a>
-        </p>
-      </div>
-    </div>
-  </main>
-
-  <footer class="bot">
+<main>
+  <section>
     <div class="wrap">
-      <div class="copy">
-        <b>HEARTHHOLD</b> · Pixset Studio<br>
-        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
+      <!-- Гостевой вход и регистрация Pixset Studio -->
+      <div id="guestBox">
+        <h1 style="text-align:center"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></h1>
+        <p class="lead dim" style="text-align:center;max-width:580px;margin:0 auto 30px">
+          <span data-l="ru">Единый профиль Pixset Studio для Hearthhold и Byte Blaster. Одна лицензия и одно облачное хранилище на всех устройствах.</span>
+          <span data-l="en">Unified Pixset Studio account across Hearthhold and Byte Blaster. Shared licences and cloud_saves across all your devices.</span>
+        </p>
+
+        <div class="panel">
+          <div class="tabs">
+            <button type="button" id="tabLogin" class="on"><span data-l="ru">ВХОД</span><span data-l="en">SIGN IN</span></button>
+            <button type="button" id="tabReg"><span data-l="ru">РЕГИСТРАЦИЯ</span><span data-l="en">REGISTER</span></button>
+          </div>
+          <div class="msg" id="guestMsg"></div>
+
+          <form id="formLogin">
+            <div class="field">
+              <label for="loginEmail"><span data-l="ru">ПОЧТА PIXSET STUDIO</span><span data-l="en">PIXSET STUDIO EMAIL</span></label>
+              <input type="email" id="loginEmail" autocomplete="email" required placeholder="player@example.com">
+            </div>
+            <div class="field">
+              <label for="loginPass"><span data-l="ru">ПАРОЛЬ</span><span data-l="en">PASSWORD</span></label>
+              <input type="password" id="loginPass" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="btn primary" id="loginBtn"><span data-l="ru">ВОЙТИ В СТУДИЮ</span><span data-l="en">SIGN IN TO STUDIO</span></button>
+          </form>
+
+          <form id="formReg" hidden>
+            <div class="field">
+              <label for="regNick"><span data-l="ru">НИК (3–20 СИМВОЛОВ)</span><span data-l="en">NICKNAME (3–20 CHARS)</span></label>
+              <input type="text" id="regNick" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]{3,20}" required placeholder="Nord_Builder">
+            </div>
+            <div class="field">
+              <label for="regEmail"><span data-l="ru">ПОЧТА</span><span data-l="en">EMAIL</span></label>
+              <input type="email" id="regEmail" autocomplete="email" required placeholder="player@example.com">
+            </div>
+            <div class="field">
+              <label for="regPass"><span data-l="ru">ПАРОЛЬ (ОТ 6 СИМВОЛОВ)</span><span data-l="en">PASSWORD (MIN 6)</span></label>
+              <input type="password" id="regPass" autocomplete="new-password" minlength="6" required>
+            </div>
+            <button type="submit" class="btn primary" id="regBtn"><span data-l="ru">СОЗДАТЬ АККАУНТ</span><span data-l="en">CREATE ACCOUNT</span></button>
+            <p class="dim" style="font-size:13px;margin:14px 0 0">
+              <a href="https://pixset-studio.github.io/account/" target="_blank" rel="noopener">
+                <span data-l="ru">Восстановить пароль или открыть полный кабинет студии</span>
+                <span data-l="en">Reset password or open full studio portal</span>
+              </a>
+            </p>
+          </form>
+
+          <form id="formOtp" hidden>
+            <p class="dim" style="font-size:14px;margin-bottom:14px" id="otpLead"></p>
+            <div class="field">
+              <label for="otpCode"><span data-l="ru">КОД ИЗ ПИСЬМА (6 ЦИФР)</span><span data-l="en">EMAIL CODE (6 DIGITS)</span></label>
+              <input type="text" id="otpCode" inputmode="numeric" maxlength="10" required placeholder="123456">
+            </div>
+            <button type="submit" class="btn primary" id="otpBtn"><span data-l="ru">ПОДТВЕРДИТЬ ПОЧТУ</span><span data-l="en">VERIFY EMAIL</span></button>
+            <p class="dim" style="font-size:13px;margin:12px 0 0;text-align:center">
+              <a href="#" id="otpBack"><span data-l="ru">Назад ко входу</span><span data-l="en">Back to sign-in</span></a>
+            </p>
+          </form>
+        </div>
       </div>
-      <div class="links">
-        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
-        <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
-        <a href="../leaderboard/"><span data-l="ru">Рекорды</span><span data-l="en">Records</span></a>
-        <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
-        <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
+
+      <!-- Профиль вошедшего игрока -->
+      <div id="profileBox" hidden>
+        <h1 style="text-align:center"><span data-l="ru">МОЙ АККАУНТ</span><span data-l="en">MY ACCOUNT</span></h1>
+        <div class="panel wide">
+          <div class="who">
+            <div class="ava" id="profAva">?</div>
+            <div style="min-width:0">
+              <div class="nick" id="profNick">Player</div>
+              <div class="mail" id="profMail"></div>
+              <div class="avaActions">
+                <a id="pubProfileLink" href="https://pixset-studio.github.io/account/" target="_blank" rel="noopener"><span data-l="ru">Мой профиль</span><span data-l="en">My profile</span></a>
+                <a href="https://pixset-studio.github.io/store/" target="_blank" rel="noopener"><span data-l="ru">Магазин студии</span><span data-l="en">Studio store</span></a>
+                <button type="button" id="logoutBtn"><span data-l="ru">Выйти</span><span data-l="en">Sign out</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bdgs" id="badgesBox" hidden></div>
+
+          <h3 style="margin-top:8px"><span data-l="ru">ЛИЦЕНЗИИ PIXSET STUDIO</span><span data-l="en">PIXSET STUDIO LICENCES</span></h3>
+          <div class="lib" id="libBox">
+            <div class="item">
+              <div>
+                <b>HEARTHHOLD</b>
+                <div class="dim" style="font-size:13px" id="hhLicStatus">...</div>
+              </div>
+              <a class="btn primary small" href="../game/"><span data-l="ru">ИГРАТЬ</span><span data-l="en">PLAY</span></a>
+            </div>
+          </div>
+
+          <h3 style="margin-top:24px"><span data-l="ru">ОБЛАЧНОЕ СОХРАНЕНИЕ (CLOUD_SAVES)</span><span data-l="en">CLOUD SAVE (CLOUD_SAVES)</span></h3>
+          <p class="dim" style="font-size:14px;margin-bottom:12px" id="cloudMeta">
+            <span data-l="ru">Проверка облачного снимка деревень в Supabase…</span>
+            <span data-l="en">Checking Supabase cloud_saves snapshot…</span>
+          </p>
+          <div class="msg" id="cloudMsg"></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <button type="button" class="btn primary small" id="cloudPushBtn">
+              <span data-l="ru">ОТПРАВИТЬ В ОБЛАКО</span><span data-l="en">UPLOAD TO CLOUD</span>
+            </button>
+            <button type="button" class="btn small" id="cloudPullBtn">
+              <span data-l="ru">ЗАГРУЗИТЬ ИЗ ОБЛАКА</span><span data-l="en">RESTORE FROM CLOUD</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Локальные сохранения мира (работают всегда, в т.ч. без входа) -->
+      <div class="panel wide" style="margin-top:26px">
+        <h3><span data-l="ru">РЕЗЕРВНАЯ КОПИЯ НА ДИСКЕ</span><span data-l="en">LOCAL JSON BACKUP</span></h3>
+        <p class="dim" style="font-size:14px">
+          <span data-l="ru">Экспортируйте локальные слоты поселений <code>hearthhold:slot:*</code> в JSON-файл или восстановите резервную копию с другого устройства — работает даже без интернета.</span>
+          <span data-l="en">Export local settlement slots (<code>hearthhold:slot:*</code>) to a JSON file or restore a backup from another device — works even offline.</span>
+        </p>
+
+        <div class="msg" id="saveMsg"></div>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">
+          <button type="button" class="btn small" id="exportSaveBtn">
+            <svg class="ico-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-l="ru">ЭКСПОРТ JSON</span><span data-l="en">EXPORT JSON</span>
+          </button>
+          <button type="button" class="btn small" id="importSaveBtn">
+            <svg class="ico-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span data-l="ru">ИМПОРТ JSON</span><span data-l="en">IMPORT JSON</span>
+          </button>
+          <input type="file" id="importSaveFile" accept="application/json,.json" hidden>
+          <a class="btn primary small" href="../game/"><span data-l="ru">ПРОДОЛЖИТЬ ИГРУ</span><span data-l="en">RESUME GAME</span></a>
+        </div>
       </div>
     </div>
-  </footer>
+  </section>
+</main>
 
-  <script src="../assets/site.js"></script>
-  <script>
-    const exportBtn = document.getElementById('exportSaveBtn');
-    const statusEl = document.getElementById('saveStatus');
-    if (exportBtn) {
-      exportBtn.addEventListener('click', () => {
-        const saves = {};
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && (k.startsWith('hearthhold') || k.startsWith('hh_'))) {
-            saves[k] = localStorage.getItem(k);
-          }
-        }
-        const json = JSON.stringify(saves, null, 2);
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `hearthhold-save-backup-${new Date().toISOString().slice(0,10)}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        if (statusEl) statusEl.textContent = 'Сохранения успешно скачаны в файл JSON!';
+<footer class="site">
+  <div class="wrap">
+    <div>© 2022–2026 <a href="https://pixset-studio.github.io/">Pixset Studio</a> · HEARTHHOLD</div>
+    <div>
+      <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a> ·
+      <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a> ·
+      <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a> ·
+      <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
+    </div>
+  </div>
+  <div class="legal-line">
+    <a href="https://pixset-studio.github.io/legal/offer/"><span data-l="ru">Оферта</span><span data-l="en">Offer</span></a>
+    <a href="https://pixset-studio.github.io/legal/terms/"><span data-l="ru">Соглашение</span><span data-l="en">Terms</span></a>
+    <a href="https://pixset-studio.github.io/legal/privacy/"><span data-l="ru">Конфиденциальность</span><span data-l="en">Privacy</span></a>
+    <a href="https://pixset-studio.github.io/legal/contacts/"><span data-l="ru">Контакты и реквизиты</span><span data-l="en">Contacts</span></a>
+  </div>
+</footer>
+
+<script src="../assets/site.js"></script>
+<script>
+  (function () {
+    var API = 'https://zyjhvuhovimorpokiwty.supabase.co';
+    var PUBKEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
+    var SESSION_KEY = 'sb-zyjhvuhovimorpokiwty-auth-token';
+    var GAME_SLUG = 'hearthhold';
+    var NICK_RE = /^[A-Za-z0-9_-]{3,20}$/;
+
+    var guestBox = document.getElementById('guestBox');
+    var profileBox = document.getElementById('profileBox');
+    var tabLogin = document.getElementById('tabLogin');
+    var tabReg = document.getElementById('tabReg');
+    var formLogin = document.getElementById('formLogin');
+    var formReg = document.getElementById('formReg');
+    var formOtp = document.getElementById('formOtp');
+    var otpLead = document.getElementById('otpLead');
+    var otpBack = document.getElementById('otpBack');
+    var guestMsg = document.getElementById('guestMsg');
+    var loginBtn = document.getElementById('loginBtn');
+    var regBtn = document.getElementById('regBtn');
+    var otpBtn = document.getElementById('otpBtn');
+    var logoutBtn = document.getElementById('logoutBtn');
+    var saveMsg = document.getElementById('saveMsg');
+    var cloudMsg = document.getElementById('cloudMsg');
+    var cloudMeta = document.getElementById('cloudMeta');
+    var cloudPushBtn = document.getElementById('cloudPushBtn');
+    var cloudPullBtn = document.getElementById('cloudPullBtn');
+    var pendingEmail = '';
+
+    function lang() {
+      return document.documentElement.getAttribute('data-site-lang') === 'en' ? 'en' : 'ru';
+    }
+    function L(ru, en) { return lang() === 'en' ? en : ru; }
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
       });
     }
-  </script>
+    function say(el, text, ok) {
+      if (!el) return;
+      el.className = 'msg show ' + (ok ? 'ok' : 'err');
+      el.textContent = text;
+    }
+
+    function detectCountry() {
+      try {
+        var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        if (/Moscow|Kirov|Samara|Saratov|Volgograd|Kaliningrad|Yekaterinburg|Omsk|Novosibirsk|Tomsk|Krasnoyarsk|Irkutsk|Yakutsk|Vladivostok|Magadan|Kamchatka/i.test(tz)) return 'RU';
+      } catch (e) {}
+      var nav = (navigator.language || '').split('-')[1];
+      return nav ? nav.toUpperCase() : null;
+    }
+
+    function readSession() {
+      try {
+        var raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return null;
+        if (raw.indexOf('base64-') === 0) raw = decodeURIComponent(escape(atob(raw.slice(7))));
+        var s = JSON.parse(raw);
+        if (s && s.expires_at && s.expires_at * 1000 < Date.now()) return null;
+        return (s && s.user && s.access_token) ? s : null;
+      } catch (e) { return null; }
+    }
+
+    function saveSession(d) {
+      if (!d) return;
+      if (!d.expires_at && d.expires_in) d.expires_at = Math.floor(Date.now() / 1000) + d.expires_in;
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(d)); } catch (e) {}
+    }
+
+    function collectHearthholdSaves() {
+      var out = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && (k.indexOf('hearthhold:') === 0 || k.indexOf('hearthhold_') === 0 || k.indexOf('hh_') === 0)) {
+          if (k === 'hearthhold:settings') continue; // графику и управление не затираем между устройствами
+          out[k] = localStorage.getItem(k);
+        }
+      }
+      return out;
+    }
+
+    function collectAllBackups() {
+      var out = collectHearthholdSaves();
+      var st = localStorage.getItem('hearthhold:settings');
+      if (st != null) out['hearthhold:settings'] = st;
+      return out;
+    }
+
+    function applyCloudSaves(data) {
+      if (!data || typeof data !== 'object') return 0;
+      var restored = 0;
+      Object.keys(data).forEach(function (k) {
+        if ((k.indexOf('hearthhold:') === 0 || k.indexOf('hearthhold_') === 0 || k.indexOf('hh_') === 0) &&
+            k !== 'hearthhold:settings' && typeof data[k] === 'string') {
+          localStorage.setItem(k, data[k]);
+          restored++;
+        }
+      });
+      return restored;
+    }
+
+    function headers(token) {
+      var h = { apikey: PUBKEY, 'Content-Type': 'application/json' };
+      if (token) h.Authorization = 'Bearer ' + token;
+      return h;
+    }
+
+    function loadProfileData(ses) {
+      var uid = ses.user.id;
+      var tk = ses.access_token;
+
+      // 1. Профиль и бейджи
+      fetch(API + '/rest/v1/profiles?id=eq.' + encodeURIComponent(uid) + '&select=nickname,avatar_url', {
+        headers: headers(tk)
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        var p = rows && rows[0];
+        if (!p) return;
+        var nickEl = document.getElementById('profNick');
+        nickEl.textContent = p.nickname || nickEl.textContent;
+        document.getElementById('pubProfileLink').href = 'https://pixset-studio.github.io/u/?n=' + encodeURIComponent(p.nickname);
+        if (/^data:image\/(png|jpeg|webp);base64,/.test(p.avatar_url || '')) {
+          document.getElementById('profAva').innerHTML = '<img alt="" src="' + esc(p.avatar_url) + '">';
+        }
+      }).catch(function () {});
+
+      // 2. Лицензии (my_entitlements)
+      fetch(API + '/rest/v1/my_entitlements?select=game_slug,granted_at', {
+        headers: headers(tk)
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (ents) {
+        var list = Array.isArray(ents) ? ents : [];
+        var hh = list.find(function (e) { return e.game_slug === GAME_SLUG; });
+        var stEl = document.getElementById('hhLicStatus');
+        if (hh) {
+          var d = new Date(hh.granted_at).toLocaleDateString(lang() === 'en' ? 'en-US' : 'ru-RU');
+          stEl.innerHTML = '<span style="color:var(--green)">' + esc(L('Полная лицензия активна (с ' + d + ')', 'Full licence active (since ' + d + ')')) + '</span>';
+        } else {
+          stEl.textContent = L('Бесплатная / веб-версия. Лицензия в профиле не найдена.', 'Free / Web access. No paid licence entry in profile yet.');
+        }
+        var bb = list.find(function (e) { return e.game_slug === 'byte-blaster'; });
+        if (bb) {
+          var libBox = document.getElementById('libBox');
+          var item = document.createElement('div');
+          item.className = 'item';
+          item.innerHTML =
+            '<div><b>BYTE BLASTER</b><div class="dim" style="font-size:13px">' +
+            esc(L('Лицензия активна', 'Licence active')) +
+            '</div></div><a class="btn small" href="https://pixset-studio.github.io/byte-blaster/game/">' +
+            esc(L('ОТКРЫТЬ', 'LAUNCH')) + '</a>';
+          libBox.appendChild(item);
+        }
+      }).catch(function () {});
+
+      // 3. Облачное сохранение (cloud_saves)
+      fetch(API + '/rest/v1/cloud_saves?game_slug=eq.' + GAME_SLUG + '&select=updated_at,device', {
+        headers: headers(tk)
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        var row = rows && rows[0];
+        if (!row) {
+          cloudMeta.textContent = L('В облаке ещё нет сохранения для Hearthhold. Нажмите «Отправить в облако», чтобы сохранить текущие деревни.', 'No cloud save found for Hearthhold yet. Click Upload to store your settlements.');
+          if (cloudPullBtn) cloudPullBtn.disabled = true;
+        } else {
+          var dt = new Date(row.updated_at).toLocaleString(lang() === 'en' ? 'en-US' : 'ru-RU');
+          cloudMeta.textContent = L('Последний снимок в облаке: ', 'Latest cloud snapshot: ') + dt + (row.device ? ' · ' + row.device : '');
+          if (cloudPullBtn) cloudPullBtn.disabled = false;
+        }
+      }).catch(function () {
+        cloudMeta.textContent = L('Облако временно недоступно — локальный экспорт JSON работает всегда.', 'Cloud storage unreachable right now — local JSON backup works anytime.');
+      });
+    }
+
+    function renderSession() {
+      var s = readSession();
+      if (!s) {
+        guestBox.hidden = false;
+        profileBox.hidden = true;
+        return;
+      }
+      guestBox.hidden = true;
+      profileBox.hidden = false;
+      var nick = (s.user.user_metadata && s.user.user_metadata.nickname) || s.user.email || 'Player';
+      document.getElementById('profNick').textContent = nick;
+      document.getElementById('profMail').textContent = s.user.email || '';
+      var avaEl = document.getElementById('profAva');
+      avaEl.textContent = nick.charAt(0).toUpperCase();
+      try {
+        var cached = JSON.parse(localStorage.getItem('pixsetMe') || 'null');
+        if (cached && cached.avatar && /^data:image\/(png|jpeg|webp);base64,/.test(cached.avatar)) {
+          avaEl.innerHTML = '<img alt="" src="' + esc(cached.avatar) + '">';
+        }
+      } catch (e) {}
+      loadProfileData(s);
+    }
+
+    function showGuestView(mode) {
+      formLogin.hidden = mode !== 'login';
+      formReg.hidden = mode !== 'reg';
+      formOtp.hidden = mode !== 'otp';
+      tabLogin.classList.toggle('on', mode === 'login');
+      tabReg.classList.toggle('on', mode === 'reg' || mode === 'otp');
+      guestMsg.className = 'msg';
+    }
+
+    tabLogin.addEventListener('click', function () { showGuestView('login'); });
+    tabReg.addEventListener('click', function () { showGuestView('reg'); });
+    otpBack.addEventListener('click', function (e) { e.preventDefault(); showGuestView('login'); });
+
+    formLogin.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = document.getElementById('loginEmail').value.trim();
+      var password = document.getElementById('loginPass').value;
+      loginBtn.disabled = true;
+      fetch(API + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: headers(null),
+        body: JSON.stringify({ email: email, password: password })
+      })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        loginBtn.disabled = false;
+        if (!res.ok || !res.d || !res.d.access_token) {
+          say(guestMsg, (res.d && (res.d.error_description || res.d.msg)) || L('Неверный логин или пароль', 'Sign-in failed'), false);
+          return;
+        }
+        saveSession(res.d);
+        location.reload();
+      })
+      .catch(function () {
+        loginBtn.disabled = false;
+        say(guestMsg, L('Ошибка сети при подключении к Pixset Studio', 'Network error reaching Pixset Studio'), false);
+      });
+    });
+
+    formReg.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nick = document.getElementById('regNick').value.trim();
+      var email = document.getElementById('regEmail').value.trim();
+      var password = document.getElementById('regPass').value;
+      if (!NICK_RE.test(nick)) {
+        say(guestMsg, L('Ник: 3–20 символов, только латиница, цифры, _ и -', 'Nickname: 3–20 chars, Latin letters, digits, _ and -'), false);
+        return;
+      }
+      regBtn.disabled = true;
+      fetch(API + '/auth/v1/signup', {
+        method: 'POST',
+        headers: headers(null),
+        body: JSON.stringify({
+          email: email,
+          password: password,
+          data: { nickname: nick, country: detectCountry() }
+        })
+      })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        regBtn.disabled = false;
+        if (!res.ok) {
+          say(guestMsg, (res.d && (res.d.msg || res.d.error_description || res.d.message)) || L('Не удалось зарегистрироваться', 'Registration failed'), false);
+          return;
+        }
+        if (res.d && res.d.access_token) {
+          saveSession(res.d);
+          location.reload();
+          return;
+        }
+        pendingEmail = email;
+        otpLead.textContent = L('Мы отправили код на ' + email + '. Введите 6 цифр из письма:', 'We sent a 6-digit verification code to ' + email + ':');
+        showGuestView('otp');
+      })
+      .catch(function () {
+        regBtn.disabled = false;
+        say(guestMsg, L('Ошибка сети при регистрации', 'Network error during registration'), false);
+      });
+    });
+
+    formOtp.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var code = document.getElementById('otpCode').value.replace(/\D/g, '');
+      if (!code || !pendingEmail) return;
+      otpBtn.disabled = true;
+      fetch(API + '/auth/v1/verify', {
+        method: 'POST',
+        headers: headers(null),
+        body: JSON.stringify({ type: 'signup', email: pendingEmail, token: code })
+      })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        otpBtn.disabled = false;
+        if (!res.ok) {
+          say(guestMsg, (res.d && (res.d.msg || res.d.error_description)) || L('Неверный код подтверждения', 'Invalid verification code'), false);
+          return;
+        }
+        if (res.d && res.d.access_token) {
+          saveSession(res.d);
+          location.reload();
+        } else {
+          showGuestView('login');
+          say(guestMsg, L('Почта подтверждена — теперь войдите с паролем.', 'Email verified — please sign in now.'), true);
+        }
+      })
+      .catch(function () {
+        otpBtn.disabled = false;
+        say(guestMsg, L('Ошибка сети при проверке кода', 'Network error verifying code'), false);
+      });
+    });
+
+    if (cloudPushBtn) {
+      cloudPushBtn.addEventListener('click', function () {
+        var s = readSession();
+        if (!s) return;
+        var payload = collectHearthholdSaves();
+        if (!Object.keys(payload).length) {
+          say(cloudMsg, L('В браузере пока нет сохранённых поселений.', 'No local settlement saves found in browser yet.'), false);
+          return;
+        }
+        cloudPushBtn.disabled = true;
+        fetch(API + '/rest/v1/cloud_saves?on_conflict=user_id,game_slug', {
+          method: 'POST',
+          headers: Object.assign(headers(s.access_token), { Prefer: 'resolution=merge-duplicates,return=representation' }),
+          body: JSON.stringify({ game_slug: GAME_SLUG, data: payload, device: 'Браузер' })
+        })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          cloudPushBtn.disabled = false;
+          if (!res.ok) {
+            say(cloudMsg, (res.d && (res.d.message || res.d.hint)) || L('Не удалось записать в cloud_saves', 'Failed to upload to cloud_saves'), false);
+            return;
+          }
+          say(cloudMsg, L('Сохранения Hearthhold записаны в облако Pixset Studio.', 'Hearthhold saves uploaded to Pixset Cloud.'), true);
+          loadProfileData(s);
+        })
+        .catch(function () {
+          cloudPushBtn.disabled = false;
+          say(cloudMsg, L('Ошибка сети при отправке сохранения', 'Network error uploading cloud save'), false);
+        });
+      });
+    }
+
+    if (cloudPullBtn) {
+      cloudPullBtn.addEventListener('click', function () {
+        var s = readSession();
+        if (!s) return;
+        cloudPullBtn.disabled = true;
+        fetch(API + '/rest/v1/cloud_saves?game_slug=eq.' + GAME_SLUG + '&select=data,updated_at', {
+          headers: headers(s.access_token)
+        })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (rows) {
+          cloudPullBtn.disabled = false;
+          var row = rows && rows[0];
+          if (!row || !row.data) {
+            say(cloudMsg, L('Облачное сохранение не найдено.', 'No cloud save found.'), false);
+            return;
+          }
+          var count = applyCloudSaves(row.data);
+          say(cloudMsg, L('Восстановлено ключей из облака: ' + count + '. Можно продолжать игру.', 'Restored ' + count + ' save keys from cloud.'), true);
+        })
+        .catch(function () {
+          cloudPullBtn.disabled = false;
+          say(cloudMsg, L('Ошибка сети при загрузке из облака', 'Network error restoring cloud save'), false);
+        });
+      });
+    }
+
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', function () {
+        try {
+          localStorage.removeItem(SESSION_KEY);
+          localStorage.removeItem('pixsetMe');
+        } catch (e) {}
+        location.reload();
+      });
+    }
+
+    var exportBtn = document.getElementById('exportSaveBtn');
+    var importBtn = document.getElementById('importSaveBtn');
+    var importFile = document.getElementById('importSaveFile');
+
+    if (exportBtn) {
+      exportBtn.addEventListener('click', function () {
+        var saves = collectAllBackups();
+        var count = Object.keys(saves).length;
+        var blob = new Blob([JSON.stringify(saves, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'hearthhold-saves-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        say(saveMsg, L('Экспортировано ключей сохранений: ' + count + '.', 'Exported ' + count + ' save keys to JSON.'), true);
+      });
+    }
+
+    if (importBtn && importFile) {
+      importBtn.addEventListener('click', function () { importFile.click(); });
+      importFile.addEventListener('change', function () {
+        var file = importFile.files && importFile.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(String(reader.result || '{}'));
+            var restored = 0;
+            Object.keys(data).forEach(function (k) {
+              if ((k.indexOf('hearthhold:') === 0 || k.indexOf('hearthhold_') === 0 || k.indexOf('hh_') === 0) && typeof data[k] === 'string') {
+                localStorage.setItem(k, data[k]);
+                restored++;
+              }
+            });
+            say(saveMsg, L('Восстановлено ключей сохранений: ' + restored + '.', 'Restored ' + restored + ' save keys.'), true);
+          } catch (err) {
+            say(saveMsg, L('Некорректный файл резервной копии JSON.', 'Invalid JSON backup file.'), false);
+          }
+        };
+        reader.readAsText(file);
+        importFile.value = '';
+      });
+    }
+
+    renderSession();
+  })();
+</script>
 </body>
 </html>

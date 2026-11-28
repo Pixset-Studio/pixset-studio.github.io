@@ -1,130 +1,123 @@
 <!DOCTYPE html>
-<html lang="ru" data-site-lang="ru">
+<html lang="ru"
+      data-title-ru="Обновления — HEARTHHOLD"
+      data-title-en="Updates — HEARTHHOLD"
+      data-desc-ru="История версий Hearthhold: детальные 3D-модели NPC, объёмный GLSL-огонь, 10 видов деревьев с лианами, ручная вспашка полей и 100 звуков."
+      data-desc-en="Hearthhold version history: sculpted 3D NPCs, procedural GLSL flames, 10 tree species with lianas, manual field plowing, and 100 SFX.">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Обновления — HEARTHHOLD</title>
-  <meta name="description" content="Журнал разработки и патчноуты Hearthhold: улучшенный поиск путей A*, реалистичное пламя костра, система приручения животных, смена сезонов.">
+  <meta name="description" content="История версий Hearthhold: детальные 3D-модели NPC, объёмный GLSL-огонь, 10 видов деревьев с лианами, ручная вспашка полей и 100 звуков.">
+  <meta name="theme-color" content="#080604">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/site.css">
+  <script>(function(){try{var s=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('hhSiteLang');if(s!=='ru'&&s!=='en'){var L=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';s=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(L)?'ru':'en';}document.documentElement.setAttribute('data-site-lang',s);document.documentElement.setAttribute('lang',s);}catch(e){document.documentElement.setAttribute('data-site-lang','ru');}})();</script>
 </head>
 <body>
-
-  <header class="top">
-    <div class="wrap">
-      <a class="brand" href="../">
-        <img src="../assets/logo.png" alt="Hearthhold">
-        HEARTHHOLD
-      </a>
-      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
-        <img src="../assets/pixset-mark.png" alt="">
-        <span data-l="ru">СТУДИЯ</span>
-        <span data-l="en">STUDIO</span>
-      </a>
-      <button class="burger" id="burger" aria-label="Меню">☰</button>
-      <nav class="main">
-        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-        <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-        <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-        <a href="./" aria-current="page"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-        <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-        <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-        <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-        <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
-        <span class="langsw">
-          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </span>
-        <a class="btn-play" href="../game/"><span data-l="ru">▶ ИГРАТЬ</span><span data-l="en">▶ PLAY NOW</span></a>
-      </nav>
-    </div>
-  </header>
-
-  <div id="mobileNav">
-    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
-    <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-    <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-    <a href="./"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-    <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-    <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-    <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-    <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img class="brand-ico" src="../assets/logo.png" alt="">HEARTHHOLD</a>
+    <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio"><img src="../assets/pixset-mark.png" alt="" width="18" height="18"><span data-l="ru">СТУДИЯ</span><span data-l="en">STUDIO</span></a>
+    <nav class="main">
+      <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+      <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+      <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+      <a href="./" aria-current="page"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+      <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+      <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+      <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+      <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+      <span class="langsw">
+        <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </span>
+    </nav>
   </div>
+</header>
 
-  <main style="padding-top: 30px;">
-    <div class="wrap">
-      <h1>
-        <span data-l="ru">ОБНОВЛЕНИЯ И ЖУРНАЛ РАЗРАБОТКИ</span>
-        <span data-l="en">UPDATES & CHANGELOG</span>
-      </h1>
-      <p class="lead" data-l="ru">
-        Хроника всех изменений игры Hearthhold. Мы постоянно развиваем механику выживания, оптимизируем 3D-графику и добавляем новые возможности.
-      </p>
-      <p class="lead" data-l="en">
-        History of all Hearthhold updates. We constantly expand settlement survival systems, optimize 3D WebGL performance, and add new features.
-      </p>
+<main class="wrap" style="padding-top:34px;padding-bottom:60px">
+  <h1><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></h1>
+  <p class="lead" data-l="ru">История версий Hearthhold: что добавилось, что переделали в графике и симуляции и что оптимизировали.</p>
+  <p class="lead" data-l="en">Hearthhold release history: new simulation systems, 3D visual reworks, and performance optimizations.</p>
 
-      <div class="timeline">
-        <!-- v0.1.0-dev -->
-        <div class="timeline-item">
-          <div class="date">10 НОЯБРЯ 2026 · ВЕРСИЯ 0.1.0-DEV (АКТУАЛЬНАЯ)</div>
-          <h3><span data-l="ru">Большое обновление симуляции, фауны и графики</span><span data-l="en">Simulation, Wildlife & Visual Overhaul</span></h3>
-          <ul>
-            <li><b><span data-l="ru">Умный поиск путей WA*</span><span data-l="en">Smart WA* Pathfinding</span></b>: <span data-l="ru">октиль-эвристика для 8 направлений, строгий расчёт высот рельефа, предотвращение срезания углов и динамический обход заторов толпы.</span><span data-l="en">octile heuristic for 8 directions, strict terrain height cost, corner-cutting protection, and dynamic crowd repulsion.</span></li>
-            <li><b><span data-l="ru">Живое пламя костра</span><span data-l="en">Living Campfire Flame</span></b>: <span data-l="ru">многоязычковая анимация огня с искрами, тлеющими углями и реалистичным свечением ночного очага.</span><span data-l="en">multi-tongue flame animation with embers, rising sparks, and atmospheric nighttime hearth illumination.</span></li>
-            <li><b><span data-l="ru">Приручение диких животных</span><span data-l="en">Specialist Animal Taming</span></b>: <span data-l="ru">профессия Укротителя, постройка загонов и питомников псов с лимитом на количество питомцев, 10 пород животных.</span><span data-l="en">Animal Handler profession, pen and kennel limits, and 10 unique animal breeds per species.</span></li>
-            <li><b><span data-l="ru">Настройки протаптывания дорог</span><span data-l="en">Footpath Toggle</span></b>: <span data-l="ru">вынесено в меню настроек игры с удобной иконкой (по умолчанию выключено).</span><span data-l="en">added a dedicated toggle switch with custom icon in game settings (default off).</span></li>
-            <li><b><span data-l="ru">Бои с разбойниками</span><span data-l="en">Raider Skirmishes</span></b>: <span data-l="ru">набеги банд лесных рейдеров с требованиями дани и отражением атак в 3D.</span><span data-l="en">bandit raider encounters with extortion demands and defensive 3D combat.</span></li>
-          </ul>
-        </div>
-
-        <!-- v0.0.9 -->
-        <div class="timeline-item">
-          <div class="date">3 НОЯБРЯ 2026 · ВЕРСИЯ 0.0.9</div>
-          <h3><span data-l="ru">Сезоны, генерация миров и торговые караваны</span><span data-l="en">Seasons, World Modes & Caravans</span></h3>
-          <ul>
-            <li><span data-l="ru">Добавлена смена времён года: весна, жаркое лето, сбор урожая осенью и морозная зима.</span><span data-l="en">Introduced full seasonal cycle: spring planting, summer sun, autumn harvest, and winter freeze.</span></li>
-            <li><span data-l="ru">4 режима генерации карты: Обычный, Случайный, Плоский и Кастомный мир до 500×500 клеток.</span><span data-l="en">4 world generation modes: Normal, Random, Flat, and Custom maps up to 500×500 tiles.</span></li>
-            <li><span data-l="ru">Странствующий торговец с покупкой и продажей ресурсов за золотые монеты.</span><span data-l="en">Travelling merchant system with buying and selling for coins.</span></li>
-            <li><span data-l="ru">5 видов мощёных дорог с визуальным ускорением шага жителей.</span><span data-l="en">5 road tiers with visual speed boost for villagers.</span></li>
-          </ul>
-        </div>
-
-        <!-- Roadmap -->
-        <div class="timeline-item">
-          <div class="date"><span data-l="ru">В РАЗРАБОТКЕ · ДОРОЖНАЯ КАРТА</span><span data-l="en">IN DEVELOPMENT · ROADMAP</span></div>
-          <h3><span data-l="ru">Что появится в следующих версиях</span><span data-l="en">Upcoming Roadmap</span></h3>
-          <ul>
-            <li><span data-l="ru">Каменные крепостные стены, ворота и дозорные башни.</span><span data-l="en">Stone fortress walls, gates, and archer towers.</span></li>
-            <li><span data-l="ru">Торговый речной порт и рыбацкие лодки.</span><span data-l="en">River trade port and fishing boats.</span></li>
-            <li><span data-l="ru">Новые профессии: Кузнец, Травник, Страж ворот.</span><span data-l="en">New professions: Blacksmith, Herbalist, Gatekeeper.</span></li>
-            <li><span data-l="ru">Облачная синхронизация деревень через единый аккаунт Pixset Studio.</span><span data-l="en">Cloud village sync via universal Pixset Studio account.</span></li>
-          </ul>
-        </div>
-      </div>
+  <section style="padding-top:26px">
+    <div class="rel now">
+      <h3>v0.1.0 <span class="badge"><span data-l="ru">текущая</span><span data-l="en">current</span></span></h3>
+      <div class="when"><span data-l="ru">Ноябрь 2026</span><span data-l="en">November 2026</span></div>
+      <h4 style="color:var(--green)"><span data-l="ru">Добавлено и переработано</span><span data-l="en">Added &amp; Rebuilt</span></h4>
+      <ul>
+        <li data-l="ru">Высокодетализированные 3D-модели всех NPC без лишних draw calls: скульптурные жители 100 обликов, парадный купец, бронированные рейдеры, 7 видов скота, 8 видов диких зверей и птицы.</li>
+        <li data-l="en">High-detail instanced 3D models for all NPCs: sculpted villagers across 100 looks, merchant with lantern, armored bandit squads, 7 livestock, 8 wild species, and flying birds.</li>
+        <li data-l="ru">Объёмный процедурный GLSL-огонь с искрами и углями на всех 14 типах огненных построек и избирательное свечение стеклянных фонарей ночью.</li>
+        <li data-l="en">Procedural FBM GLSL flame shaders with rising sparks on all 14 fire-bearing buildings and focused amber illumination on glass street lanterns.</li>
+        <li data-l="ru">10 отдельных видов деревьев (включая плакучую иву с 15 каскадными и 2 стволовыми 3D-лианами) и золотистая пшеница, колышущаяся на ветру.</li>
+        <li data-l="en">10 distinct tree species (including weeping willows draped with 15 cascading and 2 trunk-climbing 3D lianas) and wind-animated golden wheat crops.</li>
+        <li data-l="ru">Ручная вспашка полей: после постройки фермы и сада работники выходят с мотыгами, расчищают кусты и вспахивают грядки клетка за клеткой.</li>
+        <li data-l="en">Manual farming: workers walk out with hoes, clear shrubs, and plow farmland cell-by-cell after placing farms or orchards.</li>
+        <li data-l="ru">Благородный Имперский тракт из тёсаного известняка с бронзовым медальоном и защита вспаханных полей при укладке дорог.</li>
+        <li data-l="en">Redesigned cut-limestone Imperial Highway with bronze medallion detail and automatic farmland protection while paving roads.</li>
+        <li data-l="ru">10 музыкальных композиций, 100 SFX и 200 двуязычных реплик (сжатых до 7.2 МБ без потери разборчивости).</li>
+        <li data-l="en">10 original music tracks, 100 SFX, and 200 bilingual character voice lines (compressed down to 7.2 MB with preserved clarity).</li>
+      </ul>
     </div>
-  </main>
 
-  <footer class="bot">
-    <div class="wrap">
-      <div class="copy">
-        <b>HEARTHHOLD</b> · Pixset Studio<br>
-        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
-      </div>
-      <div class="links">
-        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
-        <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
-        <a href="../leaderboard/"><span data-l="ru">Рекорды</span><span data-l="en">Records</span></a>
-        <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
-        <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
-      </div>
+    <div class="rel">
+      <h3>v0.0.9</h3>
+      <div class="when"><span data-l="ru">Раннее обновление · Скотоводство и управление</span><span data-l="en">Earlier Update · Livestock &amp; Controls</span></div>
+      <ul>
+        <li data-l="ru">Три скотных двора (курятник, козий двор, коровник), пастбища и сезонное разведение животных.</li>
+        <li data-l="en">Added three livestock yards (coop, goat yard, cattle barn), pastures, and summer breeding cycles.</li>
+        <li data-l="ru">Полная поддержка клавиатурных горячих клавиш для камеры, скорости, паузы и меню строительства.</li>
+        <li data-l="en">Added full keyboard shortcuts for camera pan/rotate/zoom, speed controls, pause, and building bar.</li>
+        <li data-l="ru">Переработка обхода складов: жители не застревают у заблокированного склада и выбирают альтернативный.</li>
+        <li data-l="en">Improved stockpile routing so settlers never stall at blocked depots and automatically route to reachable ones.</li>
+      </ul>
     </div>
-  </footer>
 
-  <script src="../assets/site.js"></script>
+    <div class="rel">
+      <h3>v0.0.8</h3>
+      <div class="when"><span data-l="ru">Ремесло и очереди заказов</span><span data-l="en">Crafting &amp; Production Queues</span></div>
+      <ul>
+        <li data-l="ru">Три способа разметки труда (обвод ресурсов, кисть угодий, радиус) и 5 ступеней мастерства ремесленников.</li>
+        <li data-l="en">Three job assignment modes (resource selection, zone brush, radius) and 5 crafter mastery tiers.</li>
+        <li data-l="ru">Очереди заказов в мастерских и пошив тёплой одежды, снижающей зимний расход дров вдвое.</li>
+        <li data-l="en">Workshop build queues and warm coats that cut winter firewood consumption in half.</li>
+      </ul>
+    </div>
+
+    <div class="rel">
+      <h3>v0.0.1 – v0.0.7</h3>
+      <div class="when"><span data-l="ru">Основа симуляции</span><span data-l="en">Core Foundation</span></div>
+      <ul>
+        <li data-l="ru">5 уровней сложности, летопись поселения, 7 состояний погоды, 12 биомов ландшафта и живой центральный костёр.</li>
+        <li data-l="en">5 difficulty presets, colony chronicle, 7 weather conditions, 12 map biomes, and central hearth warmth mechanics.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>© 2022–2026 <a href="https://pixset-studio.github.io/">Pixset Studio</a> · HEARTHHOLD</div>
+    <div>
+      <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a> ·
+      <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a> ·
+      <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a> ·
+      <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
+    </div>
+  </div>
+  <div class="legal-line">
+    <a href="https://pixset-studio.github.io/legal/offer/"><span data-l="ru">Оферта</span><span data-l="en">Offer</span></a>
+    <a href="https://pixset-studio.github.io/legal/terms/"><span data-l="ru">Соглашение</span><span data-l="en">Terms</span></a>
+    <a href="https://pixset-studio.github.io/legal/privacy/"><span data-l="ru">Конфиденциальность</span><span data-l="en">Privacy</span></a>
+    <a href="https://pixset-studio.github.io/legal/contacts/"><span data-l="ru">Контакты и реквизиты</span><span data-l="en">Contacts</span></a>
+  </div>
+</footer>
+
+<script src="../assets/site.js"></script>
 </body>
 </html>

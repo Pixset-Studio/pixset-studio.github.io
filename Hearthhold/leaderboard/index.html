@@ -1,167 +1,244 @@
 <!DOCTYPE html>
-<html lang="ru" data-site-lang="ru">
+<html lang="ru"
+      data-title-ru="Рекорды — HEARTHHOLD"
+      data-title-en="Records — HEARTHHOLD"
+      data-desc-ru="Онлайн-таблица славы Hearthhold в Supabase: лучшие поселения по очкам выживания, времени в игре и хардкор-забегам."
+      data-desc-en="Hearthhold Hall of Fame synced with Pixset Studio Supabase: top colony scores, hardcore runs, and playtime leaders.">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Рекорды — HEARTHHOLD</title>
-  <meta name="description" content="Таблица славы Hearthhold: величайшие поселения, рекорды выживания по дням, численность жителей и запасы припасов.">
+  <meta name="description" content="Онлайн-таблица славы Hearthhold в Supabase: лучшие поселения по очкам выживания, времени в игре и хардкор-забегам.">
+  <meta name="theme-color" content="#080604">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/site.css">
+  <script>(function(){try{var s=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('hhSiteLang');if(s!=='ru'&&s!=='en'){var L=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';s=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(L)?'ru':'en';}document.documentElement.setAttribute('data-site-lang',s);document.documentElement.setAttribute('lang',s);}catch(e){document.documentElement.setAttribute('data-site-lang','ru');}})();</script>
 </head>
 <body>
-
-  <header class="top">
-    <div class="wrap">
-      <a class="brand" href="../">
-        <img src="../assets/logo.png" alt="Hearthhold">
-        HEARTHHOLD
-      </a>
-      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
-        <img src="../assets/pixset-mark.png" alt="">
-        <span data-l="ru">СТУДИЯ</span>
-        <span data-l="en">STUDIO</span>
-      </a>
-      <button class="burger" id="burger" aria-label="Меню">☰</button>
-      <nav class="main">
-        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-        <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-        <a href="./" aria-current="page"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-        <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-        <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-        <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-        <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-        <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
-        <span class="langsw">
-          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </span>
-        <a class="btn-play" href="../game/"><span data-l="ru">▶ ИГРАТЬ</span><span data-l="en">▶ PLAY NOW</span></a>
-      </nav>
-    </div>
-  </header>
-
-  <div id="mobileNav">
-    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
-    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
-    <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
-    <a href="./"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
-    <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
-    <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
-    <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
-    <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
-    <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img class="brand-ico" src="../assets/logo.png" alt="">HEARTHHOLD</a>
+    <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio"><img src="../assets/pixset-mark.png" alt="" width="18" height="18"><span data-l="ru">СТУДИЯ</span><span data-l="en">STUDIO</span></a>
+    <nav class="main">
+      <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+      <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+      <a href="./" aria-current="page"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+      <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+      <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+      <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+      <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+      <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+      <span class="langsw">
+        <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </span>
+    </nav>
   </div>
+</header>
 
-  <main style="padding-top: 30px;">
+<main>
+  <section>
     <div class="wrap">
-      <h1>
-        <span data-l="ru">ЗАЛ СЛАВЫ ПОСЕЛЕНИЙ</span>
-        <span data-l="en">SETTLEMENT HALL OF FAME</span>
-      </h1>
-      <p class="lead" data-l="ru">
-        Рейтинг самых стойких и развитых деревень Hearthhold. Записи формируются на основе прожитых дней и сохранённых жизней поселенцев.
-      </p>
-      <p class="lead" data-l="en">
-        Leaderboard of Hearthhold's most resilient colonies. Rankings are calculated based on survival duration and settler prosperity.
+      <h1><span data-l="ru">ЗАЛ СЛАВЫ</span><span data-l="en">HALL OF FAME</span></h1>
+      <p class="lead dim" style="max-width:680px">
+        <span data-l="ru">Единый рейтинг поселений Hearthhold в Pixset Studio (Supabase <code>top_scores</code> / <code>top_stats</code>). Переключайте режим и охват (Мир, Страна, Друзья).</span>
+        <span data-l="en">Live Hearthhold settlement rankings powered by Pixset Studio Supabase (<code>top_scores</code> &amp; <code>top_stats</code>). Filter by mode and scope.</span>
       </p>
 
-      <div class="table-wrap" style="margin-top: 24px;">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th><span data-l="ru">Поселение</span><span data-l="en">Settlement</span></th>
-              <th><span data-l="ru">Правитель</span><span data-l="en">Chieftain</span></th>
-              <th><span data-l="ru">Дней выживания</span><span data-l="en">Days Survived</span></th>
-              <th><span data-l="ru">Население</span><span data-l="en">Population</span></th>
-              <th><span data-l="ru">Склад еды</span><span data-l="en">Food Stash</span></th>
-              <th><span data-l="ru">Сложность</span><span data-l="en">Difficulty</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="rank-1">👑 1</td>
-              <td><b>Северный Предел (Nordhold)</b></td>
-              <td>Valdemar_Pixset</td>
-              <td><b>365</b> (1 <span data-l="ru">год</span><span data-l="en">year</span>)</td>
-              <td>48 <span data-l="ru">жителей</span><span data-l="en">settlers</span></td>
-              <td>1,840</td>
-              <td><span class="badge-tag orange">Хардкор</span></td>
-            </tr>
-            <tr>
-              <td class="rank-2">🥈 2</td>
-              <td><b>Озёрный Приют (Lakeshire)</b></td>
-              <td>Helga_Frost</td>
-              <td>284 <span data-l="ru">дня</span><span data-l="en">days</span></td>
-              <td>42 <span data-l="ru">жителя</span><span data-l="en">settlers</span></td>
-              <td>1,420</td>
-              <td><span class="badge-tag">Обычная</span></td>
-            </tr>
-            <tr>
-              <td class="rank-3">🥉 3</td>
-              <td><b>Каменный Утёс (Stonecliff)</b></td>
-              <td>Ragnar_99</td>
-              <td>210 <span data-l="ru">дней</span><span data-l="en">days</span></td>
-              <td>35 <span data-l="ru">жителей</span><span data-l="en">settlers</span></td>
-              <td>980</td>
-              <td><span class="badge-tag">Обычная</span></td>
-            </tr>
-            <tr>
-              <td>4</td>
-              <td><b>Сосновый Бор (Pinecrest)</b></td>
-              <td>Aleksey_Builder</td>
-              <td>145 <span data-l="ru">дней</span><span data-l="en">days</span></td>
-              <td>29 <span data-l="ru">жителей</span><span data-l="en">settlers</span></td>
-              <td>760</td>
-              <td><span class="badge-tag green">Мирная</span></td>
-            </tr>
-            <tr>
-              <td>5</td>
-              <td><b>Медовый Лог (Honeyvale)</b></td>
-              <td>Snorri</td>
-              <td>112 <span data-l="ru">дней</span><span data-l="en">days</span></td>
-              <td>24 <span data-l="ru">жителя</span><span data-l="en">settlers</span></td>
-              <td>630</td>
-              <td><span class="badge-tag">Обычная</span></td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="tabs2" id="modes"></div>
+      <div class="tabs2" id="scopes"></div>
+      <div class="msg" id="lbMsg"></div>
+
+      <div class="lb" id="board">
+        <p class="dim" style="padding:16px">
+          <span data-l="ru">Загрузка рейтинга из Supabase…</span>
+          <span data-l="en">Loading leaderboard from Supabase…</span>
+        </p>
       </div>
 
-      <div style="margin-top: 30px; text-align: center;">
-        <p class="note" data-l="ru">
-          💡 Хотите увидеть свою деревню в Зале славы? Запустите игру в браузере, развивайте деревню и сохраните свой результат в профиле студии!
-        </p>
-        <p class="note" data-l="en">
-          💡 Want to see your colony in the Hall of Fame? Play in browser, expand your village, and record your score in your studio profile!
-        </p>
-        <a class="btn primary" href="../game/" style="margin-top: 14px; display: inline-flex;">
-          <span data-l="ru">▶ ИГРАТЬ И ПОСТАВИТЬ РЕКОРД</span>
-          <span data-l="en">▶ PLAY & SET A RECORD</span>
+      <p class="dim" id="stamp" style="font-size:13px;margin-top:12px"></p>
+
+      <div class="btns" style="justify-content:flex-start;margin-top:20px">
+        <a class="btn primary" href="../game/">
+          <span data-l="ru">ИГРАТЬ И ПОСТАВИТЬ РЕКОРД</span>
+          <span data-l="en">PLAY &amp; SET A RECORD</span>
+        </a>
+        <a class="btn" href="../account/">
+          <span data-l="ru">ВОЙТИ В АККАУНТ</span>
+          <span data-l="en">SIGN IN</span>
         </a>
       </div>
     </div>
-  </main>
+  </section>
+</main>
 
-  <footer class="bot">
-    <div class="wrap">
-      <div class="copy">
-        <b>HEARTHHOLD</b> · Pixset Studio<br>
-        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
-      </div>
-      <div class="links">
-        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
-        <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
-        <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a>
-        <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
-        <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
-      </div>
+<footer class="site">
+  <div class="wrap">
+    <div>© 2022–2026 <a href="https://pixset-studio.github.io/">Pixset Studio</a> · HEARTHHOLD</div>
+    <div>
+      <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a> ·
+      <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a> ·
+      <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a> ·
+      <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
     </div>
-  </footer>
+  </div>
+  <div class="legal-line">
+    <a href="https://pixset-studio.github.io/legal/offer/"><span data-l="ru">Оферта</span><span data-l="en">Offer</span></a>
+    <a href="https://pixset-studio.github.io/legal/terms/"><span data-l="ru">Соглашение</span><span data-l="en">Terms</span></a>
+    <a href="https://pixset-studio.github.io/legal/privacy/"><span data-l="ru">Конфиденциальность</span><span data-l="en">Privacy</span></a>
+    <a href="https://pixset-studio.github.io/legal/contacts/"><span data-l="ru">Контакты и реквизиты</span><span data-l="en">Contacts</span></a>
+  </div>
+</footer>
 
-  <script src="../assets/site.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+  (function () {
+    var API = 'https://zyjhvuhovimorpokiwty.supabase.co';
+    var PUBKEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
+    var SESSION_KEY = 'sb-zyjhvuhovimorpokiwty-auth-token';
+    var GAME_SLUG = 'hearthhold';
+
+    var MODES = [
+      { id: 'hardcore',  kind: 'score', ru: 'ХАРДКОР',        en: 'HARDCORE' },
+      { id: 'adventure', kind: 'score', ru: 'ПОСЕЛЕНИЕ',      en: 'COLONY' },
+      { id: 'endless',   kind: 'score', ru: 'БЕСКОНЕЧНЫЙ',    en: 'ENDLESS' },
+      { id: 'playtime',  kind: 'stat',  ru: 'НАИГРАНО (МИН)', en: 'PLAYTIME' }
+    ];
+    var SCOPES = [
+      { id: 'world',   ru: 'МИР',    en: 'WORLD',   auth: false },
+      { id: 'country', ru: 'СТРАНА', en: 'COUNTRY', auth: true },
+      { id: 'friends', ru: 'ДРУЗЬЯ', en: 'FRIENDS', auth: true }
+    ];
+
+    var mode = 'hardcore';
+    var scope = 'world';
+    var seq = 0;
+
+    function isEn() { return document.documentElement.getAttribute('data-site-lang') === 'en'; }
+    function L(ru, en) { return isEn() ? en : ru; }
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    function N(v) { return Number(v || 0).toLocaleString(isEn() ? 'en-US' : 'ru-RU'); }
+
+    function accessToken() {
+      try {
+        var raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return null;
+        if (raw.indexOf('base64-') === 0) raw = decodeURIComponent(escape(atob(raw.slice(7))));
+        var s = JSON.parse(raw);
+        if (s && s.expires_at && s.expires_at * 1000 < Date.now()) return null;
+        return (s && s.access_token) || null;
+      } catch (e) { return null; }
+    }
+
+    function say(text, kind) {
+      var el = document.getElementById('lbMsg');
+      el.textContent = text || '';
+      el.className = text ? ('msg show ' + (kind || 'err')) : 'msg';
+    }
+
+    function renderTabs(host, items, cur, cap, onPick) {
+      var tk = accessToken();
+      host.innerHTML = '<span class="cap">' + esc(cap) + ':</span>';
+      items.forEach(function (it) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = L(it.ru, it.en);
+        if (it.id === cur) b.className = 'sel';
+        if (it.auth && !tk) {
+          b.style.opacity = '0.45';
+          b.title = L('Войдите в аккаунт Pixset Studio', 'Sign in to Pixset Studio first');
+          b.addEventListener('click', function () {
+            say(L('Фильтр по стране и друзьям доступен после входа в аккаунт.', 'Country and friends filters require signing in.'), 'ok');
+          });
+        } else {
+          b.addEventListener('click', function () { onPick(it.id); });
+        }
+        host.appendChild(b);
+      });
+    }
+
+    function paintAllTabs() {
+      renderTabs(document.getElementById('modes'), MODES, mode, L('РЕЖИМ', 'MODE'), function (id) {
+        mode = id; paintAllTabs(); load();
+      });
+      renderTabs(document.getElementById('scopes'), SCOPES, scope, L('ОХВАТ', 'SCOPE'), function (id) {
+        scope = id; paintAllTabs(); load();
+      });
+    }
+
+    function rowHtml(r, val) {
+      var cls = r.rank === 1 ? ' top1' : r.rank === 2 ? ' top2' : r.rank === 3 ? ' top3' : '';
+      var ava = /^data:image\/(png|jpeg|webp);base64,/.test(r.avatar_url || '')
+        ? '<span class="ava"><img alt="" src="' + esc(r.avatar_url) + '"></span>'
+        : '<span class="ava">' + esc((r.nickname || '?').charAt(0).toUpperCase()) + '</span>';
+      return '<div class="lbrow">' +
+        '<span class="r' + cls + '">' + String(r.rank).padStart(2, '0') + '</span>' +
+        ava +
+        '<a href="https://pixset-studio.github.io/u/?n=' + encodeURIComponent(r.nickname || '') + '" target="_blank" rel="noopener">' + esc(r.nickname || '—') + '</a>' +
+        '<span class="s">' + N(val) + '</span>' +
+      '</div>';
+    }
+
+    function load() {
+      var mine = ++seq;
+      var board = document.getElementById('board');
+      var mObj = MODES.find(function (m) { return m.id === mode; }) || MODES[0];
+      say('');
+      board.innerHTML = '<p class="dim" style="padding:16px">' + esc(L('Загрузка данных из Supabase…', 'Loading from Supabase…')) + '</p>';
+
+      var rpc = mObj.kind === 'stat' ? 'top_stats' : 'top_scores';
+      var body = mObj.kind === 'stat'
+        ? { p_game_slug: GAME_SLUG, p_field: mode, p_limit: 50, p_scope: scope }
+        : { p_game_slug: GAME_SLUG, p_mode: mode, p_limit: 50, p_scope: scope };
+
+      var hdrs = { apikey: PUBKEY, 'Content-Type': 'application/json' };
+      var tk = accessToken();
+      if (tk) hdrs.Authorization = 'Bearer ' + tk;
+
+      fetch(API + '/rest/v1/rpc/' + rpc, {
+        method: 'POST',
+        headers: hdrs,
+        body: JSON.stringify(body)
+      })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (mine !== seq) return;
+        if (!res.ok) {
+          board.innerHTML = '';
+          say((res.d && (res.d.message || res.d.hint)) || L('Не удалось загрузить таблицу', 'Failed to load leaderboard'), 'err');
+          return;
+        }
+        var rows = Array.isArray(res.d) ? res.d : [];
+        if (!rows.length) {
+          board.innerHTML = '<p class="dim" style="padding:18px">' + esc(
+            scope === 'friends'
+              ? L('Никто из друзей пока не отправил результат в этот режим Hearthhold.', 'None of your friends have posted a Hearthhold score in this mode yet.')
+              : L('В таблице Hearthhold для этого режима пока нет результатов — сыграйте партию и станьте первым предводителем.', 'No scores submitted for Hearthhold in this mode yet — play a colony run to claim the #1 spot.')
+          ) + '</p>';
+        } else {
+          board.innerHTML = rows.map(function (r) {
+            return rowHtml(r, mObj.kind === 'stat' ? r.value : r.score);
+          }).join('');
+        }
+        document.getElementById('stamp').textContent = L('Обновлено: ', 'Updated: ') + new Date().toLocaleTimeString(isEn() ? 'en-US' : 'ru-RU');
+      })
+      .catch(function () {
+        if (mine !== seq) return;
+        board.innerHTML = '<p class="dim" style="padding:18px">' + esc(L('Офлайн-режим: не удалось подключиться к Supabase. Запустите игру локально или откройте сайт с доступом к сети.', 'Offline mode: could not reach Supabase. Launch the game locally or open with network access.')) + '</p>';
+      });
+    }
+
+    window.addEventListener('hearthhold:lang', function () { paintAllTabs(); load(); });
+    paintAllTabs();
+    load();
+  })();
+</script>
 </body>
 </html>
