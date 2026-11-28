@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru" data-site-lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Архив — HEARTHHOLD</title>
+  <meta name="description" content="История создания Hearthhold: ранние прототипы, концепт-арты, разработка воксельного движка и хронология эволюции игры в Pixset Studio.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="../">
+        <img src="../assets/logo.png" alt="Hearthhold">
+        HEARTHHOLD
+      </a>
+      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
+        <img src="../assets/pixset-mark.png" alt="">
+        <span data-l="ru">СТУДИЯ</span>
+        <span data-l="en">STUDIO</span>
+      </a>
+      <button class="burger" id="burger" aria-label="Меню">☰</button>
+      <nav class="main">
+        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+        <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+        <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+        <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+        <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+        <a href="./" aria-current="page"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+        <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+        <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+        <span class="langsw">
+          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </span>
+        <a class="btn-play" href="../game/"><span data-l="ru">▶ ИГРАТЬ</span><span data-l="en">▶ PLAY NOW</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="mobileNav">
+    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
+    <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+    <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+    <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+    <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+    <a href="./"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+    <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+    <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+  </div>
+
+  <main style="padding-top: 30px;">
+    <div class="wrap">
+      <h1>
+        <span data-l="ru">АРХИВ И ИСТОРИЯ РАЗРАБОТКИ</span>
+        <span data-l="en">DEVELOPMENT ARCHIVE & HISTORY</span>
+      </h1>
+      <p class="lead" data-l="ru">
+        Как зарождался Hearthhold: от первых набросков сетки изометрической карты до высокопроизводительного 3D воксельного движка на Three.js.
+      </p>
+      <p class="lead" data-l="en">
+        The genesis of Hearthhold: from the earliest isometric grid prototypes to a high-performance custom 3D voxel engine on Three.js.
+      </p>
+
+      <div class="grid-3" style="margin-top: 28px;">
+        <div class="card">
+          <div class="icon">📜</div>
+          <h3><span data-l="ru">Эпоха 1: Рождение Очага</span><span data-l="en">Phase 1: Birth of the Hearth</span></h3>
+          <p data-l="ru">
+            Идея родилась из желания объединить атмосферу скандинавских легенд о выживании и механику уютной воксельной колонии. Первым объектом в пустом мире стал тлеющий костёр.
+          </p>
+          <p data-l="en">
+            The idea stemmed from combining Nordic survival folklore with a cozy voxel colony simulation. The first entity in the void world was a lone smoking campfire.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="icon">📐</div>
+          <h3><span data-l="ru">Эпоха 2: Воксельный движок</span><span data-l="en">Phase 2: Custom Voxel Grid</span></h3>
+          <p data-l="ru">
+            Разработка быстрой воксельной сетки без лагов на сотнях жителей. Оптимизация буферов геометрии, шейдеры воды с покачивающимися волнами и процедурный шум ландшафта.
+          </p>
+          <p data-l="en">
+            Developing a zero-lag voxel grid handling hundreds of settlers. Batching geometry buffers, reactive water shaders, and procedural heightmap noise.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="icon">🧭</div>
+          <h3><span data-l="ru">Эпоха 3: Искусственный интеллект A*</span><span data-l="en">Phase 3: Deep AI & WA*</span></h3>
+          <p data-l="ru">
+            Переход от прямолинейного движения к продвинутому поиску путей: 8 диагональных направлений, учет крутых уступов, избегание толпы и сглаживание по лучу видимости (LOS).
+          </p>
+          <p data-l="en">
+            Transitioning to advanced AI pathfinding: 8-directional movement, steep ledge costs, crowd repulsion, and line-of-sight smoothing.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bot">
+    <div class="wrap">
+      <div class="copy">
+        <b>HEARTHHOLD</b> · Pixset Studio<br>
+        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
+      </div>
+      <div class="links">
+        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
+        <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
+        <a href="../leaderboard/"><span data-l="ru">Рекорды</span><span data-l="en">Records</span></a>
+        <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a>
+        <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
+        <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

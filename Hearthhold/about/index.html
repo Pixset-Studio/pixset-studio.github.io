@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru" data-site-lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>О проекте — HEARTHHOLD</title>
+  <meta name="description" content="О проекте Hearthhold: предыстория мира, философия студии Pixset Studio, технологии разработки на Three.js и WebGL.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="../">
+        <img src="../assets/logo.png" alt="Hearthhold">
+        HEARTHHOLD
+      </a>
+      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
+        <img src="../assets/pixset-mark.png" alt="">
+        <span data-l="ru">СТУДИЯ</span>
+        <span data-l="en">STUDIO</span>
+      </a>
+      <button class="burger" id="burger" aria-label="Меню">☰</button>
+      <nav class="main">
+        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+        <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+        <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+        <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+        <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+        <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+        <a href="./" aria-current="page"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+        <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+        <span class="langsw">
+          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </span>
+        <a class="btn-play" href="../game/"><span data-l="ru">▶ ИГРАТЬ</span><span data-l="en">▶ PLAY NOW</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="mobileNav">
+    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
+    <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+    <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+    <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+    <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+    <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+    <a href="./"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+    <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+  </div>
+
+  <main style="padding-top: 30px;">
+    <div class="wrap" style="max-width: 860px;">
+      <h1>
+        <span data-l="ru">О ПРОЕКТЕ HEARTHHOLD</span>
+        <span data-l="en">ABOUT HEARTHHOLD</span>
+      </h1>
+      <p class="lead" data-l="ru">
+        Hearthhold — игра независимой студии <b>Pixset Studio</b>, созданная с любовью к классическим градостроительным стратегиям и воксельной эстетике.
+      </p>
+      <p class="lead" data-l="en">
+        Hearthhold is an independent project by <b>Pixset Studio</b>, crafted with deep passion for classic colony builders and voxel art.
+      </p>
+
+      <article class="wiki-block" style="margin-top: 28px;">
+        <h3><span data-l="ru">🔥 Легенда о Первом Очаге</span><span data-l="en">🔥 Lore: The First Hearth</span></h3>
+        <p data-l="ru" style="line-height: 1.8;">
+          Когда Великий Буран поглотил старые королевства, горстка уцелевших людей ушла далеко на север.
+          Среди древних сосен и гранитных валунов они разожгли священный огонь — Очаг.
+          Пока в нём горят поленья, вокруг цветёт жизнь: строители возводят кров, кузнецы куют топоры, а охотники приручают диких волков.
+          Но стоит пламени угаснуть — и морозная мгла заберёт всё.
+        </p>
+        <p data-l="en" style="line-height: 1.8;">
+          When the Great Blizzard swallowed the ancient realms, a handful of survivors ventured north into the untouched wilderness.
+          Among primeval pines and granite stones, they struck spark to the sacred Hearth.
+          As long as its embers burn, life thrives: builders erect shelter, smiths forge axes, and handlers tame wild wolves.
+          Should the flame ever die, the frost mist claims everything.
+        </p>
+      </article>
+
+      <article class="wiki-block">
+        <h3><span data-l="ru">🛠️ Технологии и движок</span><span data-l="en">🛠️ Tech Stack & Engine</span></h3>
+        <ul style="font-family: var(--mono); color: var(--text-dim); line-height: 1.8;">
+          <li><b>Three.js & WebGL</b> — аппаратное 3D-ускорение без тяжеловесных сторонних движков, мгновенный старт в браузере.</li>
+          <li><b>Чистая симуляция (Pure ECS Sim)</b> — детерминированный цикл симуляции поселения, покрытый десятками автоматических юнит-тестов.</li>
+          <li><b>Weighted A* Pathfinding</b> — октиль-эвристика, динамическое огибание толпы и адаптивная цена рельефа.</li>
+          <li><b>Автономность</b> — игра запускается прямо в браузере на любом устройстве без плагинов и установок.</li>
+        </ul>
+      </article>
+
+      <article class="wiki-block">
+        <h3><span data-l="ru">🤝 Pixset Studio</span><span data-l="en">🤝 Pixset Studio</span></h3>
+        <p data-l="ru">
+          Hearthhold разрабатывается студией Pixset Studio наряду с киберпанк-платформером <b>Byte Blaster</b> и другими проектами.
+          Мы создаём игры с открытой душой, детальной механикой и глубоким уважением к игроку.
+        </p>
+        <p data-l="en">
+          Hearthhold is developed by Pixset Studio alongside our cyberpunk platformer <b>Byte Blaster</b> and other projects.
+          We build handcrafted games with deep mechanics, authentic art, and sincere dedication to players.
+        </p>
+      </article>
+
+      <div style="text-align: center; margin-top: 36px;">
+        <a class="btn primary" href="../game/" style="display: inline-flex;">
+          <span data-l="ru">▶ ИГРАТЬ В HEARTHHOLD СЕЙЧАС</span>
+          <span data-l="en">▶ PLAY HEARTHHOLD NOW</span>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bot">
+    <div class="wrap">
+      <div class="copy">
+        <b>HEARTHHOLD</b> · Pixset Studio<br>
+        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
+      </div>
+      <div class="links">
+        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
+        <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
+        <a href="../leaderboard/"><span data-l="ru">Рекорды</span><span data-l="en">Records</span></a>
+        <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a>
+        <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
+        <a href="https://pixset-studio.github.io/"><span data-l="ru">Студия</span><span data-l="en">Studio</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

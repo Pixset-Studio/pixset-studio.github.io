@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru" data-site-lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Аккаунт — HEARTHHOLD</title>
+  <meta name="description" content="Единый аккаунт Pixset Studio в Hearthhold: статистика поселения, статус лицензии студии, экспорт и импорт сохранений.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="../">
+        <img src="../assets/logo.png" alt="Hearthhold">
+        HEARTHHOLD
+      </a>
+      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
+        <img src="../assets/pixset-mark.png" alt="">
+        <span data-l="ru">СТУДИЯ</span>
+        <span data-l="en">STUDIO</span>
+      </a>
+      <button class="burger" id="burger" aria-label="Меню">☰</button>
+      <nav class="main">
+        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+        <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+        <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+        <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+        <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+        <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+        <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+        <a href="./" aria-current="page"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+        <span class="langsw">
+          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </span>
+        <a class="btn-play" href="../game/"><span data-l="ru">▶ ИГРАТЬ</span><span data-l="en">▶ PLAY NOW</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="mobileNav">
+    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
+    <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+    <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+    <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+    <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+    <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+    <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+    <a href="./"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+  </div>
+
+  <main style="padding-top: 30px;">
+    <div class="wrap" style="max-width: 860px;">
+      <h1>
+        <span data-l="ru">АККАУНТ PIXSET STUDIO</span>
+        <span data-l="en">PIXSET STUDIO ACCOUNT</span>
+      </h1>
+      <p class="lead" data-l="ru">
+        Единый профиль студии Pixset объединяет ваши достижения в Byte Blaster и Hearthhold, сохраняя прогресс в браузере.
+      </p>
+      <p class="lead" data-l="en">
+        Universal Pixset Studio account unites your progress in Byte Blaster and Hearthhold, persisting your save states in browser.
+      </p>
+
+      <div class="card" style="margin-top: 24px; border-color: var(--line-strong);">
+        <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap;">
+          <div style="width: 56px; height: 56px; border-radius: 8px; background: #0c1524; border: 2px solid var(--accent); display: grid; place-items: center; font-size: 26px;">
+            🏰
+          </div>
+          <div>
+            <h3 style="margin-bottom: 4px;">
+              <span data-account-name><span data-l="ru">Гость Pixset</span><span data-l="en">Pixset Guest</span></span>
+            </h3>
+            <span class="badge-tag orange"><span data-l="ru">Правитель Hearthhold</span><span data-l="en">Hearthhold Chieftain</span></span>
+            <span class="badge-tag green"><span data-l="ru">WebGL Готов</span><span data-l="en">WebGL Ready</span></span>
+          </div>
+        </div>
+
+        <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line);">
+          <h4><span data-l="ru">Управление сохранениями мира</span><span data-l="en">World Save Management</span></h4>
+          <p data-l="ru" style="font-size: 14px; color: var(--text-dim); margin-bottom: 14px;">
+            Сохранения вашей деревни хранятся в защищённом хранилище браузера (LocalStorage). Вы можете экспортировать файл мира для переноса на другое устройство или создать резервную копию.
+          </p>
+          <p data-l="en" style="font-size: 14px; color: var(--text-dim); margin-bottom: 14px;">
+            Your settlement saves reside in local browser storage. You can export a backup .json world file to transfer it across devices.
+          </p>
+          
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn ghost" id="exportSaveBtn" style="min-width: 170px; padding: 10px 16px; font-size: 10px;">
+              <span data-l="ru">💾 ЭКСПОРТ СОХРАНЕНИЙ</span>
+              <span data-l="en">💾 EXPORT SAVES</span>
+            </button>
+            <a class="btn primary" href="../game/" style="min-width: 170px; padding: 10px 16px; font-size: 10px;">
+              <span data-l="ru">▶ ПРОДОЛЖИТЬ ИГРУ</span>
+              <span data-l="en">▶ RESUME GAME</span>
+            </a>
+          </div>
+          <div id="saveStatus" style="margin-top: 10px; font-family: var(--mono); font-size: 13px; color: var(--accent);"></div>
+        </div>
+      </div>
+
+      <div style="margin-top: 24px;">
+        <p class="note" data-l="ru">
+          Нужен полный аккаунт студии? Перейдите на официальный портал: <a href="https://pixset-studio.github.io/account">pixset-studio.github.io/account</a>
+        </p>
+        <p class="note" data-l="en">
+          Need full studio account? Visit the official portal: <a href="https://pixset-studio.github.io/account">pixset-studio.github.io/account</a>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bot">
+    <div class="wrap">
+      <div class="copy">
+        <b>HEARTHHOLD</b> · Pixset Studio<br>
+        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
+      </div>
+      <div class="links">
+        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
+        <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
+        <a href="../leaderboard/"><span data-l="ru">Рекорды</span><span data-l="en">Records</span></a>
+        <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
+        <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+  <script>
+    const exportBtn = document.getElementById('exportSaveBtn');
+    const statusEl = document.getElementById('saveStatus');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', () => {
+        const saves = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith('hearthhold') || k.startsWith('hh_'))) {
+            saves[k] = localStorage.getItem(k);
+          }
+        }
+        const json = JSON.stringify(saves, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `hearthhold-save-backup-${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        if (statusEl) statusEl.textContent = 'Сохранения успешно скачаны в файл JSON!';
+      });
+    }
+  </script>
+</body>
+</html>

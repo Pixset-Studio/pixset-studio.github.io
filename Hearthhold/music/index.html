@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru" data-site-lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Музыка — HEARTHHOLD</title>
+  <meta name="description" content="Официальный саундтрек Hearthhold: 10 атмосферных средневековых композиций, звуки костра, шум северных лесов и пение птиц. Слушайте прямо в браузере.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="../">
+        <img src="../assets/logo.png" alt="Hearthhold">
+        HEARTHHOLD
+      </a>
+      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
+        <img src="../assets/pixset-mark.png" alt="">
+        <span data-l="ru">СТУДИЯ</span>
+        <span data-l="en">STUDIO</span>
+      </a>
+      <button class="burger" id="burger" aria-label="Меню">☰</button>
+      <nav class="main">
+        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+        <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+        <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+        <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+        <a href="./" aria-current="page"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+        <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+        <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+        <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+        <span class="langsw">
+          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </span>
+        <a class="btn-play" href="../game/"><span data-l="ru">▶ ИГРАТЬ</span><span data-l="en">▶ PLAY NOW</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="mobileNav">
+    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
+    <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+    <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+    <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+    <a href="./"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+    <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+    <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+    <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+  </div>
+
+  <main style="padding-top: 30px;" id="musicApp">
+    <div class="wrap">
+      <h1>
+        <span data-l="ru">САУНДТРЕК И АМБИЕНТ</span>
+        <span data-l="en">ORIGINAL SOUNDTRACK & AMBIENT</span>
+      </h1>
+      <p class="lead" data-l="ru">
+        10 авторских музыкальных тем Hearthhold. Медитативные средневековые мотивы лютни, тёплый треск ночного костра и шум капель дождя в сосновом лесу.
+      </p>
+      <p class="lead" data-l="en">
+        10 original Hearthhold soundtracks. Meditative medieval lute melodies, soothing campfire embers, and northern pine forest rain.
+      </p>
+
+      <div class="music-player-wrap">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <span class="badge-tag orange"><span data-l="ru">Официальный OST</span><span data-l="en">Official OST</span></span>
+            <span class="badge-tag"><span data-l="ru">10 треков</span><span data-l="en">10 tracks</span></span>
+          </div>
+          <button id="masterPlayBtn" class="btn primary" style="min-width: 180px; padding: 10px 18px; font-size: 11px;">
+            <span data-l="ru">▶ СЛУШАТЬ ВСЁ</span>
+            <span data-l="en">▶ PLAY ALL</span>
+          </button>
+        </div>
+
+        <!-- Список треков -->
+        <div id="trackList"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Панель управления плеером внизу -->
+  <div class="player-controls">
+    <div class="current-title" id="nowPlayingTitle">
+      <span data-l="ru">Выберите трек для прослушивания</span>
+      <span data-l="en">Select a track to start playback</span>
+    </div>
+
+    <div class="slider-box" style="flex: 1; max-width: 480px;">
+      <input type="range" id="seekSlider" value="0" min="0" max="100" style="width: 100%;">
+    </div>
+
+    <div class="slider-box">
+      <span>🔊</span>
+      <input type="range" id="volSlider" value="0.8" min="0" max="1" step="0.05" style="width: 90px;">
+    </div>
+  </div>
+
+  <footer class="bot">
+    <div class="wrap">
+      <div class="copy">
+        <b>HEARTHHOLD</b> · Pixset Studio<br>
+        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
+      </div>
+      <div class="links">
+        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
+        <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
+        <a href="../leaderboard/"><span data-l="ru">Рекорды</span><span data-l="en">Records</span></a>
+        <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a>
+        <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

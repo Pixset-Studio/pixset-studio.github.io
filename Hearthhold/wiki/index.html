@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru" data-site-lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Вики — HEARTHHOLD</title>
+  <meta name="description" content="Полная энциклопедия Hearthhold: постройки, профессии, приручение 10 пород животных, дороги 5 уровней, механики выживания и смена сезонов.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+  <!-- Шапка сайта -->
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="../">
+        <img src="../assets/logo.png" alt="Hearthhold">
+        HEARTHHOLD
+      </a>
+      
+      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
+        <img src="../assets/pixset-mark.png" alt="">
+        <span data-l="ru">СТУДИЯ</span>
+        <span data-l="en">STUDIO</span>
+      </a>
+
+      <button class="burger" id="burger" aria-label="Меню">☰</button>
+
+      <nav class="main">
+        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+        <a href="./" aria-current="page"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+        <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+        <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+        <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+        <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+        <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+        <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+        
+        <span class="langsw">
+          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </span>
+
+        <a class="btn-play" href="../game/">
+          <span data-l="ru">▶ ИГРАТЬ</span>
+          <span data-l="en">▶ PLAY NOW</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Мобильное меню -->
+  <div id="mobileNav">
+    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
+    <a href="./"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+    <a href="../leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+    <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+    <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+    <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+    <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+    <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+  </div>
+
+  <main style="padding-top: 30px;">
+    <div class="wrap">
+      <h1>
+        <span data-l="ru">ЭНЦИКЛОПЕДИЯ HEARTHHOLD</span>
+        <span data-l="en">HEARTHHOLD ENCYCLOPEDIA</span>
+      </h1>
+      <p class="lead" data-l="ru">
+        Полное руководство по правилам жизни поселения: от поддержания священного пламени до разведения редких пород волков и отражения набегов.
+      </p>
+      <p class="lead" data-l="en">
+        Comprehensive guide to village survival: from tending the sacred hearth to breeding rare wolf hounds and fending off bandit raiders.
+      </p>
+
+      <div class="wiki-layout">
+        <!-- Боковая колонка-навигатор -->
+        <aside class="wiki-sidebar">
+          <h4><span data-l="ru">Разделы вики</span><span data-l="en">Wiki Contents</span></h4>
+          <a href="#hearth"><span data-l="ru">🔥 Очаг и тепло</span><span data-l="en">🔥 Hearth & Heat</span></a>
+          <a href="#buildings"><span data-l="ru">🏠 Здания и постройки</span><span data-l="en">🏠 Buildings & Upgrades</span></a>
+          <a href="#professions"><span data-l="ru">⚒️ Профессии жителей</span><span data-l="en">⚒️ Villager Professions</span></a>
+          <a href="#animals"><span data-l="ru">🐺 Животные и укрощение</span><span data-l="en">🐺 Animals & Taming</span></a>
+          <a href="#roads"><span data-l="ru">🛣️ Дороги и маршруты</span><span data-l="en">🛣️ Roads & Movement</span></a>
+          <a href="#seasons"><span data-l="ru">❄️ Времена года</span><span data-l="en">❄️ Seasons & Winter</span></a>
+          <a href="#raids"><span data-l="ru">⚔️ Разбойники и бои</span><span data-l="en">⚔️ Raiders & Combat</span></a>
+        </aside>
+
+        <!-- Основной контент статей -->
+        <div class="wiki-content">
+          <!-- 1. Очаг -->
+          <article class="wiki-block" id="hearth">
+            <h3><span data-l="ru">🔥 Сердце поселения — Костёр и Очаг</span><span data-l="en">🔥 The Core — Campfire & Hearth</span></h3>
+            <span class="badge-tag orange"><span data-l="ru">Ключевая механика</span><span data-l="en">Core Mechanic</span></span>
+            <span class="badge-tag"><span data-l="ru">Радиус тепла: 18 клеток</span><span data-l="en">Warmth Radius: 18 tiles</span></span>
+            
+            <p data-l="ru" style="margin-top: 12px;">
+              Костёр является центром вашей цивилизации. Он служит стартовым складом припасов (вместимость 250 ед.), освещает окрестности и излучает жизненно необходимое тепло.
+              Каждый житель в радиусе очага восстанавливает температуру тела и не замерзает зимой. Если костёр погаснет из-за нехватки дров, всё поселение окажется под угрозой вымерзания.
+            </p>
+            <p data-l="en" style="margin-top: 12px;">
+              The campfire is the heart of your colony. It acts as the initial stockpile (capacity 250 units), illuminates the gloom, and emits life-saving heat.
+              Settlers within warmth range avoid hypothermia in winter. If fuel runs out, the settlement quickly freezes.
+            </p>
+          </article>
+
+          <!-- 2. Здания -->
+          <article class="wiki-block" id="buildings">
+            <h3><span data-l="ru">🏠 Здания и архитектура</span><span data-l="en">🏠 Buildings & Upgrades</span></h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th><span data-l="ru">Постройка</span><span data-l="en">Building</span></th>
+                    <th><span data-l="ru">Стоимость</span><span data-l="en">Cost</span></th>
+                    <th><span data-l="ru">Вместимость / Функция</span><span data-l="en">Function / Capacity</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><b><span data-l="ru">Хижина</span><span data-l="en">Hut</span></b></td>
+                    <td>10 <span data-l="ru">Древесины</span><span data-l="en">Wood</span></td>
+                    <td><span data-l="ru">Дом для 2 жителей. Защита от холода во время сна.</span><span data-l="en">Shelter for 2 settlers. Cold protection while asleep.</span></td>
+                  </tr>
+                  <tr>
+                    <td><b><span data-l="ru">Склад</span><span data-l="en">Stockpile</span></b></td>
+                    <td>20 <span data-l="ru">Древесины</span><span data-l="en">Wood</span></td>
+                    <td><span data-l="ru">+500 к вместимости ресурсов поселения.</span><span data-l="en">+500 colony resource capacity.</span></td>
+                  </tr>
+                  <tr>
+                    <td><b><span data-l="ru">Ферма и поле</span><span data-l="en">Farm & Field</span></b></td>
+                    <td>15 <span data-l="ru">Древесины</span><span data-l="en">Wood</span></td>
+                    <td><span data-l="ru">Производство зерна и моркови. Требует 1 фермера.</span><span data-l="en">Wheat & carrot cultivation. Employs 1 farmer.</span></td>
+                  </tr>
+                  <tr>
+                    <td><b><span data-l="ru">Загон для скота</span><span data-l="en">Animal Pen</span></b></td>
+                    <td>25 <span data-l="ru">Древесины</span><span data-l="en">Wood</span> + 5 <span data-l="ru">Камня</span><span data-l="en">Stone</span></td>
+                    <td><span data-l="ru">Вмещает до 4 прирученных животных (лимит строения).</span><span data-l="en">Houses up to 4 tamed livestock/pets (building limit).</span></td>
+                  </tr>
+                  <tr>
+                    <td><b><span data-l="ru">Питомник псов</span><span data-l="en">Kennel</span></b></td>
+                    <td>30 <span data-l="ru">Дерева</span><span data-l="en">Wood</span> + 10 <span data-l="ru">Камня</span><span data-l="en">Stone</span></td>
+                    <td><span data-l="ru">Рабочее место Укротителя. Позволяет приручать волков.</span><span data-l="en">Animal Handler workplace. Enables wolf taming.</span></td>
+                  </tr>
+                  <tr>
+                    <td><b><span data-l="ru">Сторожевая вышка</span><span data-l="en">Watchtower</span></b></td>
+                    <td>40 <span data-l="ru">Камня</span><span data-l="en">Stone</span></td>
+                    <td><span data-l="ru">Дальность обзора +25 клеток. Лучник атакует рейдеров.</span><span data-l="en">+25 tiles line of sight. Archer repels hostile raiders.</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <!-- 3. Профессии -->
+          <article class="wiki-block" id="professions">
+            <h3><span data-l="ru">⚒️ Профессии и распределение труда</span><span data-l="en">⚒️ Professions & Labor</span></h3>
+            <p data-l="ru">В Hearthhold действует 12 специализированных ролей:</p>
+            <p data-l="en">Hearthhold features 12 specialized roles:</p>
+            <ul style="font-family: var(--mono); color: var(--text-dim); line-height: 1.8;">
+              <li><b><span data-l="ru">Строитель</span><span data-l="en">Builder</span></b> — <span data-l="ru">немедленно выдвигается на стройплощадки, возводит здания и мостит дороги с анимацией ударов молота.</span><span data-l="en">immediately dispatches to sites, builds structures and paves roads with hammer strikes.</span></li>
+              <li><b><span data-l="ru">Дровосек</span><span data-l="en">Woodcutter</span></b> — <span data-l="ru">рубит деревья в радиусе рабочей зоны, снабжает склад дровами.</span><span data-l="en">chops trees within assigned work radius, feeds the wood stockpile.</span></li>
+              <li><b><span data-l="ru">Шахтёр</span><span data-l="en">Miner</span></b> — <span data-l="ru">добывает камень и минералы из скальных образований.</span><span data-l="en">extracts stone and ores from mountain rock faces.</span></li>
+              <li><b><span data-l="ru">Фермер</span><span data-l="en">Farmer</span></b> — <span data-l="ru">вспахивает грядки, сеет семена весной и собирает сытный урожай осенью.</span><span data-l="en">tills soil, sows wheat in spring, and harvests crops in autumn.</span></li>
+              <li><b><span data-l="ru">Укротитель животных</span><span data-l="en">Animal Handler</span></b> — <span data-l="ru">единственный специалист, способный приручать диких зверей в пределах лимита зданий.</span><span data-l="en">the only specialist licensed to tame wild creatures up to building limits.</span></li>
+              <li><b><span data-l="ru">Охранник</span><span data-l="en">Guard</span></b> — <span data-l="ru">патрулирует границы, вступает в 3D ближний бой с нападающими разбойниками.</span><span data-l="en">patrols perimeter borders, enters 3D combat against raiding bandits.</span></li>
+            </ul>
+          </article>
+
+          <!-- 4. Животные -->
+          <article class="wiki-block" id="animals">
+            <h3><span data-l="ru">🐺 Фауна, 10 пород и приручение</span><span data-l="en">🐺 Animals, 10 Breeds & Taming</span></h3>
+            <span class="badge-tag green"><span data-l="ru">Специализированная система</span><span data-l="en">Specialized System</span></span>
+            <p data-l="ru">
+              Дикие животные свободно бродят по лесам и полянам. Просто так приручить зверя нельзя — для этого требуется построить загон или питомник и назначить обученного укротителя.
+              Каждый вид имеет ровно <b>10 уникальных пород</b> с индивидуальными оттенками шерсти, именами и поведением.
+            </p>
+            <p data-l="en">
+              Wild beasts roam forests and meadows freely. Animals cannot be tamed casually — doing so requires an animal building and an employed animal handler.
+              Each species possesses exactly <b>10 distinct breeds</b> with unique coats, names, and traits.
+            </p>
+          </article>
+
+          <!-- 5. Дороги -->
+          <article class="wiki-block" id="roads">
+            <h3><span data-l="ru">🛣️ 5 уровней дорог и алгоритм A*</span><span data-l="en">🛣️ 5 Road Tiers & A* Navigation</span></h3>
+            <p data-l="ru">
+              Дороги снижают сопротивление движению: от утоптанной земли (0.9×) до царской мостовой (0.56×). Жители автоматически выбирают самые быстрые маршруты благодаря WA* с октиль-эвристикой.
+            </p>
+            <p data-l="en">
+              Roads drastically reduce movement cost: from dirt trail (0.9×) to royal cobble (0.56×). Settlers always pick the quickest paths thanks to WA* octile heuristics.
+            </p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bot">
+    <div class="wrap">
+      <div class="copy">
+        <b>HEARTHHOLD</b> · Pixset Studio<br>
+        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
+      </div>
+      <div class="links">
+        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
+        <a href="../leaderboard/"><span data-l="ru">Рекорды</span><span data-l="en">Records</span></a>
+        <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a>
+        <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
+        <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

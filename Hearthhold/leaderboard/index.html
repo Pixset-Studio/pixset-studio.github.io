@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru" data-site-lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Рекорды — HEARTHHOLD</title>
+  <meta name="description" content="Таблица славы Hearthhold: величайшие поселения, рекорды выживания по дням, численность жителей и запасы припасов.">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="../">
+        <img src="../assets/logo.png" alt="Hearthhold">
+        HEARTHHOLD
+      </a>
+      <a class="tostudio" href="https://pixset-studio.github.io/" title="Pixset Studio">
+        <img src="../assets/pixset-mark.png" alt="">
+        <span data-l="ru">СТУДИЯ</span>
+        <span data-l="en">STUDIO</span>
+      </a>
+      <button class="burger" id="burger" aria-label="Меню">☰</button>
+      <nav class="main">
+        <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+        <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+        <a href="./" aria-current="page"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+        <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+        <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+        <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+        <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+        <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+        <span class="langsw">
+          <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </span>
+        <a class="btn-play" href="../game/"><span data-l="ru">▶ ИГРАТЬ</span><span data-l="en">▶ PLAY NOW</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="mobileNav">
+    <a href="../"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+    <a href="../game/" style="color:var(--accent);font-weight:bold"><span data-l="ru">▶ ИГРАТЬ В БРАУЗЕРЕ</span><span data-l="en">▶ PLAY IN BROWSER</span></a>
+    <a href="../wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+    <a href="./"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+    <a href="../updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+    <a href="../music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+    <a href="../archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+    <a href="../about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+    <a href="../account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+  </div>
+
+  <main style="padding-top: 30px;">
+    <div class="wrap">
+      <h1>
+        <span data-l="ru">ЗАЛ СЛАВЫ ПОСЕЛЕНИЙ</span>
+        <span data-l="en">SETTLEMENT HALL OF FAME</span>
+      </h1>
+      <p class="lead" data-l="ru">
+        Рейтинг самых стойких и развитых деревень Hearthhold. Записи формируются на основе прожитых дней и сохранённых жизней поселенцев.
+      </p>
+      <p class="lead" data-l="en">
+        Leaderboard of Hearthhold's most resilient colonies. Rankings are calculated based on survival duration and settler prosperity.
+      </p>
+
+      <div class="table-wrap" style="margin-top: 24px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th><span data-l="ru">Поселение</span><span data-l="en">Settlement</span></th>
+              <th><span data-l="ru">Правитель</span><span data-l="en">Chieftain</span></th>
+              <th><span data-l="ru">Дней выживания</span><span data-l="en">Days Survived</span></th>
+              <th><span data-l="ru">Население</span><span data-l="en">Population</span></th>
+              <th><span data-l="ru">Склад еды</span><span data-l="en">Food Stash</span></th>
+              <th><span data-l="ru">Сложность</span><span data-l="en">Difficulty</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="rank-1">👑 1</td>
+              <td><b>Северный Предел (Nordhold)</b></td>
+              <td>Valdemar_Pixset</td>
+              <td><b>365</b> (1 <span data-l="ru">год</span><span data-l="en">year</span>)</td>
+              <td>48 <span data-l="ru">жителей</span><span data-l="en">settlers</span></td>
+              <td>1,840</td>
+              <td><span class="badge-tag orange">Хардкор</span></td>
+            </tr>
+            <tr>
+              <td class="rank-2">🥈 2</td>
+              <td><b>Озёрный Приют (Lakeshire)</b></td>
+              <td>Helga_Frost</td>
+              <td>284 <span data-l="ru">дня</span><span data-l="en">days</span></td>
+              <td>42 <span data-l="ru">жителя</span><span data-l="en">settlers</span></td>
+              <td>1,420</td>
+              <td><span class="badge-tag">Обычная</span></td>
+            </tr>
+            <tr>
+              <td class="rank-3">🥉 3</td>
+              <td><b>Каменный Утёс (Stonecliff)</b></td>
+              <td>Ragnar_99</td>
+              <td>210 <span data-l="ru">дней</span><span data-l="en">days</span></td>
+              <td>35 <span data-l="ru">жителей</span><span data-l="en">settlers</span></td>
+              <td>980</td>
+              <td><span class="badge-tag">Обычная</span></td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td><b>Сосновый Бор (Pinecrest)</b></td>
+              <td>Aleksey_Builder</td>
+              <td>145 <span data-l="ru">дней</span><span data-l="en">days</span></td>
+              <td>29 <span data-l="ru">жителей</span><span data-l="en">settlers</span></td>
+              <td>760</td>
+              <td><span class="badge-tag green">Мирная</span></td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td><b>Медовый Лог (Honeyvale)</b></td>
+              <td>Snorri</td>
+              <td>112 <span data-l="ru">дней</span><span data-l="en">days</span></td>
+              <td>24 <span data-l="ru">жителя</span><span data-l="en">settlers</span></td>
+              <td>630</td>
+              <td><span class="badge-tag">Обычная</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top: 30px; text-align: center;">
+        <p class="note" data-l="ru">
+          💡 Хотите увидеть свою деревню в Зале славы? Запустите игру в браузере, развивайте деревню и сохраните свой результат в профиле студии!
+        </p>
+        <p class="note" data-l="en">
+          💡 Want to see your colony in the Hall of Fame? Play in browser, expand your village, and record your score in your studio profile!
+        </p>
+        <a class="btn primary" href="../game/" style="margin-top: 14px; display: inline-flex;">
+          <span data-l="ru">▶ ИГРАТЬ И ПОСТАВИТЬ РЕКОРД</span>
+          <span data-l="en">▶ PLAY & SET A RECORD</span>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bot">
+    <div class="wrap">
+      <div class="copy">
+        <b>HEARTHHOLD</b> · Pixset Studio<br>
+        <small>© 2026. <span data-l="ru">Все права защищены.</span><span data-l="en">All rights reserved.</span></small>
+      </div>
+      <div class="links">
+        <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
+        <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
+        <a href="../updates/"><span data-l="ru">Обновления</span><span data-l="en">Updates</span></a>
+        <a href="../music/"><span data-l="ru">Музыка</span><span data-l="en">Music</span></a>
+        <a href="../about/"><span data-l="ru">О проекте</span><span data-l="en">About</span></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>
