@@ -109,7 +109,7 @@
           var title = (curLang === 'en' ? b.title_en : b.title_ru) || b.slug || '';
           var inner = IMG_RE.test(b.icon_url || '')
             ? '<img alt="' + esc(title) + '" src="' + esc(b.icon_url) + '">'
-            : '<i style="background:' + esc(b.color || '#ffd400') + '"></i>';
+            : '<i style="background:' + esc(b.color || '#cfa14a') + '"></i>';
           return '<span class="nbdg" title="' + esc(title) + '">' + inner + '</span>';
         }).join('') + '</span>';
       }
@@ -235,7 +235,7 @@
     var top = document.createElement('button');
     top.id = 'toTop';
     top.type = 'button';
-    top.textContent = '↑';
+    top.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>';
     top.setAttribute('aria-label', curLang === 'en' ? 'Back to top' : 'Наверх');
     document.body.appendChild(top);
     top.addEventListener('click', function () {
