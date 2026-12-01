@@ -2,13 +2,13 @@
 <html lang="ru"
       data-title-ru="Аккаунт — HEARTHHOLD"
       data-title-en="Account — HEARTHHOLD"
-      data-desc-ru="Единый аккаунт Pixset Studio в Hearthhold: вход, регистрация по коду, статус лицензий, облачные сохранения cloud_saves и JSON-экспорт."
-      data-desc-en="Pixset Studio account in Hearthhold: sign in, OTP registration, game licences, Supabase cloud_saves sync, and local JSON backup.">
+      data-desc-ru="Единый аккаунт Pixset Studio в Hearthhold: вход, регистрация по коду, статус лицензий, облачные сохранения и JSON-экспорт."
+      data-desc-en="Pixset Studio account in Hearthhold: sign in, OTP registration, game licences, Supabase cloud saves sync, and local JSON backup.">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Аккаунт — HEARTHHOLD</title>
-  <meta name="description" content="Единый аккаунт Pixset Studio в Hearthhold: вход, регистрация по коду, статус лицензий, облачные сохранения cloud_saves и JSON-экспорт.">
+  <meta name="description" content="Единый аккаунт Pixset Studio в Hearthhold: вход, регистрация по коду, статус лицензий, облачные сохранения и JSON-экспорт.">
   <meta name="theme-color" content="#0c0e13">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,7 +47,7 @@
         <h1 style="text-align:center"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></h1>
         <p class="lead dim" style="text-align:center;max-width:580px;margin:0 auto 30px">
           <span data-l="ru">Единый профиль Pixset Studio для Hearthhold и Byte Blaster. Одна лицензия и одно облачное хранилище на всех устройствах.</span>
-          <span data-l="en">Unified Pixset Studio account across Hearthhold and Byte Blaster. Shared licences and cloud_saves across all your devices.</span>
+          <span data-l="en">Unified Pixset Studio account across Hearthhold and Byte Blaster. Shared licences and cloud saves across all your devices.</span>
         </p>
 
         <div class="panel">
@@ -59,14 +59,20 @@
 
           <form id="formLogin">
             <div class="field">
-              <label for="loginEmail"><span data-l="ru">ПОЧТА PIXSET STUDIO</span><span data-l="en">PIXSET STUDIO EMAIL</span></label>
-              <input type="email" id="loginEmail" autocomplete="email" required placeholder="player@example.com">
+              <label for="loginEmail"><span data-l="ru">ПОЧТА ИЛИ НИК PIXSET STUDIO</span><span data-l="en">PIXSET STUDIO EMAIL OR NICKNAME</span></label>
+              <input type="text" id="loginEmail" autocomplete="username" required placeholder="player@example.com / Nord_Builder">
             </div>
             <div class="field">
               <label for="loginPass"><span data-l="ru">ПАРОЛЬ</span><span data-l="en">PASSWORD</span></label>
               <input type="password" id="loginPass" autocomplete="current-password" required>
             </div>
             <button type="submit" class="btn primary" id="loginBtn"><span data-l="ru">ВОЙТИ В СТУДИЮ</span><span data-l="en">SIGN IN TO STUDIO</span></button>
+            <p class="dim" style="font-size:13px;margin:14px 0 0">
+              <a href="https://pixset-studio.github.io/account/" target="_blank" rel="noopener">
+                <span data-l="ru">Забыли пароль? Восстановить в кабинете студии</span>
+                <span data-l="en">Forgot password? Reset in studio portal</span>
+              </a>
+            </p>
           </form>
 
           <form id="formReg" hidden>
@@ -135,10 +141,10 @@
             </div>
           </div>
 
-          <h3 style="margin-top:24px"><span data-l="ru">ОБЛАЧНОЕ СОХРАНЕНИЕ (CLOUD_SAVES)</span><span data-l="en">CLOUD SAVE (CLOUD_SAVES)</span></h3>
+          <h3 style="margin-top:24px"><span data-l="ru">ОБЛАЧНОЕ СОХРАНЕНИЕ</span><span data-l="en">CLOUD SAVE</span></h3>
           <p class="dim" style="font-size:14px;margin-bottom:12px" id="cloudMeta">
-            <span data-l="ru">Проверка облачного снимка деревень в Supabase…</span>
-            <span data-l="en">Checking Supabase cloud_saves snapshot…</span>
+            <span data-l="ru">Проверка облачного снимка деревень…</span>
+            <span data-l="en">Checking cloud saves snapshot…</span>
           </p>
           <div class="msg" id="cloudMsg"></div>
           <div style="display:flex;gap:12px;flex-wrap:wrap">
@@ -148,6 +154,21 @@
             <button type="button" class="btn small" id="cloudPullBtn">
               <span data-l="ru">ЗАГРУЗИТЬ ИЗ ОБЛАКА</span><span data-l="en">RESTORE FROM CLOUD</span>
             </button>
+          </div>
+
+          <h3 style="margin-top:24px"><span data-l="ru">ВИТРИНА ПРОГРЕССА В ПРОФИЛЕ</span><span data-l="en">PROFILE STATS SHOWCASE</span></h3>
+          <p class="dim" style="font-size:14px;margin-bottom:12px" id="statsMeta">
+            <span data-l="ru">Подсчёт прогресса поселений…</span>
+            <span data-l="en">Reading settlement progress…</span>
+          </p>
+          <div class="msg" id="statsMsg"></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <button type="button" class="btn small" id="statsPublishBtn">
+              <span data-l="ru">ОПУБЛИКОВАТЬ В ПРОФИЛЕ</span><span data-l="en">PUBLISH TO PROFILE</span>
+            </button>
+            <a class="btn ghost small" href="../leaderboard/">
+              <span data-l="ru">ТАБЛИЦА РЕКОРДОВ</span><span data-l="en">LEADERBOARD</span>
+            </a>
           </div>
         </div>
       </div>
@@ -225,6 +246,9 @@
     var cloudMeta = document.getElementById('cloudMeta');
     var cloudPushBtn = document.getElementById('cloudPushBtn');
     var cloudPullBtn = document.getElementById('cloudPullBtn');
+    var statsMeta = document.getElementById('statsMeta');
+    var statsMsg = document.getElementById('statsMsg');
+    var statsPublishBtn = document.getElementById('statsPublishBtn');
     var pendingEmail = '';
 
     function lang() {
@@ -251,32 +275,137 @@
       return nav ? nav.toUpperCase() : null;
     }
 
-    function readSession() {
+    var PIXSET_SESSION_KEY = 'pixset.session';
+
+    function decodeJwtClaims(token) {
       try {
-        var raw = localStorage.getItem(SESSION_KEY);
-        if (!raw) return null;
-        if (raw.indexOf('base64-') === 0) raw = decodeURIComponent(escape(atob(raw.slice(7))));
-        var s = JSON.parse(raw);
-        if (s && s.expires_at && s.expires_at * 1000 < Date.now()) return null;
-        return (s && s.user && s.access_token) ? s : null;
+        if (!token || typeof token !== 'string') return null;
+        var parts = token.split('.');
+        if (parts.length < 2) return null;
+        var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        return JSON.parse(decodeURIComponent(escape(atob(b64))));
       } catch (e) { return null; }
     }
 
+    function hydrateUser(s) {
+      if (!s || !s.access_token) return null;
+      if (!s.user || !s.user.id) {
+        var claims = decodeJwtClaims(s.access_token);
+        if (claims && claims.sub) {
+          s.user = Object.assign({}, s.user || {}, {
+            id: claims.sub,
+            email: (s.user && s.user.email) || claims.email || s.email || '',
+            user_metadata: (s.user && s.user.user_metadata) || claims.user_metadata || {}
+          });
+        }
+      }
+      return (s.user && s.user.id) ? s : null;
+    }
+
+    function readSession() {
+      var keys = [SESSION_KEY, PIXSET_SESSION_KEY];
+      for (var i = 0; i < keys.length; i++) {
+        try {
+          var raw = localStorage.getItem(keys[i]);
+          if (!raw) continue;
+          if (raw.indexOf('base64-') === 0) raw = decodeURIComponent(escape(atob(raw.slice(7))));
+          var s = JSON.parse(raw);
+          if (s && s.expires_at && s.expires_at * 1000 < Date.now()) continue;
+          var hydrated = hydrateUser(s);
+          if (hydrated) return hydrated;
+        } catch (e) {}
+      }
+      return null;
+    }
+
     function saveSession(d) {
-      if (!d) return;
-      if (!d.expires_at && d.expires_in) d.expires_at = Math.floor(Date.now() / 1000) + d.expires_in;
-      try { localStorage.setItem(SESSION_KEY, JSON.stringify(d)); } catch (e) {}
+      if (!d || !d.access_token) return;
+      hydrateUser(d);
+      if (!d.expires_at && d.expires_in) d.expires_at = Math.floor(Date.now() / 1000) + Number(d.expires_in);
+      var serialized = JSON.stringify(d);
+      try {
+        localStorage.setItem(SESSION_KEY, serialized);
+        localStorage.setItem(PIXSET_SESSION_KEY, serialized);
+      } catch (e) {}
+    }
+
+    function humanLoginError(d) {
+      var raw = String((d && (d.error_description || d.msg || d.message || d.error_code || d.error)) || '').toLowerCase();
+      if (raw.indexOf('invalid') !== -1 || raw.indexOf('credentials') !== -1 || raw.indexOf('bad_request') !== -1 || raw.indexOf('user_not_found') !== -1) {
+        return L('Неверная почта/ник или пароль', 'Wrong email/nickname or password');
+      }
+      if (raw.indexOf('email not confirmed') !== -1) {
+        return L('Почта не подтверждена — проверьте входящие', 'Email not confirmed — check your inbox');
+      }
+      if (raw.indexOf('rate limit') !== -1 || raw.indexOf('too many') !== -1) {
+        return L('Слишком много попыток — подождите минуту', 'Too many attempts — wait a minute');
+      }
+      return (d && (d.error_description || d.msg || d.message)) || L('Неверный логин или пароль', 'Sign-in failed');
+    }
+
+    var PORTABLE_PREF_KEYS = [
+      'language', 'musicEnabled', 'sfxEnabled', 'musicVolume', 'sfxVolume',
+      'cutscenesEnabled', 'autosave', 'dayNightCycle', 'showGrid',
+      'showIconLabels', 'autoFootpaths', 'enableManualSelection', 'cameraSpeed', 'edgeSnap'
+    ];
+    var KEY_PORTABLE_PREFS = 'hearthhold:cloud_prefs';
+    var KEY_CLOUD_SEEN = 'hhCloudSeen';
+    var KEY_PLAYTIME_SEC = 'hh_playtime_sec';
+
+    function isHearthholdCloudKey(k) {
+      if (!k || k === 'hearthhold:settings' || k === KEY_CLOUD_SEEN) return false;
+      return k.indexOf('hearthhold:') === 0 || k.indexOf('hearthhold_') === 0 || k.indexOf('hh_') === 0;
+    }
+
+    function extractPortableSettings() {
+      try {
+        var raw = localStorage.getItem('hearthhold:settings');
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
+        var out = {};
+        var count = 0;
+        PORTABLE_PREF_KEYS.forEach(function (k) {
+          if (Object.prototype.hasOwnProperty.call(parsed, k) && parsed[k] !== undefined) {
+            out[k] = parsed[k];
+            count++;
+          }
+        });
+        return count > 0 ? out : null;
+      } catch (e) { return null; }
+    }
+
+    function mergePortableSettings(rawJson) {
+      try {
+        var incoming = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+        if (!incoming || typeof incoming !== 'object') return;
+        var current = {};
+        try {
+          var prev = JSON.parse(localStorage.getItem('hearthhold:settings') || '{}');
+          if (prev && typeof prev === 'object') current = prev;
+        } catch (e) {}
+        var changed = false;
+        PORTABLE_PREF_KEYS.forEach(function (k) {
+          if (Object.prototype.hasOwnProperty.call(incoming, k) && incoming[k] !== undefined) {
+            current[k] = incoming[k];
+            changed = true;
+          }
+        });
+        if (changed) localStorage.setItem('hearthhold:settings', JSON.stringify(current));
+      } catch (e) {}
     }
 
     function collectHearthholdSaves() {
       var out = {};
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (k && (k.indexOf('hearthhold:') === 0 || k.indexOf('hearthhold_') === 0 || k.indexOf('hh_') === 0)) {
-          if (k === 'hearthhold:settings') continue; // графику и управление не затираем между устройствами
+        if (isHearthholdCloudKey(k) && k !== KEY_PORTABLE_PREFS) {
           out[k] = localStorage.getItem(k);
         }
       }
+      var portable = extractPortableSettings();
+      if (portable) out[KEY_PORTABLE_PREFS] = JSON.stringify(portable);
       return out;
     }
 
@@ -289,15 +418,74 @@
 
     function applyCloudSaves(data) {
       if (!data || typeof data !== 'object') return 0;
+      var entries = Object.keys(data).filter(function (k) {
+        return isHearthholdCloudKey(k) && typeof data[k] === 'string';
+      });
+      if (!entries.length) return 0;
+      var toRemove = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var ek = localStorage.key(i);
+        if (isHearthholdCloudKey(ek)) toRemove.push(ek);
+      }
+      toRemove.forEach(function (k) { localStorage.removeItem(k); });
       var restored = 0;
-      Object.keys(data).forEach(function (k) {
-        if ((k.indexOf('hearthhold:') === 0 || k.indexOf('hearthhold_') === 0 || k.indexOf('hh_') === 0) &&
-            k !== 'hearthhold:settings' && typeof data[k] === 'string') {
-          localStorage.setItem(k, data[k]);
-          restored++;
+      entries.forEach(function (k) {
+        if (k === KEY_PORTABLE_PREFS) {
+          mergePortableSettings(data[k]);
+          return;
         }
+        localStorage.setItem(k, data[k]);
+        restored++;
       });
       return restored;
+    }
+
+    function buildLocalStatsSnapshot() {
+      var slots = [];
+      try {
+        var raw = JSON.parse(localStorage.getItem('hearthhold:slots') || '[]');
+        if (Array.isArray(raw)) slots = raw;
+      } catch (e) {}
+      var bestPop = 0, bestDay = 0, bestScore = 0, worldsMap = {};
+      var latest = slots[0] || null, latestAt = (latest && latest.savedAt) || 0;
+      slots.forEach(function (s) {
+        if (!s || typeof s !== 'object') return;
+        var pop = Number(s.population || 0);
+        var day = Number(s.day || 0);
+        if (pop > bestPop) bestPop = pop;
+        if (day > bestDay) bestDay = day;
+        if (s.worldType) worldsMap[s.worldType] = true;
+        var mult = s.difficulty === 'hardcore' ? 1.5 : s.difficulty === 'hard' ? 1.25 : s.difficulty === 'peaceful' ? 0.75 : s.difficulty === 'easy' ? 0.9 : 1;
+        var sc = (day || pop) ? Math.round((day * 40 + pop * 120) * mult) : 0;
+        if (sc > bestScore) bestScore = sc;
+        if ((s.savedAt || 0) >= latestAt) { latest = s; latestAt = s.savedAt || 0; }
+      });
+      var sec = Number(localStorage.getItem(KEY_PLAYTIME_SEC) || 0);
+      var playtimeMin = Number.isFinite(sec) && sec > 0 ? Math.floor(sec / 60) : 0;
+      return {
+        saves: slots.length,
+        bestPopulation: bestPop,
+        bestDay: bestDay,
+        bestYear: bestDay > 0 ? Math.floor((bestDay - 1) / 365) + 1 : 0,
+        worlds: Object.keys(worldsMap).length,
+        playtime: playtimeMin,
+        score: bestScore,
+        latestVillage: (latest && latest.name) || '',
+        latestWorldType: (latest && latest.worldType) || ''
+      };
+    }
+
+    function paintStatsSummary() {
+      if (!statsMeta) return;
+      var st = buildLocalStatsSnapshot();
+      if (!st.saves && !st.playtime) {
+        statsMeta.textContent = L('Создайте поселение в игре, чтобы на устройстве появилась статистика для профиля.', 'Found a settlement in-game to populate profile statistics.');
+        return;
+      }
+      statsMeta.textContent = L(
+        'Поселений: ' + st.saves + ' · Лучший день: ' + st.bestDay + ' · Макс. жителей: ' + st.bestPopulation + ' · Очки: ' + st.score + (st.playtime ? ' · В игре: ' + st.playtime + ' мин' : ''),
+        'Settlements: ' + st.saves + ' · Best day: ' + st.bestDay + ' · Max pop: ' + st.bestPopulation + ' · Score: ' + st.score + (st.playtime ? ' · Playtime: ' + st.playtime + 'm' : '')
+      );
     }
 
     function headers(token) {
@@ -352,6 +540,7 @@
       }).catch(function () {});
 
       // 3. Облачное сохранение (cloud_saves)
+      paintStatsSummary();
       fetch(API + '/rest/v1/cloud_saves?game_slug=eq.' + GAME_SLUG + '&select=updated_at,device', {
         headers: headers(tk)
       }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
@@ -360,6 +549,7 @@
           cloudMeta.textContent = L('В облаке ещё нет сохранения для Hearthhold. Нажмите «Отправить в облако», чтобы сохранить текущие деревни.', 'No cloud save found for Hearthhold yet. Click Upload to store your settlements.');
           if (cloudPullBtn) cloudPullBtn.disabled = true;
         } else {
+          try { if (row.updated_at) localStorage.setItem(KEY_CLOUD_SEEN, row.updated_at); } catch (e) {}
           var dt = new Date(row.updated_at).toLocaleString(lang() === 'en' ? 'en-US' : 'ru-RU');
           cloudMeta.textContent = L('Последний снимок в облаке: ', 'Latest cloud snapshot: ') + dt + (row.device ? ' · ' + row.device : '');
           if (cloudPullBtn) cloudPullBtn.disabled = false;
@@ -407,22 +597,46 @@
 
     formLogin.addEventListener('submit', function (e) {
       e.preventDefault();
-      var email = document.getElementById('loginEmail').value.trim();
+      var loginId = document.getElementById('loginEmail').value.trim();
       var password = document.getElementById('loginPass').value;
+      if (!loginId || !password) return;
+      var isEmail = loginId.indexOf('@') !== -1;
+      var url = isEmail
+        ? (API + '/auth/v1/token?grant_type=password')
+        : (API + '/functions/v1/login-nick');
+      var body = isEmail
+        ? { email: loginId, password: password }
+        : { login: loginId, password: password };
+
       loginBtn.disabled = true;
-      fetch(API + '/auth/v1/token?grant_type=password', {
+      fetch(url, {
         method: 'POST',
         headers: headers(null),
-        body: JSON.stringify({ email: email, password: password })
+        body: JSON.stringify(body)
       })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
-        loginBtn.disabled = false;
         if (!res.ok || !res.d || !res.d.access_token) {
-          say(guestMsg, (res.d && (res.d.error_description || res.d.msg)) || L('Неверный логин или пароль', 'Sign-in failed'), false);
-          return;
+          loginBtn.disabled = false;
+          say(guestMsg, humanLoginError(res.d), false);
+          return null;
         }
-        saveSession(res.d);
+        if (res.d.user && res.d.user.id) return res.d;
+        return fetch(API + '/auth/v1/user', {
+          method: 'GET',
+          headers: headers(res.d.access_token)
+        })
+        .then(function (ur) { return ur.ok ? ur.json() : null; })
+        .catch(function () { return null; })
+        .then(function (u) {
+          if (u && u.id) res.d.user = u;
+          return res.d;
+        });
+      })
+      .then(function (sessionObj) {
+        if (!sessionObj) return;
+        loginBtn.disabled = false;
+        saveSession(sessionObj);
         location.reload();
       })
       .catch(function () {
@@ -506,17 +720,28 @@
     if (cloudPushBtn) {
       cloudPushBtn.addEventListener('click', function () {
         var s = readSession();
-        if (!s) return;
+        if (!s || !s.user || !s.user.id) return;
         var payload = collectHearthholdSaves();
         if (!Object.keys(payload).length) {
           say(cloudMsg, L('В браузере пока нет сохранённых поселений.', 'No local settlement saves found in browser yet.'), false);
           return;
         }
+        if (JSON.stringify(payload).length > 2 * 1024 * 1024) {
+          say(cloudMsg, L('Сохранение слишком большое для облака (лимит 2 МБ). Удалите лишние слоты.', 'Save exceeds the 2 MB cloud limit. Remove unused slots.'), false);
+          return;
+        }
+        var nowIso = new Date().toISOString();
         cloudPushBtn.disabled = true;
         fetch(API + '/rest/v1/cloud_saves?on_conflict=user_id,game_slug', {
           method: 'POST',
           headers: Object.assign(headers(s.access_token), { Prefer: 'resolution=merge-duplicates,return=representation' }),
-          body: JSON.stringify({ game_slug: GAME_SLUG, data: payload, device: 'Браузер' })
+          body: JSON.stringify({
+            user_id: s.user.id,
+            game_slug: GAME_SLUG,
+            data: payload,
+            device: 'Браузер',
+            updated_at: nowIso
+          })
         })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
@@ -525,6 +750,10 @@
             say(cloudMsg, (res.d && (res.d.message || res.d.hint)) || L('Не удалось записать в cloud_saves', 'Failed to upload to cloud_saves'), false);
             return;
           }
+          try {
+            var updated = (Array.isArray(res.d) && res.d[0] && res.d[0].updated_at) || nowIso;
+            localStorage.setItem(KEY_CLOUD_SEEN, updated);
+          } catch (e) {}
           say(cloudMsg, L('Сохранения Hearthhold записаны в облако Pixset Studio.', 'Hearthhold saves uploaded to Pixset Cloud.'), true);
           loadProfileData(s);
         })
@@ -552,6 +781,8 @@
             return;
           }
           var count = applyCloudSaves(row.data);
+          try { if (row.updated_at) localStorage.setItem(KEY_CLOUD_SEEN, row.updated_at); } catch (e) {}
+          paintStatsSummary();
           say(cloudMsg, L('Восстановлено ключей из облака: ' + count + '. Можно продолжать игру.', 'Restored ' + count + ' save keys from cloud.'), true);
         })
         .catch(function () {
@@ -561,10 +792,48 @@
       });
     }
 
+    if (statsPublishBtn) {
+      statsPublishBtn.addEventListener('click', function () {
+        var s = readSession();
+        if (!s) return;
+        var st = buildLocalStatsSnapshot();
+        statsPublishBtn.disabled = true;
+        Promise.all([
+          fetch(API + '/rest/v1/rpc/publish_game_stats', {
+            method: 'POST',
+            headers: headers(s.access_token),
+            body: JSON.stringify({ p_game_slug: GAME_SLUG, p_data: st })
+          }),
+          st.score > 0
+            ? fetch(API + '/rest/v1/rpc/submit_score', {
+                method: 'POST',
+                headers: headers(s.access_token),
+                body: JSON.stringify({ p_game_slug: GAME_SLUG, p_mode: 'adventure', p_score: st.score })
+              })
+            : Promise.resolve({ ok: true })
+        ])
+        .then(function (results) {
+          statsPublishBtn.disabled = false;
+          if (!results[0].ok) {
+            say(statsMsg, L('Не удалось опубликовать статистику.', 'Failed to publish stats.'), false);
+            return;
+          }
+          say(statsMsg, L('Статистика Hearthhold опубликована в профиле Pixset Studio.', 'Hearthhold stats published to your Pixset Studio profile.'), true);
+        })
+        .catch(function () {
+          statsPublishBtn.disabled = false;
+          say(statsMsg, L('Ошибка сети при публикации статистики.', 'Network error publishing stats.'), false);
+        });
+      });
+    }
+
     if (logoutBtn) {
       logoutBtn.addEventListener('click', function () {
         try {
           localStorage.removeItem(SESSION_KEY);
+          localStorage.removeItem(PIXSET_SESSION_KEY);
+          localStorage.removeItem('pixset.license');
+          localStorage.removeItem('pixset.avatar');
           localStorage.removeItem('pixsetMe');
         } catch (e) {}
         location.reload();

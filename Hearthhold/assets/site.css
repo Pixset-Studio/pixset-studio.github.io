@@ -1414,3 +1414,76 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
   .lbrow { grid-template-columns: 36px 28px 1fr auto; gap: 8px; padding: 10px 12px; }
   .lbrow .s { font-size: 12.5px; }
 }
+
+/* ── Плашка статуса закрытой веб-версии (Web-Gate) ────────────────────────── */
+.gate-banner {
+  margin: 14px auto 0;
+  max-width: var(--max, 1120px);
+  padding: 0 22px;
+  animation: fadeUp .28s ease-out both;
+}
+.gate-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  border-left: 3px solid var(--gold-bright);
+  background: linear-gradient(180deg, rgba(64, 22, 26, 0.92) 0%, rgba(28, 17, 22, 0.96) 100%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.gate-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.gate-banner-ico {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(235, 191, 99, 0.45);
+  background: rgba(15, 17, 23, 0.72);
+  color: var(--gold-bright);
+}
+.gate-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.gate-banner-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(20, 23, 31, 0.9);
+  color: var(--text-soft);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color .15s ease, color .15s ease;
+}
+.gate-banner-close:hover {
+  border-color: var(--gold-bright);
+  color: #ffffff;
+}
+@media (max-width: 680px) {
+  .gate-banner-inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .gate-banner-actions {
+    justify-content: flex-end;
+  }
+}
+

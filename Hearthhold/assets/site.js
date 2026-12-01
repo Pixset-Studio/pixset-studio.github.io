@@ -82,18 +82,35 @@
     }
 
     function readSession() {
-      try {
-        var raw = localStorage.getItem(SESSION_KEY);
-        if (!raw) return null;
-        if (raw.indexOf('base64-') === 0) raw = decodeURIComponent(escape(atob(raw.slice(7))));
-        var s = JSON.parse(raw);
-        if (s && s.expires_at && s.expires_at * 1000 < Date.now()) return null;
-        if (!s || !s.user) return null;
-        return {
-          id: s.user.id,
-          nick: (s.user.user_metadata && s.user.user_metadata.nickname) || ''
-        };
-      } catch (e) { return null; }
+      var keys = [SESSION_KEY, 'pixset.session'];
+      for (var i = 0; i < keys.length; i++) {
+        try {
+          var raw = localStorage.getItem(keys[i]);
+          if (!raw) continue;
+          if (raw.indexOf('base64-') === 0) raw = decodeURIComponent(escape(atob(raw.slice(7))));
+          var s = JSON.parse(raw);
+          if (s && s.expires_at && s.expires_at * 1000 < Date.now()) continue;
+          if (!s || !s.access_token) continue;
+          var uid = s.user && s.user.id;
+          var metaNick = s.user && s.user.user_metadata && s.user.user_metadata.nickname;
+          if (!uid) {
+            var parts = String(s.access_token).split('.');
+            if (parts.length >= 2) {
+              var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+              while (b64.length % 4) b64 += '=';
+              var claims = JSON.parse(decodeURIComponent(escape(atob(b64))));
+              uid = claims && claims.sub;
+              metaNick = metaNick || (claims && claims.user_metadata && claims.user_metadata.nickname);
+            }
+          }
+          if (!uid) continue;
+          return {
+            id: uid,
+            nick: metaNick || s.nickname || ''
+          };
+        } catch (e) {}
+      }
+      return null;
     }
 
     function paintMe(me) {
@@ -267,14 +284,118 @@
   }
   chrome();
 
+  /* ── Плашка закрытой веб-версии (?gate=closed) и предпроверка hh_web_open ─ */
+  function isNativeShell() {
+    try {
+      if (window.desktop && window.desktop.isDesktop) return true;
+      if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+        return true;
+      }
+      if (!/^https?:$/i.test(window.location.protocol)) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function showGateClosedBanner() {
+    var existing = document.getElementById('hhGateBanner');
+    if (existing) existing.remove();
+
+    var inSub = /\/(wiki|leaderboard|updates|music|archive|about|account)\//.test(location.pathname);
+    var archiveHref = inSub ? '../archive/' : './archive/';
+    var msgText = curLang === 'en'
+      ? 'Hearthhold Web Edition is temporarily disabled by Pixset Studio. Download the Desktop or Android build from the archive.'
+      : 'Веб-версия Hearthhold временно отключена студией. Вы можете скачать сборку для ПК или Android в архиве.';
+    var dlLabel = curLang === 'en' ? 'DOWNLOAD BUILDS' : 'СКАЧАТЬ СБОРКИ';
+    var closeLabel = curLang === 'en' ? 'Dismiss notice' : 'Закрыть уведомление';
+
+    var host = document.createElement('div');
+    host.id = 'hhGateBanner';
+    host.className = 'gate-banner';
+    host.setAttribute('role', 'status');
+    host.innerHTML =
+      '<div class="gate-banner-inner">' +
+        '<div class="gate-banner-left">' +
+          '<span class="gate-banner-ico" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">' +
+              '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>' +
+            '</svg>' +
+          '</span>' +
+          '<span>' + msgText + '</span>' +
+        '</div>' +
+        '<div class="gate-banner-actions">' +
+          '<a class="btn small" href="' + archiveHref + '">' + dlLabel + '</a>' +
+          '<button type="button" class="gate-banner-close" aria-label="' + closeLabel + '">' +
+            '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+
+    var mainEl = document.querySelector('main');
+    if (mainEl) mainEl.insertBefore(host, mainEl.firstChild);
+    else document.body.insertBefore(host, document.body.firstChild);
+
+    var closeBtn = host.querySelector('.gate-banner-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () { host.remove(); });
+    }
+  }
+
+  (function checkGateQueryBanner() {
+    try {
+      var url = new URL(window.location.href);
+      if (url.searchParams.get('gate') === 'closed') {
+        showGateClosedBanner();
+        url.searchParams.delete('gate');
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }
+      }
+    } catch (e) {}
+  })();
+
+  window.addEventListener('hearthhold:lang', function () {
+    if (document.getElementById('hhGateBanner')) showGateClosedBanner();
+  });
+
+  function checkHhWebAccess() {
+    if (isNativeShell()) return Promise.resolve(true);
+    try {
+      var q = new URLSearchParams(window.location.search).get('hhGate');
+      if (q === 'closed' || q === '0' || q === 'false') return Promise.resolve(false);
+      if (q === 'open' || q === '1' || q === 'true') return Promise.resolve(true);
+    } catch (e) {}
+    if (typeof fetch !== 'function') return Promise.resolve(true);
+    var API = 'https://zyjhvuhovimorpokiwty.supabase.co';
+    var PUBKEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 2500) : null;
+    return fetch(API + '/rest/v1/app_config?key=eq.hh_web_open&select=value', {
+      headers: { apikey: PUBKEY, Accept: 'application/json' },
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        if (tm) clearTimeout(tm);
+        if (!Array.isArray(rows) || !rows.length) return true;
+        var v = String(rows[0] && rows[0].value != null ? rows[0].value : '1').trim().toLowerCase();
+        return v !== '0' && v !== 'false' && v !== 'closed' && v !== 'off';
+      })
+      .catch(function () {
+        if (tm) clearTimeout(tm);
+        return true;
+      });
+  }
+
   /* ── Последовательность запуска игры (#launchFx) ───────────────────────── */
   function launchSequence() {
     var LINES_RU = ['ПРОГРЕВ ОЧАГА…', 'ИНИЦИАЛИЗАЦИЯ СЕМЕНИ МИРА…', 'ЗАГРУЗКА 3D-СЕКТОРОВ…', 'ГОТОВО'];
     var LINES_EN = ['KINDLING THE HEARTH…', 'INITIALIZING WORLD SEED…', 'LOADING 3D SECTORS…', 'READY'];
+    var launching = false;
 
     document.addEventListener('click', function (e) {
       var a = e.target.closest ? e.target.closest('a[href]') : null;
-      if (!a) return;
+      if (!a || launching) return;
       var hrefAttr = a.getAttribute('href') || '';
       if (!/(^|\.\.?\/)game(\/|$)/.test(hrefAttr)) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -282,37 +403,49 @@
       e.preventDefault();
 
       var targetUrl = a.href;
-      var inSub = /\/(wiki|leaderboard|updates|music|archive|about|account)\//.test(location.pathname);
-      var logoSrc = (inSub ? '../assets/logo.png' : './assets/logo.png');
-      var lines = curLang === 'en' ? LINES_EN : LINES_RU;
+      launching = true;
 
-      var fx = document.createElement('div');
-      fx.id = 'launchFx';
-      fx.innerHTML =
-        '<div class="fxInner">' +
-          '<img class="fxLogo" src="' + logoSrc + '" alt="">' +
-          '<div class="fxTitle">HEARTHHOLD</div>' +
-          '<div class="fxLog"></div>' +
-          '<div class="fxBar"><i></i></div>' +
-        '</div>';
-      document.body.appendChild(fx);
-      void fx.offsetWidth;
-      fx.classList.add('on');
+      checkHhWebAccess().then(function (open) {
+        if (!open) {
+          launching = false;
+          showGateClosedBanner();
+          window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+          return;
+        }
 
-      var log = fx.querySelector('.fxLog');
-      var i = 0;
-      var step = reduced ? 80 : 300;
-      log.textContent = lines[0];
-      var tick = setInterval(function () {
-        i++;
-        if (i < lines.length) log.textContent = lines[i];
-        else clearInterval(tick);
-      }, step);
+        var inSub = /\/(wiki|leaderboard|updates|music|archive|about|account)\//.test(location.pathname);
+        var logoSrc = (inSub ? '../assets/logo.png' : './assets/logo.png');
+        var lines = curLang === 'en' ? LINES_EN : LINES_RU;
 
-      setTimeout(function () { window.location.href = targetUrl; }, reduced ? 220 : 1250);
+        var fx = document.createElement('div');
+        fx.id = 'launchFx';
+        fx.innerHTML =
+          '<div class="fxInner">' +
+            '<img class="fxLogo" src="' + logoSrc + '" alt="">' +
+            '<div class="fxTitle">HEARTHHOLD</div>' +
+            '<div class="fxLog"></div>' +
+            '<div class="fxBar"><i></i></div>' +
+          '</div>';
+        document.body.appendChild(fx);
+        void fx.offsetWidth;
+        fx.classList.add('on');
+
+        var log = fx.querySelector('.fxLog');
+        var i = 0;
+        var step = reduced ? 80 : 300;
+        log.textContent = lines[0];
+        var tick = setInterval(function () {
+          i++;
+          if (i < lines.length) log.textContent = lines[i];
+          else clearInterval(tick);
+        }, step);
+
+        setTimeout(function () { window.location.href = targetUrl; }, reduced ? 220 : 1250);
+      });
     });
 
     window.addEventListener('pageshow', function (ev) {
+      launching = false;
       if (!ev.persisted) return;
       var old = document.getElementById('launchFx');
       if (old) old.remove();

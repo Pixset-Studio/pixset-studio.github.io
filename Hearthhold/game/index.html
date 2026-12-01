@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+  <script id="hh-web-gate-preboot">(function(){try{if(window.desktop&&window.desktop.isDesktop)return;if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())return;if(!/^https?:$/i.test(location.protocol))return;var ov=new URLSearchParams(location.search).get('hhGate');if(ov==='closed'||ov==='0'||ov==='false'){location.replace('../?gate=closed');return;}if(ov==='open'||ov==='1'||ov==='true')return;var doc=document.documentElement;doc.style.visibility='hidden';var shown=false;function show(){if(!shown){shown=true;doc.style.visibility='';}}var tm=setTimeout(show,4500);fetch('https://zyjhvuhovimorpokiwty.supabase.co/rest/v1/app_config?key=eq.hh_web_open&select=value',{headers:{apikey:'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK',Accept:'application/json'},cache:'no-store'}).then(function(r){return r.ok?r.json():[];}).then(function(rows){clearTimeout(tm);var raw=Array.isArray(rows)&&rows[0]&&rows[0].value;var s=String(raw==null?'1':raw).trim().toLowerCase();if(s==='0'||s==='false'||s==='closed'||s==='off'){location.replace('../?gate=closed');}else{show();}}).catch(function(){clearTimeout(tm);show();});}catch(e){document.documentElement.style.visibility='';}})();</script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#12100e" />
@@ -10,8 +11,8 @@
   <meta name="description" content="Hearthhold — medieval settlement survival simulator. Build, gather, farm, trade, manage villagers, and survive the winter." />
   <meta property="og:title" content="Hearthhold" />
   <meta property="og:description" content="Hearthhold — medieval settlement survival simulator. Build, gather, farm, trade, manage villagers, and survive the winter." />
-  <script type="module" crossorigin src="./assets/index-B9uLaCPd.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BfbxJw71.css">
+  <script type="module" crossorigin src="./assets/index-Cs_M3qWX.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Ck9p25Jn.css">
 </head>
 <body>
   <div id="root"></div>
