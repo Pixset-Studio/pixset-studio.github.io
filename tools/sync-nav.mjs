@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SKIP = new Set(['node_modules', '.git', 'assets', 'emails', 'supabase', 'tools', 'sdk']);
+const SKIP = new Set(['node_modules', '.git', 'assets', 'emails', 'supabase', 'tools', 'sdk', 'Hearthhold', 'byte-blaster']);
 const CHECK = process.argv.includes('--check');
 
 // Разделы вики. Выпадают списком под пунктом «Вики» — как на главной.
@@ -30,13 +30,21 @@ const WIKI = [
   ['/wikipedia/collaboration', 'Pixset Studio × ORS', 'Pixset Studio × ORS'],
 ];
 
+// Игры в компактном выпадающем меню «Игры» (синхронизируются с game_tabs в studio.js).
+const GAMES = [
+  { href: '/byte-blaster/', label: 'Byte Blaster', slug: 'byte-blaster' },
+  { href: '/Hearthhold/', label: 'Hearthhold', slug: 'hearthhold' },
+];
+
+const CHEV_SVG = '<svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+
 // Порядок пунктов шапки. `only` — пункт добавляется лишь на своей странице
-// (админка не нужна остальным).
+// (админка не нужна остальным). `gamesMenu` — компактный список игр.
 const ITEMS = [
   { href: '/', ru: 'Главная', en: 'Home' },
   { href: '/#about', ru: 'О нас', en: 'About us', anchorOnHome: '#about' },
   { href: '/wikipedia', ru: 'Вики', en: 'Wiki', sub: WIKI },
-  { href: '/byte-blaster/', ru: 'Byte Blaster', en: 'Byte Blaster', plain: true },
+  { gamesMenu: true, ru: 'Игры', en: 'Games', games: GAMES },
   { href: '/players/', ru: 'Игроки', en: 'Players' },
   { href: '/online/', ru: 'Онлайн', en: 'Online' },
   { href: '/store', ru: 'Магазин', en: 'Store', cls: 'cta' },
@@ -51,6 +59,7 @@ function labelHtml(it) {
 
 /** Ссылка «эта страница» — по ней ставим aria-current. */
 function isCurrent(it, rel) {
+  if (!it.href) return false;
   const page = '/' + rel.replace(/index\.html$/, '');
   const href = it.href.replace(/#.*$/, '');
   if (href === '/') return page === '/';
@@ -63,11 +72,19 @@ function navHtml(rel, indent) {
   const out = [];
   for (const it of ITEMS) {
     if (it.only && it.only !== rel) continue;
+    if (it.gamesMenu) {
+      const links = it.games.map((g) => `${pad}    <a href="${g.href}" data-game-tab="${g.slug}">${g.label}</a>`).join('\n');
+      out.push(`${pad}<span class="has-sub" data-games-menu>`
+        + `\n${pad}  <button type="button" class="nav-trigger" aria-haspopup="true" aria-expanded="false">${labelHtml(it)}${CHEV_SVG}</button>`
+        + `\n${pad}  <span class="sub" data-game-tabs-host>\n${links}\n${pad}  </span>`
+        + `\n${pad}</span>`);
+      continue;
+    }
     // На главной якорь «О нас» ведёт вниз по странице, с остальных — на главную.
     const href = (home && it.anchorOnHome) ? it.anchorOnHome : it.href;
     const cur = isCurrent(it, rel) ? ' aria-current="page"' : '';
     const cls = it.cls ? ` class="${it.cls}"` : '';
-
+    const gt = it.gameTab ? ` data-game-tab="${it.gameTab}"` : '';
     if (it.sub) {
       const subs = it.sub.map(([h, ru, en]) => {
         const same = ru === en;
@@ -84,7 +101,7 @@ function navHtml(rel, indent) {
       out.push(`${pad}<a href="${href}"${cur}><span data-account-label>${labelHtml(it)}</span></a>`);
       continue;
     }
-    out.push(`${pad}<a href="${href}"${cls}${cur}>${labelHtml(it)}</a>`);
+    out.push(`${pad}<a href="${href}"${cls}${gt}${cur}>${labelHtml(it)}</a>`);
   }
   return out.join('\n');
 }
@@ -94,8 +111,17 @@ function mobileHtml(rel) {
   const out = [];
   for (const it of ITEMS) {
     if (it.only && it.only !== rel) continue;
+    if (it.gamesMenu) {
+      const links = it.games.map((g) => `      <a href="${g.href}" data-game-tab="${g.slug}">${g.label}</a>`).join('\n');
+      out.push(`  <span class="mob-group" data-games-menu-mobile>`
+        + `\n    <button type="button" class="mob-group-btn" aria-expanded="false"><span>${labelHtml(it)}</span>${CHEV_SVG}</button>`
+        + `\n    <span class="mob-sub" data-game-tabs-host hidden>\n${links}\n    </span>`
+        + `\n  </span>`);
+      continue;
+    }
     const href = (home && it.anchorOnHome) ? it.anchorOnHome : it.href;
-    out.push(`  <a href="${href}">${labelHtml(it)}</a>`);
+    const gt = it.gameTab ? ` data-game-tab="${it.gameTab}"` : '';
+    out.push(`  <a href="${href}"${gt}>${labelHtml(it)}</a>`);
   }
   return out.join('\n');
 }
@@ -122,8 +148,8 @@ for (const file of walk(ROOT)) {
   let next = src.replace(navRe, (_, open, __, close) =>
     open + '\n' + navHtml(rel, indent) + '\n' + ' '.repeat(Math.max(0, indent - 2)) + close);
 
-  next = next.replace(/(<div id="mobileNav">)([\s\S]*?)(<\/div>)/,
-    (_, open, __, close) => open + '\n' + mobileHtml(rel) + '\n' + close);
+  next = next.replace(/(<div id="mobileNav">)([\s\S]*?)(\n<\/div>)/,
+    (_, open, __, close) => open + '\n' + mobileHtml(rel) + close);
 
   if (next === src) continue;
   touched++;

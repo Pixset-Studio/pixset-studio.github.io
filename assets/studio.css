@@ -155,9 +155,92 @@
   background-attachment: fixed;
 }
 
+/* ── Тема: HEARTHHOLD ────────────────────────────────────────────────────
+   Награда владельцу лицензии Hearthhold: сайт студии в палитре раздела игры
+   (/Hearthhold/assets/site.css — "Tactile Forged Charcoal Slate & Burnished
+   Antique Gold"). Переход между студией и разделом Hearthhold выглядит единым. */
+:root[data-theme='hearthhold'] {
+  --y:        #cfa14a;
+  --y-warm:   #de8833;
+  --y-soft:   #f8dfa5;
+  --ink:      #0c0e13;   /* текст на золоте */
+
+  --bg:       #0c0e13;
+  --bg-2:     #14161c;
+  --card:     #1e222a;
+  --line:     rgba(220, 226, 238, 0.16);
+  --line-2:   rgba(207, 161, 74, 0.42);
+
+  --text:     #f5f6f8;
+  --text-dim: #929ba9;
+
+  --font-head: 'Twemoji Country Flags', 'Rajdhani', system-ui, sans-serif;
+  --font-body: 'Twemoji Country Flags', 'Rajdhani', system-ui, sans-serif;
+  --radius: 6px;
+  --head-weight: 700;
+  --head-spacing: 0.5px;
+  --head-transform: none;
+}
+:root[data-theme='hearthhold'] body {
+  background-image:
+    radial-gradient(ellipse 85% 440px at 50% 0%, rgba(207, 161, 74, 0.10), transparent 72%),
+    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+  background-size: 100% 100%, 10px 10px;
+  background-attachment: scroll, fixed;
+}
+:root[data-theme='hearthhold'] h1 {
+  color: #f8fafc;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.65);
+}
+:root[data-theme='hearthhold'] h2 { color: #f8fafc; }
+:root[data-theme='hearthhold'] h3 { color: #ebbf63; }
+:root[data-theme='hearthhold'] .brand {
+  color: #ebbf63;
+  text-shadow: 0 2px 14px rgba(207, 161, 74, 0.35);
+}
+/* Верхняя золотая кромка вместо жёлто-чёрной промышленной ленты */
+:root[data-theme='hearthhold'] .hazard {
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #cfa14a, #ebbf63, #de8833, #cfa14a, transparent);
+  box-shadow: 0 0 14px rgba(207, 161, 74, 0.42);
+}
+:root[data-theme='hearthhold'] .card,
+:root[data-theme='hearthhold'] .tile {
+  border: 1px solid var(--line);
+  border-top: 2px solid rgba(207, 161, 74, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+:root[data-theme='hearthhold'] .card:hover,
+:root[data-theme='hearthhold'] .tile:hover {
+  border-color: rgba(235, 191, 99, 0.55);
+  box-shadow: 0 10px 28px rgba(207, 161, 74, 0.16);
+}
+:root[data-theme='hearthhold'] .btn.solid {
+  background: linear-gradient(180deg, #ebbf63 0%, #cfa14a 100%);
+  color: #0c0e13;
+  box-shadow: 0 4px 16px rgba(207, 161, 74, 0.26);
+}
+:root[data-theme='hearthhold'] .btn.solid small {
+  color: rgba(12, 14, 19, 0.78);
+}
+:root[data-theme='hearthhold'] .btn.solid:hover {
+  box-shadow: 0 6px 22px rgba(235, 191, 99, 0.42);
+}
+:root[data-theme='hearthhold'] .kicker { color: #ebbf63; }
+:root[data-theme='hearthhold'] .theme-menu button:hover {
+  background: rgba(207, 161, 74, 0.12);
+}
+
 /* Пункт меню тем, который ещё не открыт: виден, но не выбирается. */
 .theme-menu button[data-locked] { color: var(--text-dim); }
 .theme-menu button[data-locked]::after { content: ''; }
+.theme-lock-ico {
+  width: 13px; height: 13px;
+  vertical-align: -2px;
+  margin-right: 5px;
+  display: inline-block;
+  flex-shrink: 0;
+}
 
 /* ── База ────────────────────────────────────────────────────────────────── */
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -239,7 +322,8 @@ header.top .wrap {
 .brand img { width: 30px; height: 30px; object-fit: contain; }
 
 nav.main { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-nav.main a {
+nav.main a,
+nav.main .nav-trigger {
   font-family: var(--font-mono);
   font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
   color: var(--text-dim);
@@ -247,13 +331,24 @@ nav.main a {
   border: 1px solid transparent;
   border-radius: var(--radius);
   white-space: nowrap;
+  background: none;
+  cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+  line-height: 1.2;
 }
-nav.main a:hover { color: var(--y); border-color: var(--line-2); background: rgba(255, 212, 0, .05); }
-nav.main a[aria-current] { color: var(--y); border-color: var(--line-2); }
+nav.main a:hover,
+nav.main .nav-trigger:hover,
+nav.main .has-sub.open > .nav-trigger { color: var(--y); border-color: var(--line-2); background: rgba(255, 212, 0, .05); }
+nav.main a[aria-current],
+nav.main .nav-trigger[aria-expanded="true"] { color: var(--y); border-color: var(--line-2); }
 nav.main a.cta { color: var(--ink); background: var(--y); border-color: var(--y); font-weight: 700; }
 nav.main a.cta:hover { background: var(--y-soft); border-color: var(--y-soft); color: var(--ink); }
+nav.main .nav-trigger .chev { transition: transform .16s ease; flex-shrink: 0; }
+nav.main .has-sub:hover > .nav-trigger .chev,
+nav.main .has-sub:focus-within > .nav-trigger .chev,
+nav.main .has-sub.open > .nav-trigger .chev { transform: rotate(180deg); }
 
-/* ── Выпадающее меню вики ────────────────────────────────────────────────────
+/* ── Выпадающее меню вики и игр ──────────────────────────────────────────────
    Список ускользал: между кнопкой и списком шесть пикселей пустоты, курсор
    пересекал их — наведение слетало, и меню закрывалось раньше, чем до него
    доводили мышь. Лечится двумя вещами сразу:
@@ -264,35 +359,56 @@ nav.main a.cta:hover { background: var(--y-soft); border-color: var(--y-soft); c
        на четверть секунды промахнуться мимо, и меню это простит.
 
    Скрываем через visibility, а не display: только так работает задержка. */
-.has-sub { position: relative; }
+.has-sub { position: relative; display: inline-flex; align-items: center; }
 .sub {
   position: absolute; top: calc(100% + 6px); left: 0;
-  min-width: 230px; padding: 6px 0;
+  min-width: 210px; padding: 6px 0;
+  display: flex; flex-direction: column;
   background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--radius);
   box-shadow: 0 18px 36px rgba(0,0,0,.6);
   visibility: hidden; opacity: 0; pointer-events: none;
-  transition: opacity .12s ease, visibility 0s linear .25s;
+  transform: translateY(-4px);
+  transition: opacity .14s ease, transform .14s ease, visibility 0s linear .25s;
+  z-index: 80;
 }
 /* Мостик через зазор. Ширина по всему списку — уходить вбок он не мешает. */
 .sub::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
 .has-sub:hover .sub,
-.has-sub:focus-within .sub {
+.has-sub:focus-within .sub,
+.has-sub.open .sub {
   visibility: visible; opacity: 1; pointer-events: auto;
+  transform: translateY(0);
   transition-delay: 0s;
 }
-.sub a { display: block; border: none; padding: 7px 16px; font-size: 11px; }
-.sub a:hover { background: rgba(255,212,0,.07); border: none; }
+nav.main .sub a { display: flex; align-items: center; gap: 8px; width: 100%; border: none; padding: 8px 16px; font-size: 11px; border-radius: 0; }
+nav.main .sub a:hover { background: rgba(255,212,0,.07); border: none; }
 
 .burger { display: none; margin-left: auto; background: none; border: 1px solid var(--line-2);
   border-radius: var(--radius); color: var(--y); padding: 7px 11px; cursor: pointer; font-size: 15px; }
 
 #mobileNav { display: none; border-bottom: 1px solid var(--line); background: var(--bg-2); }
 #mobileNav.open { display: block; }
-#mobileNav a {
-  display: block; padding: 11px 22px; font-family: var(--font-mono);
-  font-size: 13px; color: var(--text); border-bottom: 1px solid var(--line);
+#mobileNav a,
+#mobileNav .mob-group-btn {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  padding: 11px 22px; font-family: var(--font-mono);
+  font-size: 13px; color: var(--text); border: none; border-bottom: 1px solid var(--line);
+  background: none; text-align: left; cursor: pointer;
 }
-#mobileNav a:hover { background: rgba(255,212,0,.06); color: var(--y); }
+#mobileNav a:hover,
+#mobileNav .mob-group-btn:hover { background: rgba(255,212,0,.06); color: var(--y); }
+#mobileNav .mob-group,
+#mobileNav .mob-sub { display: block; }
+#mobileNav .mob-group-btn .chev { transition: transform .16s ease; color: var(--y); }
+#mobileNav .mob-group.open .mob-group-btn .chev { transform: rotate(180deg); }
+#mobileNav .mob-sub[hidden] { display: none !important; }
+#mobileNav .mob-sub a {
+  padding-left: 38px;
+  font-size: 12px;
+  color: var(--text-dim);
+  background: rgba(255,255,255,.02);
+}
+#mobileNav .mob-sub a:hover { color: var(--y); background: rgba(255,212,0,.06); }
 
 @media (max-width: 1000px) {
   nav.main { display: none; }

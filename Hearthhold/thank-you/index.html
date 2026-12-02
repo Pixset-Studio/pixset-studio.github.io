@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru"
+      data-title-ru="Спасибо за покупку — HEARTHHOLD"
+      data-title-en="Thank you for your purchase — HEARTHHOLD"
+      data-desc-ru="Страница подтверждения оплаты и предзаказа Hearthhold в Pixset Studio."
+      data-desc-en="Payment and pre-order confirmation page for Hearthhold by Pixset Studio.">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Спасибо за покупку — HEARTHHOLD</title>
+  <meta name="description" content="Страница подтверждения оплаты и предзаказа Hearthhold в Pixset Studio.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0c0e13">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    [hidden] { display: none !important; }
+    .ty { max-width: 580px; margin: 48px auto; text-align: center; }
+    .ty-icon {
+      width: 68px; height: 68px; margin: 0 auto 20px;
+      border-radius: 50%; display: grid; place-items: center;
+      border: 1px solid var(--line-strong); background: rgba(207, 161, 74, 0.1);
+      color: var(--gold-bright);
+    }
+    .ty-icon.ok { color: var(--green); border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.12); }
+    .ty-icon.wait svg { animation: tySpin 1.3s linear infinite; }
+    .ty-icon.warn { color: var(--amber); border-color: rgba(222, 136, 51, 0.45); background: rgba(222, 136, 51, 0.12); }
+    @keyframes tySpin { to { transform: rotate(360deg); } }
+    .ty .order-id { font-family: var(--code-font); font-size: 12px; color: var(--dim); word-break: break-all; margin-top: 18px; }
+    .ty .btns { justify-content: center; margin-top: 26px; }
+  </style>
+  <script>(function(){try{var s=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('hhSiteLang');if(s!=='ru'&&s!=='en'){var L=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';s=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(L)?'ru':'en';}document.documentElement.setAttribute('data-site-lang',s);document.documentElement.setAttribute('lang',s);}catch(e){document.documentElement.setAttribute('data-site-lang','ru');}})();</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/Hearthhold/"><img class="brand-ico" src="../assets/logo.png" alt="">HEARTHHOLD</a>
+    <a class="tostudio" href="/" title="Pixset Studio"><img src="../assets/pixset-mark.png" alt="" width="18" height="18"><span data-l="ru">СТУДИЯ</span><span data-l="en">STUDIO</span></a>
+    <nav class="main">
+      <a href="/Hearthhold/"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
+      <a href="/Hearthhold/wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
+      <a href="/Hearthhold/leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
+      <a href="/Hearthhold/download/"><span data-l="ru">СКАЧАТЬ</span><span data-l="en">DOWNLOAD</span></a>
+      <a href="/Hearthhold/updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
+      <a href="/Hearthhold/music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
+      <a href="/Hearthhold/archive/"><span data-l="ru">АРХИВ</span><span data-l="en">ARCHIVE</span></a>
+      <a href="/Hearthhold/about/"><span data-l="ru">О ПРОЕКТЕ</span><span data-l="en">ABOUT</span></a>
+      <a href="/Hearthhold/buy/"><span data-l="ru">КУПИТЬ</span><span data-l="en">BUY</span></a>
+      <a href="/Hearthhold/account/"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></a>
+      <span class="langsw">
+        <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </span>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap">
+      <div class="panel wide ty">
+
+        <div id="tyChecking">
+          <div class="ty-icon wait" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          </div>
+          <h2><span data-l="ru">Проверяем оплату…</span><span data-l="en">Checking your payment…</span></h2>
+        </div>
+
+        <div id="tyWaiting" hidden>
+          <div class="ty-icon wait" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          </div>
+          <h2><span data-l="ru">Оплата получена — готовим доступ</span><span data-l="en">Payment received — unlocking access</span></h2>
+          <p class="lead dim">
+            <span data-l="ru">Обычно это занимает несколько секунд. Страница обновится автоматически.</span>
+            <span data-l="en">This usually takes a few seconds. The page will refresh itself automatically.</span>
+          </p>
+          <p class="dim" id="tyWaitingLong" style="font-size:14px;margin-top:16px" hidden>
+            <span data-l="ru">Если лицензия не появится в течение часа, напишите в поддержку — ссылка внизу страницы.</span>
+            <span data-l="en">If access does not appear within an hour, contact support using the link below.</span>
+          </p>
+        </div>
+
+        <div id="tyDone" hidden>
+          <div class="ty-icon ok" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h2 id="tyDoneTitle"><span data-l="ru">Спасибо за покупку!</span><span data-l="en">Thank you for your purchase!</span></h2>
+          <p class="lead dim" id="tyDoneText">
+            <span data-l="ru">Hearthhold открыт на вашем аккаунте Pixset Studio — вместе с фирменной темой сайта.</span>
+            <span data-l="en">Hearthhold is unlocked on your Pixset Studio account — together with the Hearthhold site theme.</span>
+          </p>
+          <div class="btns">
+            <a class="btn primary" id="tyPrimaryLink" href="/Hearthhold/download/">
+              <svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-l="ru">СКАЧАТЬ ИЛИ ИГРАТЬ</span><span data-l="en">DOWNLOAD OR PLAY</span>
+            </a>
+            <a class="btn" href="/Hearthhold/account/"><span data-l="ru">В АККАУНТ</span><span data-l="en">GO TO ACCOUNT</span></a>
+          </div>
+        </div>
+
+        <div id="tyEmpty" hidden>
+          <div class="ty-icon warn" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <h2 id="tyEmptyTitle"><span data-l="ru">Здесь нечего показать</span><span data-l="en">Nothing to show here</span></h2>
+          <p class="lead dim" id="tyEmptyText">
+            <span data-l="ru">Эта страница открывается сразу после оплаты заказа Hearthhold. Если вы ищете свою лицензию — проверьте аккаунт.</span>
+            <span data-l="en">This page opens right after paying for a Hearthhold order. If you are looking for your licence, check your account.</span>
+          </p>
+          <div class="btns">
+            <a class="btn primary" href="/Hearthhold/buy/"><span data-l="ru">К ПОКУПКЕ</span><span data-l="en">GO TO CHECKOUT</span></a>
+            <a class="btn" href="/Hearthhold/account/"><span data-l="ru">В АККАУНТ</span><span data-l="en">GO TO ACCOUNT</span></a>
+          </div>
+        </div>
+
+        <p class="order-id" id="tyOrderId"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>© 2022–2026 <a href="/">Pixset Studio</a> · HEARTHHOLD v0.1.0</div>
+    <div>
+      <a href="/Hearthhold/"><span data-l="ru">Главная</span><span data-l="en">Home</span></a> ·
+      <a href="/legal/contacts/"><span data-l="ru">Поддержка</span><span data-l="en">Support</span></a>
+    </div>
+  </div>
+  <div class="legal-line">
+    <a href="/legal/offer/"><span data-l="ru">Оферта</span><span data-l="en">Offer</span></a>
+    <a href="/legal/terms/"><span data-l="ru">Соглашение</span><span data-l="en">Terms</span></a>
+    <a href="/legal/privacy/"><span data-l="ru">Конфиденциальность</span><span data-l="en">Privacy</span></a>
+    <a href="/legal/contacts/"><span data-l="ru">Контакты и реквизиты</span><span data-l="en">Contacts</span></a>
+  </div>
+</footer>
+
+<script src="../assets/site.js"></script>
+<script type="module">
+import { getSession, getOrder, getEntitlements, getGames, getGameSaleStatus, formatReleaseWindow, walletTopupLanded }
+  from '/assets/pixset-auth.js?v=822f1690';
+
+const $ = (id) => document.getElementById(id);
+const bi = (ru, en) => `<span data-l="ru">${ru}</span><span data-l="en">${en}</span>`;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const show = (id) => {
+  ['tyChecking', 'tyWaiting', 'tyDone', 'tyEmpty'].forEach((k) => { $(k).hidden = k !== id; });
+};
+
+const params = new URLSearchParams(location.search);
+const orderId = params.get('order');
+if (orderId) $('tyOrderId').textContent = orderId;
+
+function empty(titleRu, titleEn, textRu, textEn) {
+  if (titleRu) $('tyEmptyTitle').innerHTML = bi(titleRu, titleEn);
+  if (textRu) $('tyEmptyText').innerHTML = bi(textRu, textEn);
+  show('tyEmpty');
+}
+
+(async () => {
+  if (!orderId) { empty(); return; }
+
+  const sess = await getSession().catch(() => null);
+  if (!sess) {
+    empty('Сначала войдите в аккаунт', 'Sign in first',
+      'Этот заказ привязан к аккаунту, которым вы платили. Войдите в разделе Hearthhold, чтобы увидеть статус.',
+      'This order belongs to the account you paid with. Sign in to view its status.');
+    return;
+  }
+
+  const started = Date.now();
+  const TIMEOUT_MS = 45000;
+  let warnedLong = false;
+
+  async function poll() {
+    let order;
+    try { order = await getOrder(orderId); }
+    catch { empty(); return; }
+    if (!order) { empty(); return; }
+
+    if (order.status === 'failed' || order.status === 'refunded') {
+      empty(
+        order.status === 'refunded' ? 'Платёж возвращён' : 'Оплата не прошла',
+        order.status === 'refunded' ? 'Payment refunded' : 'Payment failed',
+        'Если это неожиданность — напишите в поддержку.',
+        'If this is unexpected, please contact support.',
+      );
+      return;
+    }
+
+    if (order.kind === 'wallet_topup') {
+      try {
+        if (await walletTopupLanded(order.id)) {
+          $('tyDoneTitle').innerHTML = bi('Баланс пополнен!', 'Balance topped up!');
+          $('tyDoneText').innerHTML = bi(
+            'Средства зачислены на кошелёк Pixset Studio. Теперь ими можно оплатить Hearthhold.',
+            'Funds are credited to your Pixset Studio wallet. You can now use them for Hearthhold.');
+          $('tyPrimaryLink').href = '/Hearthhold/buy/';
+          $('tyPrimaryLink').innerHTML = bi('К ПОКУПКЕ HEARTHHOLD', 'GO TO HEARTHHOLD CHECKOUT');
+          show('tyDone');
+          return;
+        }
+      } catch { /* retry */ }
+      show('tyWaiting');
+      if (!warnedLong && Date.now() - started > TIMEOUT_MS) { warnedLong = true; $('tyWaitingLong').hidden = false; }
+      setTimeout(poll, 3000);
+      return;
+    }
+
+    try {
+      const owned = await getEntitlements();
+      if (owned.some((g) => g.game_slug === order.game_slug)) {
+        const games = await getGames().catch(() => []);
+        const game = games.find((g) => g.slug === order.game_slug);
+        if (game && getGameSaleStatus(game) === 'preorder') {
+          const relRu = formatReleaseWindow(game, 'ru');
+          const relEn = formatReleaseWindow(game, 'en');
+          $('tyDoneTitle').innerHTML = bi('Предзаказ оформлен!', 'Pre-order confirmed!');
+          $('tyDoneText').innerHTML = bi(
+            `Hearthhold закреплён за вашим аккаунтом. Ожидаемый выход: ${esc(relRu)}. Фирменная тема сайта уже открыта.`,
+            `Hearthhold is attached to your account. Expected release: ${esc(relEn)}. The Hearthhold site theme is already unlocked.`);
+          $('tyPrimaryLink').href = '/Hearthhold/';
+          $('tyPrimaryLink').innerHTML = bi('НА СТРАНИЦУ ИГРЫ', 'TO GAME PAGE');
+        }
+        show('tyDone');
+        return;
+      }
+    } catch { /* retry */ }
+
+    show('tyWaiting');
+    if (!warnedLong && Date.now() - started > TIMEOUT_MS) { warnedLong = true; $('tyWaitingLong').hidden = false; }
+    setTimeout(poll, 3000);
+  }
+
+  poll();
+})();
+</script>
+</body>
+</html>

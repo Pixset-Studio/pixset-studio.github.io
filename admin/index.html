@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/assets/studio.css">
 <style>
   .grantbox { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .grantbox[hidden], .field[hidden] { display: none !important; }
   .grantbox > div { flex: 1; min-width: 190px; }
   .grantbox .field { margin-bottom: 0; }
   .grantbox .btn { width: auto; padding: 12px 20px; }
@@ -25,6 +26,40 @@
   .st.paid { color: var(--y); border-color: var(--y); }
   .st.pending { color: var(--y-warm); border-color: var(--y-warm); }
   .st.failed, .st.refunded { color: var(--text-dim); border-color: var(--line-2); }
+  .gm-ico {
+    width: 38px; height: 38px; flex: 0 0 38px; border-radius: var(--radius);
+    border: 1px solid var(--line-2); background: var(--bg-2); overflow: hidden;
+    display: grid; place-items: center; color: var(--y);
+  }
+  .gm-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gm-row-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .gm-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .gm-actions .btn { width: auto; padding: 6px 12px; font-size: 12px; }
+  .ann-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border: 1px solid var(--y); border-radius: var(--radius);
+    color: var(--y); font-family: var(--font-mono); font-size: 12px;
+    letter-spacing: .5px; text-transform: uppercase;
+  }
+  .preorder-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border: 1px solid var(--y); border-radius: var(--radius);
+    background: var(--y); color: #0a0a0a; font-family: var(--font-mono);
+    font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+  }
+  .field textarea {
+    width: 100%; background: var(--bg-2); color: var(--text);
+    border: 1px solid var(--line-2); border-radius: var(--radius);
+    padding: 10px 12px; font-family: inherit; font-size: 14px; resize: vertical;
+  }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; padding: 0; border-radius: var(--radius);
+    background: transparent; border: 1px solid var(--line-2); color: var(--text);
+    cursor: pointer;
+  }
+  .icon-btn:hover { border-color: var(--y); color: var(--y); }
+  .icon-btn:disabled { opacity: .35; cursor: default; }
 </style>
 <script>
 /* Тема ставится до первой отрисовки, иначе страница мигнёт чужим оформлением.
@@ -34,9 +69,11 @@
 try{var t=localStorage.getItem('pixsetTheme');
 /* Тема Byte Blaster открыта владельцам лицензии. Ответ сервера кэширован
    (pixsetOwnsBB): сюда, до первой отрисовки, сетевой запрос не успеет. */
-var own=false;try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');own=!!(o&&o.own);}catch(e2){}
-if(t==='byteblaster'&&!own)t='industrial';
-if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster')t='industrial';
+var owned=[];try{var g=JSON.parse(localStorage.getItem('pixsetOwnedGames')||'null');if(g&&Array.isArray(g.slugs))owned=g.slugs;}catch(e2){}
+try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');if(o&&o.own&&owned.indexOf('byte-blaster')===-1)owned.push('byte-blaster');}catch(e3){}
+if(t==='byteblaster'&&owned.indexOf('byte-blaster')===-1)t='industrial';
+if(t==='hearthhold'&&owned.indexOf('hearthhold')===-1)t='industrial';
+if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster'&&t!=='hearthhold')t='industrial';
 d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial');}})();
 </script>
 <!-- поиск: этот блок дописывает seo.js, править вручную незачем -->
@@ -66,7 +103,13 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
           <a href="/wikipedia/collaboration">Pixset Studio × ORS</a>
         </span>
       </span>
-      <a href="/byte-blaster/">Byte Blaster</a>
+      <span class="has-sub" data-games-menu>
+        <button type="button" class="nav-trigger" aria-haspopup="true" aria-expanded="false"><span data-l="ru">Игры</span><span data-l="en">Games</span><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <span class="sub" data-game-tabs-host>
+          <a href="/byte-blaster/" data-game-tab="byte-blaster">Byte Blaster</a>
+          <a href="/Hearthhold/" data-game-tab="hearthhold">Hearthhold</a>
+        </span>
+      </span>
       <a href="/players/"><span data-l="ru">Игроки</span><span data-l="en">Players</span></a>
       <a href="/online/"><span data-l="ru">Онлайн</span><span data-l="en">Online</span></a>
       <a href="/store" class="cta"><span data-l="ru">Магазин</span><span data-l="en">Store</span></a>
@@ -124,6 +167,184 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
         предлагаться в обновлениях. Купленные игроки лицензию не теряют.
       </p>
       <div class="rows" id="channels"></div>
+
+      <!-- ── Игры магазина и вкладки навигации ──────────────────────────── -->
+      <h3 data-sect="games" data-sect-title="Игры и вкладки" style="margin-top:26px">Игры в магазине</h3>
+      <p class="dim" style="font-size:14px">
+        Добавляйте новые игры и редактируйте существующие прямо здесь. В режиме
+        <b>«Анонс»</b> игра видна без цены («Скоро», квартал года или конкретная дата),
+        а в режиме <b>«Предзаказ»</b> — с ценой, сроком выхода, опциональным бонусом и
+        кнопкой оформления предзаказа.
+      </p>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="gmSlug">Код игры (slug)</label>
+          <input type="text" id="gmSlug" placeholder="hearthhold" maxlength="48">
+        </div>
+        <div class="field">
+          <label for="gmTitle">Название</label>
+          <input type="text" id="gmTitle" placeholder="Hearthhold" maxlength="80">
+        </div>
+        <div class="field" style="flex:0 0 110px;min-width:96px">
+          <label for="gmOrder">Порядок</label>
+          <input type="number" id="gmOrder" value="0" step="1">
+        </div>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="gmTagline">Подзаголовок (RU)</label>
+          <input type="text" id="gmTagline" placeholder="Короткое описание игры" maxlength="180">
+        </div>
+        <div class="field">
+          <label for="gmTaglineEn">Подзаголовок (EN)</label>
+          <input type="text" id="gmTaglineEn" placeholder="Short English tagline" maxlength="180">
+        </div>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="gmIconUrl">Иконка игры (URL)</label>
+          <input type="text" id="gmIconUrl" placeholder="/Hearthhold/assets/logo.png">
+        </div>
+        <div class="field" style="flex:0 1 210px">
+          <label for="gmIconFile">Или загрузить файл (PNG)</label>
+          <input type="file" id="gmIconFile" accept="image/*">
+        </div>
+        <div class="field" style="flex:0 0 auto;min-width:0">
+          <label>Предпросмотр</label>
+          <div class="gm-ico" id="gmIconPreview" style="margin-top:2px"></div>
+        </div>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="gmCoverUrl">Обложка 16:9 (URL)</label>
+          <input type="text" id="gmCoverUrl" placeholder="/Hearthhold/assets/logo-cover.jpg">
+        </div>
+        <div class="field">
+          <label for="gmPageUrl">Страница игры / покупки</label>
+          <input type="text" id="gmPageUrl" placeholder="/Hearthhold/">
+        </div>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field" style="flex:0 1 280px">
+          <label for="gmSaleStatus">Статус продаж</label>
+          <select id="gmSaleStatus">
+            <option value="available">В продаже</option>
+            <option value="preorder">Предзаказ (с ценой)</option>
+            <option value="announcement">Анонс (без цены)</option>
+          </select>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;flex:0 0 auto;padding-bottom:10px">
+          <input type="checkbox" id="gmPublished" checked>
+          <span>Показывать в магазине</span>
+        </label>
+      </div>
+      <div class="grantbox" id="gmPriceRow" style="margin-bottom:12px">
+        <div class="field">
+          <label for="gmPriceRub">Цена в рублях (₽)</label>
+          <input type="number" id="gmPriceRub" min="0" step="1" placeholder="299">
+        </div>
+        <div class="field">
+          <label for="gmPriceUsd">Цена в долларах ($)</label>
+          <input type="number" id="gmPriceUsd" min="0" step="0.01" placeholder="4.99">
+        </div>
+      </div>
+      <div class="grantbox" id="gmAnnRow" style="margin-bottom:12px" hidden>
+        <div class="field">
+          <label for="gmAnnMode">Срок выхода</label>
+          <select id="gmAnnMode">
+            <option value="soon">Скоро</option>
+            <option value="quarter">Квартал года</option>
+            <option value="date">Конкретная дата</option>
+          </select>
+        </div>
+        <div class="field" id="gmQuarterWrap" hidden>
+          <label for="gmAnnQuarter">Квартал</label>
+          <select id="gmAnnQuarter">
+            <option value="1">1 квартал</option>
+            <option value="2">2 квартал</option>
+            <option value="3">3 квартал</option>
+            <option value="4">4 квартал</option>
+          </select>
+        </div>
+        <div class="field" id="gmYearWrap" style="flex:0 0 120px;min-width:100px" hidden>
+          <label for="gmAnnYear">Год</label>
+          <input type="number" id="gmAnnYear" min="2025" max="2040" value="2026">
+        </div>
+        <div class="field" id="gmDateWrap" hidden>
+          <label for="gmAnnDate">Дата выхода</label>
+          <input type="date" id="gmAnnDate">
+        </div>
+        <div class="field" style="flex:0 0 auto;min-width:0">
+          <label>В магазине</label>
+          <div id="gmAnnPreview" class="ann-chip" style="margin-top:4px">Скоро</div>
+        </div>
+      </div>
+      <div class="grantbox" id="gmPreorderBonusRow" style="margin-bottom:12px" hidden>
+        <div class="field">
+          <label for="gmBonusRu">Бонус предзаказа (RU, необязательно)</label>
+          <input type="text" id="gmBonusRu" maxlength="160" placeholder="Тема Hearthhold для сайта и ранний доступ к бете">
+        </div>
+        <div class="field">
+          <label for="gmBonusEn">Бонус предзаказа (EN, необязательно)</label>
+          <input type="text" id="gmBonusEn" maxlength="160" placeholder="Hearthhold site theme and early beta access">
+        </div>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="gmFeatRu">Особенности (RU, по одной на строку)</label>
+          <textarea id="gmFeatRu" rows="2" placeholder="110 уровней&#10;Онлайн-кооператив"></textarea>
+        </div>
+        <div class="field">
+          <label for="gmFeatEn">Особенности (EN, по одной на строку)</label>
+          <textarea id="gmFeatEn" rows="2" placeholder="110 levels&#10;Online co-op"></textarea>
+        </div>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <button class="btn solid" id="gmSave">Сохранить игру</button>
+        <button class="btn quiet" id="gmReset">Очистить форму</button>
+      </div>
+      <div class="msg" id="gmMsg"></div>
+      <div class="rows" id="gmList" style="margin-top:14px"></div>
+
+      <h3 data-sect="games" style="margin-top:36px">Вкладки игр в шапке</h3>
+      <p class="dim" style="font-size:14px">
+        Ссылки игр в верхнем и мобильном меню сайта. Порядок меняется стрелками —
+        шапка обновляется сразу после сохранения.
+      </p>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="gtGameSlug">Привязать к игре (автозаполнение)</label>
+          <select id="gtGameSlug"><option value="">— своя ссылка —</option></select>
+        </div>
+        <div class="field">
+          <label for="gtId">Код вкладки</label>
+          <input type="text" id="gtId" placeholder="hearthhold" maxlength="48">
+        </div>
+        <div class="field">
+          <label for="gtLabel">Название в меню</label>
+          <input type="text" id="gtLabel" placeholder="Hearthhold" maxlength="48">
+        </div>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="gtHref">Ссылка страницы</label>
+          <input type="text" id="gtHref" placeholder="/Hearthhold/">
+        </div>
+        <div class="field">
+          <label for="gtIconUrl">Иконка (URL, необязательно)</label>
+          <input type="text" id="gtIconUrl" placeholder="/Hearthhold/assets/logo.png">
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;flex:0 0 auto;padding-bottom:10px">
+          <input type="checkbox" id="gtVisible" checked>
+          <span>Видна в шапке</span>
+        </label>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <button class="btn solid" id="gtSave">Сохранить вкладку</button>
+        <button class="btn quiet" id="gtReset">Очистить форму</button>
+      </div>
+      <div class="msg" id="gtMsg"></div>
+      <div class="rows" id="gtList" style="margin-top:14px"></div>
 
       <h3 data-sect="players" data-sect-title="Игроки" style="margin-top:32px">Выдать лицензию вручную</h3>
       <div class="grantbox">
@@ -510,7 +731,10 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
 <script src="/assets/pixset-me.js?v=822f1690"></script>
 <script type="module">
 import {
-  supabase, getProfile, getGames,
+  supabase, getProfile, getGames, formatPrice, formatAnnouncement,
+  formatReleaseWindow, getGameSaleStatus,
+  adminListGames, adminSaveGame, adminDeleteGame,
+  adminListGameTabs, adminSaveGameTab, adminDeleteGameTab, adminReorderGameTabs,
   adminListOrders, adminListPlayers, adminListPaymentEvents,
   adminGrantLicense, adminRevokeLicense, adminMarkPaid,
   adminListReleases, adminUploadRelease, adminSetExternalRelease, adminDeleteRelease,
@@ -1752,8 +1976,426 @@ $('slSave').onclick = async () => {
   finally { $('slSave').disabled = false; }
 };
 
+/* ── Игры магазина и режим «Анонс» ─────────────────────────────────────── */
+const ICO_GAMEPAD = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>';
+const ICO_UP = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>';
+const ICO_DOWN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+const ICO_CLOCK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
+const ICO_CAL = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+
+function gmSay(text, kind = 'err') {
+  const box = $('gmMsg');
+  box.textContent = text;
+  box.className = `msg show ${kind}`;
+  if (kind === 'ok') setTimeout(() => { box.className = 'msg'; }, 4000);
+}
+
+function gtSay(text, kind = 'err') {
+  const box = $('gtMsg');
+  box.textContent = text;
+  box.className = `msg show ${kind}`;
+  if (kind === 'ok') setTimeout(() => { box.className = 'msg'; }, 4000);
+}
+
+function paintGameIconPreview() {
+  const url = $('gmIconUrl').value.trim();
+  $('gmIconPreview').innerHTML = url
+    ? `<img src="${esc(url)}" alt="" onerror="this.remove()">`
+    : ICO_GAMEPAD;
+}
+
+function paintGameAnnFields() {
+  const status = $('gmSaleStatus').value;
+  const isAnn = status === 'announcement';
+  const isPre = status === 'preorder';
+  const showRelease = isAnn || isPre;
+  $('gmPriceRow').hidden = isAnn;
+  $('gmAnnRow').hidden = !showRelease;
+  $('gmPreorderBonusRow').hidden = !isPre;
+  const mode = $('gmAnnMode').value;
+  $('gmQuarterWrap').hidden = !showRelease || mode !== 'quarter';
+  $('gmYearWrap').hidden = !showRelease || mode !== 'quarter';
+  $('gmDateWrap').hidden = !showRelease || mode !== 'date';
+  if (showRelease) {
+    const label = formatReleaseWindow({
+      announcement_mode: mode,
+      announcement_quarter: Number($('gmAnnQuarter').value) || 1,
+      announcement_year: Number($('gmAnnYear').value) || new Date().getFullYear(),
+      announcement_date: $('gmAnnDate').value || null,
+    }, 'ru');
+    const previewEl = $('gmAnnPreview');
+    previewEl.className = isPre ? 'preorder-chip' : 'ann-chip';
+    const text = isPre ? `Предзаказ · ${label}` : label;
+    previewEl.innerHTML = (mode === 'soon' ? ICO_CLOCK : ICO_CAL) + `<span>${esc(text)}</span>`;
+  }
+}
+
+function clearGameForm() {
+  $('gmSlug').value = '';
+  $('gmSlug').readOnly = false;
+  $('gmTitle').value = '';
+  $('gmOrder').value = '0';
+  $('gmTagline').value = '';
+  $('gmTaglineEn').value = '';
+  $('gmIconUrl').value = '';
+  $('gmIconFile').value = '';
+  $('gmCoverUrl').value = '';
+  $('gmPageUrl').value = '';
+  $('gmPublished').checked = true;
+  $('gmSaleStatus').value = 'available';
+  $('gmPriceRub').value = '';
+  $('gmPriceUsd').value = '';
+  $('gmAnnMode').value = 'soon';
+  $('gmAnnQuarter').value = '1';
+  $('gmAnnYear').value = String(new Date().getFullYear());
+  $('gmAnnDate').value = '';
+  $('gmBonusRu').value = '';
+  $('gmBonusEn').value = '';
+  $('gmFeatRu').value = '';
+  $('gmFeatEn').value = '';
+  paintGameIconPreview();
+  paintGameAnnFields();
+}
+
+function fillGameForm(g) {
+  $('gmSlug').value = g.slug || '';
+  $('gmSlug').readOnly = true;
+  $('gmTitle').value = g.title || '';
+  $('gmOrder').value = String(g.sort_order ?? 0);
+  $('gmTagline').value = g.tagline || '';
+  $('gmTaglineEn').value = g.tagline_en || '';
+  $('gmIconUrl').value = g.icon_url || '';
+  $('gmIconFile').value = '';
+  $('gmCoverUrl').value = g.cover_url || '';
+  $('gmPageUrl').value = g.page_url || '';
+  $('gmPublished').checked = g.is_published !== false;
+  $('gmSaleStatus').value = getGameSaleStatus(g);
+  $('gmPriceRub').value = g.price_rub != null ? String(g.price_rub / 100) : '';
+  $('gmPriceUsd').value = g.price_usd != null ? String((g.price_usd / 100).toFixed(2)) : '';
+  $('gmAnnMode').value = g.announcement_mode || 'soon';
+  $('gmAnnQuarter').value = String(g.announcement_quarter || 1);
+  $('gmAnnYear').value = String(g.announcement_year || new Date().getFullYear());
+  $('gmAnnDate').value = g.announcement_date ? String(g.announcement_date).slice(0, 10) : '';
+  $('gmBonusRu').value = g.preorder_bonus_ru || '';
+  $('gmBonusEn').value = g.preorder_bonus_en || '';
+  $('gmFeatRu').value = Array.isArray(g.features_ru) ? g.features_ru.join('\n') : '';
+  $('gmFeatEn').value = Array.isArray(g.features_en) ? g.features_en.join('\n') : '';
+  paintGameIconPreview();
+  paintGameAnnFields();
+}
+
+let adminGamesCache = [];
+
+async function loadAdminGames() {
+  try {
+    adminGamesCache = await adminListGames();
+  } catch (err) {
+    $('gmList').innerHTML = `<div class="row"><span class="dim">${esc(humanError(err))}</span></div>`;
+    return;
+  }
+  const bySlug = new Map(adminGamesCache.map((g) => [g.slug, g]));
+  $('gmList').innerHTML = adminGamesCache.length
+    ? adminGamesCache.map((g) => {
+        const ico = g.icon_url
+          ? `<img src="${esc(g.icon_url)}" alt="" onerror="this.remove()">`
+          : ICO_GAMEPAD;
+        const status = getGameSaleStatus(g);
+        const relIcon = g.announcement_mode === 'soon' ? ICO_CLOCK : ICO_CAL;
+        const priceSpan = `<span class="mono" style="color:var(--y)">${esc(formatPrice(g, 'RUB') || '—')} / ${esc(formatPrice(g, 'USD') || '—')}</span>`;
+        const statusMeta = status === 'announcement'
+          ? `<span class="ann-chip">${relIcon}<span>Анонс: ${esc(formatAnnouncement(g, 'ru'))}</span></span>`
+          : status === 'preorder'
+            ? `<span class="preorder-chip">${relIcon}<span>Предзаказ · ${esc(formatReleaseWindow(g, 'ru'))}</span></span> ${priceSpan}`
+            : priceSpan;
+        const vis = g.is_published === false
+          ? '<span class="st failed">скрыта</span>'
+          : '<span class="st paid">в магазине</span>';
+        return `
+          <div class="row">
+            <div class="gm-row-main">
+              <div class="gm-ico">${ico}</div>
+              <div>
+                <b>${esc(g.title)}</b> <span class="dim mono" style="font-size:12px">${esc(g.slug)}</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px">
+                  ${vis} ${statusMeta}
+                  ${g.page_url ? `<span class="dim mono" style="font-size:12px">${esc(g.page_url)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="gm-actions">
+              <button class="btn quiet" data-gm-edit="${esc(g.slug)}">Изменить</button>
+              <button class="btn quiet" data-gm-del="${esc(g.slug)}">Удалить</button>
+            </div>
+          </div>`;
+      }).join('')
+    : '<div class="row"><span class="empty">Игр пока нет</span></div>';
+
+  $('gmList').querySelectorAll('[data-gm-edit]').forEach((btn) => {
+    btn.onclick = () => {
+      const g = bySlug.get(btn.dataset.gmEdit);
+      if (g) fillGameForm(g);
+    };
+  });
+
+  $('gmList').querySelectorAll('[data-gm-del]').forEach((btn) => {
+    btn.onclick = async () => {
+      const g = bySlug.get(btn.dataset.gmDel);
+      if (!g || !confirm(`Удалить игру «${g.title}» (${g.slug}) из каталога?`)) return;
+      btn.disabled = true;
+      try {
+        await adminDeleteGame(g.slug);
+        if ($('gmSlug').value === g.slug) clearGameForm();
+        gmSay('Игра удалена.', 'ok');
+        await fillGames();
+        await loadAdminGames();
+      } catch (err) { gmSay(humanError(err)); btn.disabled = false; }
+    };
+  });
+}
+
+$('gmIconUrl').addEventListener('input', paintGameIconPreview);
+$('gmIconFile').addEventListener('change', async () => {
+  const file = $('gmIconFile').files && $('gmIconFile').files[0];
+  if (!file) return;
+  try {
+    const dataUrl = await badgeIconFromFile(file, 96);
+    $('gmIconUrl').value = dataUrl;
+    paintGameIconPreview();
+  } catch (err) { gmSay(humanError(err)); }
+});
+$('gmSaleStatus').addEventListener('change', paintGameAnnFields);
+$('gmAnnMode').addEventListener('change', paintGameAnnFields);
+$('gmAnnQuarter').addEventListener('change', paintGameAnnFields);
+$('gmAnnYear').addEventListener('input', paintGameAnnFields);
+$('gmAnnDate').addEventListener('input', paintGameAnnFields);
+$('gmReset').onclick = clearGameForm;
+
+$('gmSave').onclick = async () => {
+  const slug = $('gmSlug').value.trim().toLowerCase();
+  const title = $('gmTitle').value.trim();
+  if (!/^[a-z0-9][a-z0-9-]{1,47}$/.test(slug)) {
+    gmSay('Код игры: латиница, цифры и дефис, 2–48 символов.'); return;
+  }
+  if (!title) { gmSay('Укажите название игры.'); return; }
+
+  const status = $('gmSaleStatus').value;
+  const isAnn = status === 'announcement';
+  const isPre = status === 'preorder';
+  const annMode = $('gmAnnMode').value;
+  if ((isAnn || isPre) && annMode === 'date' && !$('gmAnnDate').value) {
+    gmSay('Выберите конкретную дату выхода.'); return;
+  }
+
+  const parseLines = (v) => String(v || '').split('\n').map((s) => s.trim()).filter(Boolean);
+  const rubRaw = $('gmPriceRub').value.trim();
+  const usdRaw = $('gmPriceUsd').value.trim();
+  if (isPre && rubRaw === '' && usdRaw === '') {
+    gmSay('Для предзаказа укажите цену хотя бы в одной валюте.'); return;
+  }
+
+  $('gmSave').disabled = true;
+  try {
+    await adminSaveGame({
+      slug,
+      title,
+      tagline: $('gmTagline').value.trim() || null,
+      taglineEn: $('gmTaglineEn').value.trim() || null,
+      iconUrl: $('gmIconUrl').value.trim() || null,
+      coverUrl: $('gmCoverUrl').value.trim() || null,
+      pageUrl: $('gmPageUrl').value.trim() || null,
+      priceRub: rubRaw !== '' ? Math.round(Number(rubRaw) * 100) : null,
+      priceUsd: usdRaw !== '' ? Math.round(Number(usdRaw) * 100) : null,
+      isPublished: $('gmPublished').checked,
+      isAnnouncement: isAnn,
+      isPreorder: isPre,
+      preorderBonusRu: isPre ? ($('gmBonusRu').value.trim() || null) : null,
+      preorderBonusEn: isPre ? ($('gmBonusEn').value.trim() || null) : null,
+      announcementMode: annMode,
+      announcementQuarter: Number($('gmAnnQuarter').value) || 1,
+      announcementYear: Number($('gmAnnYear').value) || new Date().getFullYear(),
+      announcementDate: $('gmAnnDate').value || null,
+      featuresRu: parseLines($('gmFeatRu').value),
+      featuresEn: parseLines($('gmFeatEn').value),
+      sortOrder: Number($('gmOrder').value) || 0,
+    });
+    gmSay('Игра сохранена.', 'ok');
+    clearGameForm();
+    await fillGames();
+    await loadAdminGames();
+  } catch (err) { gmSay(humanError(err)); }
+  finally { $('gmSave').disabled = false; }
+};
+
+/* ── Вкладки игр в шапке ──────────────────────────────────────────────── */
+let adminTabsCache = [];
+
+function clearGameTabForm() {
+  $('gtGameSlug').value = '';
+  $('gtId').value = '';
+  $('gtId').readOnly = false;
+  $('gtLabel').value = '';
+  $('gtHref').value = '';
+  $('gtIconUrl').value = '';
+  $('gtVisible').checked = true;
+}
+
+function fillGameTabForm(t) {
+  $('gtGameSlug').value = t.game_slug || '';
+  $('gtId').value = t.id || '';
+  $('gtId').readOnly = true;
+  $('gtLabel').value = t.label || '';
+  $('gtHref').value = t.href || '';
+  $('gtIconUrl').value = t.icon_url || '';
+  $('gtVisible').checked = t.visible !== false;
+}
+
+$('gtGameSlug').addEventListener('change', () => {
+  const slug = $('gtGameSlug').value;
+  if (!slug) return;
+  const g = adminGamesCache.find((x) => x.slug === slug) || catalog.get(slug);
+  if (!g) return;
+  if (!$('gtId').readOnly && !$('gtId').value.trim()) $('gtId').value = g.slug;
+  if (!$('gtLabel').value.trim()) $('gtLabel').value = g.title || g.slug;
+  if (!$('gtHref').value.trim()) $('gtHref').value = g.page_url || `/${g.slug}/`;
+  if (!$('gtIconUrl').value.trim() && g.icon_url) $('gtIconUrl').value = g.icon_url;
+});
+
+async function loadGameTabsAdmin() {
+  try {
+    adminTabsCache = await adminListGameTabs();
+  } catch (err) {
+    $('gtList').innerHTML = `<div class="row"><span class="dim">${esc(humanError(err))}</span></div>`;
+    return;
+  }
+  const byId = new Map(adminTabsCache.map((t) => [t.id, t]));
+  $('gtList').innerHTML = adminTabsCache.length
+    ? adminTabsCache.map((t, idx) => {
+        const ico = t.icon_url
+          ? `<img src="${esc(t.icon_url)}" alt="" onerror="this.remove()">`
+          : ICO_GAMEPAD;
+        const badge = t.visible === false
+          ? '<span class="st failed">скрыта</span>'
+          : '<span class="st paid">в меню</span>';
+        return `
+          <div class="row">
+            <div class="gm-row-main">
+              <div class="gm-ico">${ico}</div>
+              <div>
+                <b>${esc(t.label)}</b> <span class="dim mono" style="font-size:12px">${esc(t.href)}</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px">
+                  ${badge}
+                  ${t.game_slug ? `<span class="dim mono" style="font-size:12px">игра: ${esc(t.game_slug)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="gm-actions">
+              <button class="icon-btn" type="button" title="Выше" data-gt-move="-1" data-gt-id="${esc(t.id)}" ${idx === 0 ? 'disabled' : ''}>${ICO_UP}</button>
+              <button class="icon-btn" type="button" title="Ниже" data-gt-move="1" data-gt-id="${esc(t.id)}" ${idx === adminTabsCache.length - 1 ? 'disabled' : ''}>${ICO_DOWN}</button>
+              <button class="btn quiet" data-gt-toggle="${esc(t.id)}">${t.visible === false ? 'Показать' : 'Скрыть'}</button>
+              <button class="btn quiet" data-gt-edit="${esc(t.id)}">Изменить</button>
+              <button class="btn quiet" data-gt-del="${esc(t.id)}">Удалить</button>
+            </div>
+          </div>`;
+      }).join('')
+    : '<div class="row"><span class="empty">Вкладок игр пока нет</span></div>';
+
+  $('gtList').querySelectorAll('[data-gt-edit]').forEach((btn) => {
+    btn.onclick = () => {
+      const t = byId.get(btn.dataset.gtEdit);
+      if (t) fillGameTabForm(t);
+    };
+  });
+
+  $('gtList').querySelectorAll('[data-gt-toggle]').forEach((btn) => {
+    btn.onclick = async () => {
+      const t = byId.get(btn.dataset.gtToggle);
+      if (!t) return;
+      btn.disabled = true;
+      try {
+        await adminSaveGameTab({
+          id: t.id, label: t.label, href: t.href,
+          gameSlug: t.game_slug, iconUrl: t.icon_url,
+          visible: t.visible === false, sortOrder: t.sort_order,
+        });
+        await loadGameTabsAdmin();
+        if (window.PixsetNav) window.PixsetNav.applyGameTabs(adminTabsCache);
+      } catch (err) { gtSay(humanError(err)); btn.disabled = false; }
+    };
+  });
+
+  $('gtList').querySelectorAll('[data-gt-move]').forEach((btn) => {
+    btn.onclick = async () => {
+      const id = btn.dataset.gtId;
+      const dir = Number(btn.dataset.gtMove);
+      const ids = adminTabsCache.map((x) => x.id);
+      const i = ids.indexOf(id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= ids.length) return;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      btn.disabled = true;
+      try {
+        await adminReorderGameTabs(ids);
+        await loadGameTabsAdmin();
+        if (window.PixsetNav) window.PixsetNav.applyGameTabs(adminTabsCache);
+      } catch (err) { gtSay(humanError(err)); btn.disabled = false; }
+    };
+  });
+
+  $('gtList').querySelectorAll('[data-gt-del]').forEach((btn) => {
+    btn.onclick = async () => {
+      const t = byId.get(btn.dataset.gtDel);
+      if (!t || !confirm(`Удалить вкладку «${t.label}» из меню?`)) return;
+      btn.disabled = true;
+      try {
+        await adminDeleteGameTab(t.id);
+        if ($('gtId').value === t.id) clearGameTabForm();
+        gtSay('Вкладка удалена.', 'ok');
+        await loadGameTabsAdmin();
+        if (window.PixsetNav) window.PixsetNav.applyGameTabs(adminTabsCache);
+      } catch (err) { gtSay(humanError(err)); btn.disabled = false; }
+    };
+  });
+}
+
+$('gtReset').onclick = clearGameTabForm;
+
+$('gtSave').onclick = async () => {
+  const id = $('gtId').value.trim().toLowerCase();
+  const label = $('gtLabel').value.trim();
+  const href = $('gtHref').value.trim();
+  if (!id) { gtSay('Укажите код вкладки.'); return; }
+  if (!label) { gtSay('Укажите название вкладки.'); return; }
+  if (!/^\/[^/]/.test(href) && !/^https:\/\//i.test(href)) {
+    gtSay('Ссылка должна начинаться с / или https://.'); return;
+  }
+  const existing = adminTabsCache.find((x) => x.id === id);
+  const sortOrder = existing ? existing.sort_order : adminTabsCache.length;
+
+  $('gtSave').disabled = true;
+  try {
+    await adminSaveGameTab({
+      id,
+      label,
+      href,
+      gameSlug: $('gtGameSlug').value || null,
+      iconUrl: $('gtIconUrl').value.trim() || null,
+      visible: $('gtVisible').checked,
+      sortOrder,
+    });
+    gtSay('Вкладка сохранена.', 'ok');
+    clearGameTabForm();
+    await loadGameTabsAdmin();
+    if (window.PixsetNav) window.PixsetNav.applyGameTabs(adminTabsCache);
+  } catch (err) { gtSay(humanError(err)); }
+  finally { $('gtSave').disabled = false; }
+};
+
+paintGameIconPreview();
+paintGameAnnFields();
+
 async function refresh() {
   await Promise.all([
+    loadAdminGames(), loadGameTabsAdmin(),
     loadOrders(), loadPlayers(), loadEvents(),
     loadPayToggle(), loadPayAutoToggle(), loadPendingOrders(),
     loadChannels(), loadReleases(), loadAnnouncements(),
@@ -1767,8 +2409,9 @@ const catalog = new Map();
 async function fillGames() {
   // Берём все игры, включая неопубликованные: лицензию на ещё не вышедшую
   // игру выдать нужно уметь (пресса, тестеры).
-  const { data } = await supabase.from('games').select('slug, title, icon_url');
+  const { data } = await supabase.from('games').select('slug, title, icon_url, page_url');
   const games = data && data.length ? data : await getGames();
+  catalog.clear();
   games.forEach((g) => catalog.set(g.slug, g));
   const options = games
     .map((g) => `<option value="${esc(g.slug)}">${esc(g.title)}</option>`).join('');
@@ -1778,6 +2421,7 @@ async function fillGames() {
   $('badgeAutoGame').innerHTML = '<option value="">— только вручную —</option>' + options;
   // Промокод без игры годится для любой — это её и значит пустое значение.
   $('pcGame').innerHTML = '<option value="">— любая игра —</option>' + options;
+  $('gtGameSlug').innerHTML = '<option value="">— своя ссылка —</option>' + options;
   paintBadgeRule();
   paintPromoKind();
   paintSaleGames();

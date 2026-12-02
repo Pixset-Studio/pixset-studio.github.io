@@ -3,6 +3,14 @@
 // политиками RLS на стороне базы, а не секретностью ключа.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  formatPrice, formatAnnouncement, formatReleaseWindow,
+  getGameSaleStatus, getGameCheckoutHref,
+} from './pixset-store-utils.js';
+export {
+  formatPrice, formatAnnouncement, formatReleaseWindow,
+  getGameSaleStatus, getGameCheckoutHref,
+};
 
 export const SUPABASE_URL = 'https://zyjhvuhovimorpokiwty.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
@@ -441,12 +449,7 @@ export function detectCountry() {
   return 'XX';
 }
 
-export function formatPrice(game, currency) {
-  if (currency === 'RUB') {
-    return game.price_rub == null ? null : (game.price_rub / 100).toLocaleString('ru-RU') + ' ₽';
-  }
-  return game.price_usd == null ? null : '$' + (game.price_usd / 100).toFixed(2);
-}
+// formatPrice и formatAnnouncement реэкспортируются из ./pixset-store-utils.js.
 
 /**
  * Создаёт заказ (или возвращает уже открытый) и отдаёт его id.
@@ -632,6 +635,12 @@ export async function hasPaidPendingOrder(gameSlug) {
  * означает либо неверный id, либо заказ принадлежит не этому игроку.
  */
 export async function getOrder(orderId) {
+  const extended = await supabase
+    .from('orders')
+    .select('id, kind, game_slug, amount, amount_full, currency, status, paid_at, is_preorder')
+    .eq('id', orderId)
+    .maybeSingle();
+  if (!extended.error) return extended.data;
   const { data, error } = await supabase
     .from('orders')
     .select('id, kind, game_slug, amount, amount_full, currency, status, paid_at')
@@ -1114,13 +1123,123 @@ export async function adminPromoUses(code) {
 
 /** Каталог опубликованных игр. Виден и гостям. */
 export async function getGames() {
+  // select('*') безопасно возвращает все доступные колонки текущей схемы БД
+  // (базовой, 0035 и 0036) за один запрос без лишних 400-ответов до миграций.
   const { data, error } = await supabase
     .from('games')
-    .select('slug, title, tagline, icon_url, price_rub, price_usd, is_published')
+    .select('*')
     .eq('is_published', true)
-    .order('created_at');
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return (data || []).slice().sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+}
+
+/** Все игры (включая скрытые, анонсы и предзаказы) — для раздела «Игры и вкладки» в админке. */
+export async function adminListGames() {
+  const { data, error } = await supabase.rpc('admin_games_list');
+  if (!error) return data || [];
+  const fallback = await supabase.from('games').select('*').order('created_at');
+  if (fallback.error) throw error;
+  return fallback.data || [];
+}
+
+export async function adminSaveGame({
+  slug, title, tagline = null, taglineEn = null, iconUrl = null, coverUrl = null,
+  pageUrl = null, priceRub = null, priceUsd = null, isPublished = true,
+  isAnnouncement = false, isPreorder = false, preorderBonusRu = null, preorderBonusEn = null,
+  announcementMode = 'soon', announcementQuarter = 1,
+  announcementYear = new Date().getFullYear(), announcementDate = null,
+  featuresRu = [], featuresEn = [], sortOrder = 0,
+}) {
+  const baseParams = {
+    p_slug: slug,
+    p_title: title,
+    p_tagline: tagline || null,
+    p_tagline_en: taglineEn || null,
+    p_icon_url: iconUrl || null,
+    p_cover_url: coverUrl || null,
+    p_page_url: pageUrl || null,
+    p_price_rub: priceRub,
+    p_price_usd: priceUsd,
+    p_is_published: !!isPublished,
+    p_is_announcement: !!isAnnouncement,
+    p_announcement_mode: announcementMode || 'soon',
+    p_announcement_quarter: Number(announcementQuarter) || 1,
+    p_announcement_year: Number(announcementYear) || new Date().getFullYear(),
+    p_announcement_date: announcementDate || null,
+    p_features_ru: Array.isArray(featuresRu) ? featuresRu : [],
+    p_features_en: Array.isArray(featuresEn) ? featuresEn : [],
+    p_sort_order: Number(sortOrder) || 0,
+  };
+
+  const { data, error } = await supabase.rpc('admin_game_save', {
+    ...baseParams,
+    p_is_preorder: !isAnnouncement && !!isPreorder,
+    p_preorder_bonus_ru: !isAnnouncement && isPreorder ? (preorderBonusRu || null) : null,
+    p_preorder_bonus_en: !isAnnouncement && isPreorder ? (preorderBonusEn || null) : null,
+  });
+  if (!error) return data;
+
+  // Если база на 0035 и предзаказ не включён — сохраняем по старой сигнатуре,
+  // чтобы обычные правки игр работали до применения 0036.
+  const msg = String(error.message || '').toLowerCase();
+  if (!isPreorder && msg.includes('could not find the function')) {
+    const legacy = await supabase.rpc('admin_game_save', baseParams);
+    if (!legacy.error) return legacy.data;
+  }
+  if (isPreorder && msg.includes('could not find the function')) {
+    throw new Error('preorder_migration_required');
+  }
+  throw error;
+}
+
+export async function adminDeleteGame(slug) {
+  const { error } = await supabase.rpc('admin_game_delete', { p_slug: slug });
+  if (error) throw error;
+}
+
+/** Публичный список видимых вкладок игр в шапке. */
+export async function listGameTabs() {
+  const { data, error } = await supabase
+    .from('game_tabs')
+    .select('id, label, href, game_slug, icon_url, visible, sort_order')
+    .eq('visible', true)
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
+  if (error) return null;
+  return data || [];
+}
+
+export async function adminListGameTabs() {
+  const { data, error } = await supabase.rpc('admin_game_tabs_list');
+  if (error) throw error;
+  return data || [];
+}
+
+export async function adminSaveGameTab({
+  id, label, href, gameSlug = null, iconUrl = null, visible = true, sortOrder = 0,
+}) {
+  const { data, error } = await supabase.rpc('admin_game_tab_save', {
+    p_id: id,
+    p_label: label,
+    p_href: href,
+    p_game_slug: gameSlug || null,
+    p_icon_url: iconUrl || null,
+    p_visible: visible !== false,
+    p_sort_order: Number(sortOrder) || 0,
+  });
   if (error) throw error;
   return data;
+}
+
+export async function adminDeleteGameTab(id) {
+  const { error } = await supabase.rpc('admin_game_tab_delete', { p_id: id });
+  if (error) throw error;
+}
+
+export async function adminReorderGameTabs(ids) {
+  const { error } = await supabase.rpc('admin_game_tabs_reorder', { p_ids: ids || [] });
+  if (error) throw error;
 }
 
 /** Игры, на которые у текущего пользователя есть действующая лицензия. */
@@ -1501,6 +1620,10 @@ const ERROR_RULES = [
   { any: ['not_authenticated'], ru: 'Сначала войди в аккаунт.', en: 'Sign in first.' },
   { any: ['user_not_found'], ru: 'Игрок с такой почтой не найден.', en: 'No player with that email.' },
   { any: ['game_not_found'], ru: 'Игра не найдена или ещё не вышла.', en: 'Game not found, or not released yet.' },
+  { any: ['game_not_released'], ru: 'Игра пока в статусе анонса и недоступна для покупки.', en: 'This game is currently announced and not yet open for purchase.' },
+  { any: ['preorder_migration_required'],
+    ru: 'Предзаказы ещё не включены в базе: примените миграцию supabase/migrations/0036_game_preorders.sql в SQL Editor.',
+    en: 'Pre-orders are not enabled in the database yet: apply supabase/migrations/0036_game_preorders.sql in the SQL Editor.' },
   { any: ['price_not_set'], ru: 'Для этой игры не задана цена.', en: 'No price is set for this game.' },
   { any: ['order_not_found'], ru: 'Заказ не найден.', en: 'Order not found.' },
   { any: ['forbidden'], ru: 'Нужны права администратора.', en: 'Administrator rights are required.' },
@@ -1518,9 +1641,19 @@ const ERROR_RULES = [
   { any: ['avatar_bad_format'], ru: 'Неподдерживаемый формат картинки.', en: 'Unsupported image format.' },
   // PostgREST так отвечает, когда функции в базе ещё нет. Для владельца это
   // однозначный сигнал: миграция не применена, а не «что-то сломалось».
+  { all: ['could not find the function', 'admin_game'],
+    ru: 'Управление играми и предзаказами ещё не включено в базе: примените миграции 0035 и 0036 из supabase/migrations/ в SQL Editor.',
+    en: 'Game management and pre-orders are not enabled in the database yet: apply migrations 0035 and 0036 from supabase/migrations/ in the SQL Editor.' },
   { any: ['could not find the function', 'schema cache'],
-    ru: 'Эта возможность ещё не включена в базе: примените миграцию supabase/migrations/0002_friends.sql в SQL Editor.',
-    en: 'This feature is not enabled in the database yet: apply supabase/migrations/0002_friends.sql in the SQL Editor.' },
+    ru: 'Эта возможность ещё не включена в базе: примените нужную миграцию из supabase/migrations/ в SQL Editor.',
+    en: 'This feature is not enabled in the database yet: apply the required migration from supabase/migrations/ in the SQL Editor.' },
+  { any: ['invalid slug'], ru: 'Код игры: латиница, цифры и дефис, 2–48 символов.', en: 'Game slug: Latin letters, digits and hyphens, 2-48 characters.' },
+  { any: ['title required'], ru: 'Укажите название игры.', en: 'Enter a game title.' },
+  { any: ['tab id required'], ru: 'Укажите код вкладки.', en: 'Enter a tab ID.' },
+  { any: ['label required'], ru: 'Укажите название вкладки.', en: 'Enter a tab label.' },
+  { any: ['game_tabs_href_chk', 'games_page_url_chk'],
+    ru: 'Ссылка должна начинаться с / (внутри сайта) или https://.',
+    en: 'URL must start with / (relative path) or https://.' },
   // Отказ политики RLS. Для владельца это почти всегда «нет прав админа»,
   // а не поломка — сырой текст Postgres тут только пугает.
   { any: ['row-level security'], ru: 'Недостаточно прав: нужен аккаунт администратора.', en: 'Not enough rights: an administrator account is required.' },

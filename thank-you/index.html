@@ -22,9 +22,11 @@
 <script>
 (function(){var d=document.documentElement;
 try{var t=localStorage.getItem('pixsetTheme');
-var own=false;try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');own=!!(o&&o.own);}catch(e2){}
-if(t==='byteblaster'&&!own)t='industrial';
-if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster')t='industrial';
+var owned=[];try{var g=JSON.parse(localStorage.getItem('pixsetOwnedGames')||'null');if(g&&Array.isArray(g.slugs))owned=g.slugs;}catch(e2){}
+try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');if(o&&o.own&&owned.indexOf('byte-blaster')===-1)owned.push('byte-blaster');}catch(e3){}
+if(t==='byteblaster'&&owned.indexOf('byte-blaster')===-1)t='industrial';
+if(t==='hearthhold'&&owned.indexOf('hearthhold')===-1)t='industrial';
+if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster'&&t!=='hearthhold')t='industrial';
 d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial');}
 try{var l=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('bbSiteLang');
 if(l!=='ru'&&l!=='en'){var b=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';
@@ -141,7 +143,7 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
 // него своя страница на его собственном сайте (byte-blaster/thank-you/);
 // здесь — любая другая игра каталога, поэтому название и ссылка берутся из
 // games по game_slug заказа, а не зашиты в текст.
-import { getSession, getOrder, getEntitlements, getGames, walletTopupLanded } from '/assets/pixset-auth.js?v=822f1690';
+import { getSession, getOrder, getEntitlements, getGames, walletTopupLanded, formatReleaseWindow } from '/assets/pixset-auth.js?v=822f1690';
 
 const $ = (id) => document.getElementById(id);
 const show = (id) => { $(id).hidden = false; };
@@ -223,12 +225,28 @@ function empty(titleRu, titleEn, textRu, textEn) {
           const games = await getGames();
           const game = games.find((g) => g.slug === order.game_slug);
           if (game) {
-            $('tyDoneText').innerHTML =
-              `<span data-l="ru">«${game.title}» открыта на вашем аккаунте — на всех устройствах, где вы вошли.</span>` +
-              `<span data-l="en">“${game.title}” is unlocked on your account — on every device where you're signed in.</span>`;
-            $('tyGameLink').href = `/${order.game_slug}/`;
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+              ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const isPre = !!(order.is_preorder || game.is_preorder);
+            const doneHeading = $('tyDone').querySelector('h1');
+            if (isPre && doneHeading) {
+              doneHeading.innerHTML =
+                '<span data-l="ru">Предзаказ оформлен!</span><span data-l="en">Pre-order confirmed!</span>';
+            }
+            const safeTitle = esc(game.title);
+            const relRu = isPre ? esc(formatReleaseWindow(game, 'ru')) : '';
+            const relEn = isPre ? esc(formatReleaseWindow(game, 'en')) : '';
+            $('tyDoneText').innerHTML = isPre
+              ? `<span data-l="ru">Предзаказ «${safeTitle}» закреплён за вашим аккаунтом (ожидаемый выход: ${relRu}). Игра откроется автоматически в день релиза, а фирменная тема уже доступна в настройках аккаунта.</span>`
+                + `<span data-l="en">Your “${safeTitle}” pre-order is attached to your account (expected release: ${relEn}). The game unlocks automatically on launch day, and any game theme is already available in account settings.</span>`
+              : `<span data-l="ru">«${safeTitle}» открыта на вашем аккаунте — на всех устройствах, где вы вошли.</span>`
+                + `<span data-l="en">“${safeTitle}” is unlocked on your account — on every device where you're signed in.</span>`;
+            const safeHref = game.page_url && (/^\/[^/]/.test(game.page_url) || /^https:\/\//i.test(game.page_url))
+              && !/\/buy\/?(\?|$)/i.test(game.page_url)
+              ? game.page_url : `/${encodeURIComponent(order.game_slug)}/`;
+            $('tyGameLink').href = safeHref;
             $('tyGameLink').innerHTML =
-              `<span data-l="ru">К ИГРЕ «${game.title.toUpperCase()}»</span><span data-l="en">GO TO “${game.title.toUpperCase()}”</span>`;
+              `<span data-l="ru">К ИГРЕ «${esc(game.title.toUpperCase())}»</span><span data-l="en">GO TO “${esc(game.title.toUpperCase())}”</span>`;
           }
         } catch (e) { /* название необязательно — текст по умолчанию всё равно верный */ }
         show('tyDone');

@@ -9,7 +9,11 @@
   'use strict';
 
   var KEY = 'pixsetTheme';
-  var OWN_KEY = 'pixsetOwnsBB';   // кэш ответа сервера: есть ли лицензия
+  var OWN_KEY = 'pixsetOwnsBB';          // совместимость со старым кэшем
+  var OWN_GAMES_KEY = 'pixsetOwnedGames'; // список открытых игр: { slugs: [...], at }
+  var TABS_KEY = 'pixsetGameTabs';        // кэш вкладок игр в шапке
+  var LOCK_SVG = '<svg class="theme-lock-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+
   var THEMES = [
     { id: 'industrial', ru: 'Индустриальная', en: 'Industrial',
       hintRu: 'жёлтая лента, крупный шрифт', hintEn: 'hazard tape, big type' },
@@ -19,7 +23,10 @@
       hintRu: 'чёрный лист и золотая линия', hintEn: 'black sheet, one gold line' },
     { id: 'byteblaster', ru: 'Byte Blaster', en: 'Byte Blaster',
       hintRu: 'неон игры — для владельцев', hintEn: 'the game’s neon — for owners',
-      needs: 'byte-blaster', buy: '/byte-blaster/buy/' },
+      needs: 'byte-blaster', needsTitle: 'Byte Blaster', buy: '/byte-blaster/buy/' },
+    { id: 'hearthhold', ru: 'Hearthhold', en: 'Hearthhold',
+      hintRu: 'кованый сланец и золото — для владельцев', hintEn: 'forged slate & gold — for owners',
+      needs: 'hearthhold', needsTitle: 'Hearthhold', buy: '/Hearthhold/buy/' },
   ];
 
   /* ── Язык сайта ─────────────────────────────────────────────────────────
@@ -133,7 +140,7 @@
     applyLang(e.newValue, false);
   });
 
-  /* ── Кто открыл тему игры ───────────────────────────────────────────────
+  /* ── Кто открыл темы игр ────────────────────────────────────────────────
      Ответ сервера кэшируется, потому что тема ставится ДО первой отрисовки:
      ждать сетевого запроса нельзя, иначе страница мигнёт чужим оформлением.
      Кэш живёт сутки и обновляется в фоне при каждой загрузке страницы.
@@ -145,19 +152,50 @@
   var PUBKEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
   var OWN_TTL = 24 * 60 * 60 * 1000;
 
-  function ownsCached() {
+  function ownedSlugsCached() {
+    var slugs = [];
     try {
-      var v = JSON.parse(localStorage.getItem(OWN_KEY) || 'null');
-      return (v && typeof v.own === 'boolean') ? v.own : false;
-    } catch (e) { return false; }
+      var v = JSON.parse(localStorage.getItem(OWN_GAMES_KEY) || 'null');
+      if (v && Array.isArray(v.slugs)) {
+        v.slugs.forEach(function (s) {
+          if (typeof s === 'string' && slugs.indexOf(s) === -1) slugs.push(s);
+        });
+      }
+    } catch (e) {}
+    try {
+      var legacy = JSON.parse(localStorage.getItem(OWN_KEY) || 'null');
+      if (legacy && legacy.own === true && slugs.indexOf('byte-blaster') === -1) {
+        slugs.push('byte-blaster');
+      }
+    } catch (e) {}
+    return slugs;
   }
-  function rememberOwns(own) {
-    try { localStorage.setItem(OWN_KEY, JSON.stringify({ own: !!own, at: Date.now() })); } catch (e) {}
+
+  function ownsGame(slug) {
+    if (!slug) return true;
+    return ownedSlugsCached().indexOf(slug) !== -1;
   }
+
+  function ownsCached() { return ownsGame('byte-blaster'); }
+
+  function rememberOwnedSlugs(slugs) {
+    var clean = [];
+    (slugs || []).forEach(function (s) {
+      if (typeof s === 'string' && s && clean.indexOf(s) === -1) clean.push(s);
+    });
+    var now = Date.now();
+    try {
+      localStorage.setItem(OWN_GAMES_KEY, JSON.stringify({ slugs: clean, at: now }));
+      localStorage.setItem(OWN_KEY, JSON.stringify({ own: clean.indexOf('byte-blaster') !== -1, at: now }));
+    } catch (e) {}
+  }
+
   function ownsFresh() {
     try {
-      var v = JSON.parse(localStorage.getItem(OWN_KEY) || 'null');
-      return !!v && (Date.now() - (v.at || 0)) < OWN_TTL;
+      var v = JSON.parse(localStorage.getItem(OWN_GAMES_KEY) || 'null');
+      if (v && Array.isArray(v.slugs)) return (Date.now() - (v.at || 0)) < OWN_TTL;
+      var legacy = JSON.parse(localStorage.getItem(OWN_KEY) || 'null');
+      return !!legacy && (Date.now() - (legacy.at || 0)) < OWN_TTL;
     } catch (e) { return false; }
   }
 
@@ -195,17 +233,14 @@
       // Токен Supabase живёт около часа. После перезагрузки компьютера он в
       // хранилище всегда просроченный: свежий появится, только когда
       // supabase-js на странице обновит сессию — а он модуль и стартует позже
-      // нас. Прежний код в этот момент записывал own:false, и тема Byte Blaster
-      // слетала у владельца игры при каждой перезагрузке.
-      //
-      // Поэтому: сессии нет вовсе — честный own:false; сессия есть, но токен
-      // ещё не обновлён — ждём и спрашиваем ещё раз, кэш не трогаем.
+      // нас. Поэтому: сессии нет вовсе — честный пустой список; сессия есть,
+      // но токен ещё не обновлён — ждём и спрашиваем ещё раз, кэш не трогаем.
       if (hasStoredSession()) {
         if (!_retried) { setTimeout(function () { refreshOwnership(done, true); }, 2500); return; }
-        if (done) done(ownsCached());
+        if (done) done(ownedSlugsCached());
         return;
       }
-      rememberOwns(false); if (done) done(false); return;
+      rememberOwnedSlugs([]); if (done) done([]); return;
     }
     fetch(API + '/rest/v1/my_entitlements?select=game_slug', {
       headers: { apikey: PUBKEY, Authorization: 'Bearer ' + token },
@@ -213,14 +248,14 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (rows) {
         if (!rows) return;                      // сервер отказал — кэш не трогаем
-        var own = rows.some(function (e) { return e.game_slug === 'byte-blaster'; });
-        rememberOwns(own);
-        if (done) done(own);
+        var slugs = rows.map(function (e) { return e.game_slug; }).filter(Boolean);
+        rememberOwnedSlugs(slugs);
+        if (done) done(slugs);
       })
       .catch(function () { /* нет сети — остаёмся на прошлом ответе */ });
   }
 
-  function unlocked(theme) { return !theme.needs || ownsCached(); }
+  function unlocked(theme) { return !theme.needs || ownsGame(theme.needs); }
   function byId(id) { return THEMES.filter(function (x) { return x.id === id; })[0] || null; }
 
   /** Тема существует и открыта этому игроку. */
@@ -245,9 +280,7 @@
    */
   function apply(id, persist) {
     // Проверка стоит здесь, а не только в меню шапки: закрытую тему не должен
-    // включать НИКАКОЙ экран. Список тем в настройках аккаунта строился без
-    // проверки прав и открывал оформление игры любому — теперь это невозможно,
-    // откуда бы ни пришёл вызов (шапка, настройки, другая вкладка).
+    // включать НИКАКОЙ экран.
     if (!isOpen(id)) return false;
     document.documentElement.setAttribute('data-theme', id);
     if (persist !== false) { try { localStorage.setItem(KEY, id); } catch (e) {} }
@@ -260,10 +293,6 @@
       var t = byId(id);
       label.textContent = t ? themeName(t) : id;
     }
-    // Тему выбирают в двух местах: кнопкой в шапке и списком в настройках
-    // аккаунта. Тот, кого не трогали, о смене не знал — в настройках так и
-    // висела отметка «выбрана» на прошлой теме. Теперь о смене объявляется
-    // всем, как это уже сделано со сменой языка.
     try {
       document.dispatchEvent(new CustomEvent('pixset:theme', { detail: id }));
     } catch (e) { /* очень старый браузер — обойдётся без обновления списка */ }
@@ -272,6 +301,10 @@
 
   function themeName(t) { return L(t.ru, t.en); }
   function themeHint(t) { return L(t.hintRu, t.hintEn); }
+  function themeLockHint(t) {
+    var game = t.needsTitle || themeName(t);
+    return L('нужна лицензия ' + game, 'requires a ' + game + ' licence');
+  }
 
   /** Кнопка выбора темы. Ставится в шапку любой страницы одним вызовом. */
   function buildPicker(host) {
@@ -297,13 +330,13 @@
       menu.appendChild(item);
 
       // Закрытая тема остаётся в списке: так видно, что она есть, и понятно,
-      // как её открыть. Клик ведёт на страницу покупки, а не молча ничего.
+      // как её открыть. Клик ведёт на страницу игры, а не молча ничего.
       function paint() {
         var open = unlocked(t);
         if (open) { delete item.dataset.locked; } else { item.dataset.locked = '1'; }
         item.setAttribute('aria-pressed', String(open && t.id === current()));
-        item.innerHTML = (open ? '' : '🔒 ') + themeName(t) + '<small>' +
-          (open ? themeHint(t) : L('нужна лицензия Byte Blaster', 'requires a Byte Blaster licence')) +
+        item.innerHTML = (open ? '' : LOCK_SVG) + themeName(t) + '<small>' +
+          (open ? themeHint(t) : themeLockHint(t)) +
           '</small>';
       }
       paint();
@@ -333,12 +366,171 @@
     host.appendChild(box);
   }
 
+  /* ── Вкладки игр в шапке (управляются из админки через game_tabs) ────────
+     По умолчанию на страницах уже есть статичные вкладки Byte Blaster и
+     Hearthhold. Если в базе настроена таблица game_tabs (миграция 0035),
+     шапка и мобильное меню синхронизируются с ней без пересборки HTML. */
+  function safeTabHref(href) {
+    var s = String(href || '').trim();
+    if (/^\/[^/]/.test(s) || s === '/' || /^https:\/\//i.test(s)) return s;
+    return null;
+  }
+
+  function samePath(href) {
+    try {
+      var u = new URL(href, location.origin);
+      if (u.origin !== location.origin) return false;
+      var a = u.pathname.replace(/\/+$/, '') || '/';
+      var b = location.pathname.replace(/\/+$/, '') || '/';
+      return a === b;
+    } catch (e) { return false; }
+  }
+
+  function applyGameTabs(tabs) {
+    if (!Array.isArray(tabs)) return;
+    var visible = tabs.filter(function (t) {
+      return t && t.visible !== false && t.label && safeTabHref(t.href);
+    }).sort(function (a, b) {
+      return (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+    });
+
+    function syncContainer(rootEl, closeMobileNav) {
+      if (!rootEl) return;
+      var dropdownHost = rootEl.querySelector('[data-game-tabs-host]');
+      var menuWrapper = rootEl.querySelector('[data-games-menu], [data-games-menu-mobile]');
+      if (dropdownHost) {
+        dropdownHost.querySelectorAll('a[data-game-tab]').forEach(function (el) { el.remove(); });
+        if (menuWrapper) menuWrapper.hidden = visible.length === 0;
+        visible.forEach(function (t) {
+          var href = safeTabHref(t.href);
+          if (!href) return;
+          var a = document.createElement('a');
+          a.href = href;
+          a.textContent = t.label;
+          a.dataset.gameTab = t.id || t.game_slug || t.label;
+          if (samePath(href)) a.setAttribute('aria-current', 'page');
+          if (closeMobileNav) {
+            a.addEventListener('click', function () {
+              var mob = document.getElementById('mobileNav');
+              if (mob) mob.classList.remove('open');
+            });
+          }
+          dropdownHost.appendChild(a);
+        });
+        return;
+      }
+
+      // Совместимость со страницами без выпадающего списка игр
+      var anchor = rootEl.querySelector('a[href="/players/"]') || rootEl.querySelector('a[href="/store"]');
+      rootEl.querySelectorAll('a[data-game-tab]').forEach(function (el) { el.remove(); });
+      visible.forEach(function (t) {
+        var href = safeTabHref(t.href);
+        if (!href) return;
+        var a = document.createElement('a');
+        a.href = href;
+        a.textContent = t.label;
+        a.dataset.gameTab = t.id || t.game_slug || t.label;
+        if (samePath(href)) a.setAttribute('aria-current', 'page');
+        if (closeMobileNav) {
+          a.addEventListener('click', function () { rootEl.classList.remove('open'); });
+        }
+        if (anchor && anchor.parentNode === rootEl) {
+          rootEl.insertBefore(a, anchor);
+        } else {
+          rootEl.appendChild(a);
+        }
+      });
+    }
+
+    syncContainer(document.querySelector('nav.main'), false);
+    syncContainer(document.getElementById('mobileNav'), true);
+  }
+
+  function bindGamesMenus() {
+    var desktopMenu = document.querySelector('nav.main [data-games-menu]');
+    if (desktopMenu) {
+      var trigger = desktopMenu.querySelector('.nav-trigger');
+      function closeDesktop() {
+        desktopMenu.classList.remove('open');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      }
+      if (trigger) {
+        trigger.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var opening = !desktopMenu.classList.contains('open');
+          desktopMenu.classList.toggle('open', opening);
+          trigger.setAttribute('aria-expanded', String(opening));
+        });
+      }
+      document.addEventListener('click', function (e) {
+        if (!desktopMenu.contains(e.target)) closeDesktop();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDesktop();
+      });
+    }
+
+    var mobileGroup = document.querySelector('#mobileNav [data-games-menu-mobile]');
+    if (mobileGroup) {
+      var mobBtn = mobileGroup.querySelector('.mob-group-btn');
+      var mobSub = mobileGroup.querySelector('.mob-sub');
+      if (mobBtn && mobSub) {
+        mobBtn.addEventListener('click', function () {
+          var opening = mobSub.hidden;
+          mobSub.hidden = !opening;
+          mobileGroup.classList.toggle('open', opening);
+          mobBtn.setAttribute('aria-expanded', String(opening));
+        });
+      }
+    }
+  }
+
+  function readCachedGameTabs() {
+    try {
+      var v = JSON.parse(localStorage.getItem(TABS_KEY) || 'null');
+      if (v && Array.isArray(v.tabs) && (Date.now() - (v.at || 0)) < OWN_TTL) return v.tabs;
+    } catch (e) {}
+    return null;
+  }
+
+  function saveCachedGameTabs(tabs) {
+    try { localStorage.setItem(TABS_KEY, JSON.stringify({ tabs: tabs, at: Date.now() })); } catch (e) {}
+  }
+
+  function refreshGameTabs(done) {
+    try {
+      if (sessionStorage.getItem('pixsetGameTabsMissing') === '1') return;
+    } catch (e) {}
+    fetch(API + '/rest/v1/game_tabs?select=id,label,href,game_slug,icon_url,visible,sort_order&visible=eq.true&order=sort_order.asc,created_at.asc', {
+      headers: { apikey: PUBKEY },
+    })
+      .then(function (r) {
+        if (r.status === 404) {
+          try { sessionStorage.setItem('pixsetGameTabsMissing', '1'); } catch (e) {}
+          return null;
+        }
+        return r.ok ? r.json() : null;
+      })
+      .then(function (rows) {
+        if (!Array.isArray(rows)) return;
+        saveCachedGameTabs(rows);
+        applyGameTabs(rows);
+        if (done) done(rows);
+      })
+      .catch(function () { /* таблица ещё не создана или нет сети — оставляем статичные вкладки */ });
+  }
+
   // Выбор темы в одной вкладке должен догонять остальные открытые.
   window.addEventListener('storage', function (e) {
-    if (e.key !== KEY || !e.newValue) return;
-    var t = THEMES.filter(function (x) { return x.id === e.newValue; })[0];
-    if (!t || !unlocked(t)) return;    // закрытую тему из другой вкладки не берём
-    apply(e.newValue, false);          // выбор там уже сохранён — не дублируем
+    if (e.key === KEY && e.newValue) {
+      var t = byId(e.newValue);
+      if (t && unlocked(t)) apply(e.newValue, false);
+    } else if (e.key === TABS_KEY && e.newValue) {
+      try {
+        var parsed = JSON.parse(e.newValue);
+        if (parsed && Array.isArray(parsed.tabs)) applyGameTabs(parsed.tabs);
+      } catch (err) {}
+    }
   });
 
   /** Перерисовать пункты меню тем (после ответа сервера о лицензии). */
@@ -348,28 +540,59 @@
     });
   }
 
+  function verifyActiveTheme() {
+    var active = byId(document.documentElement.getAttribute('data-theme'));
+    if (active && active.needs && !unlocked(active)) {
+      apply('industrial', false);
+    }
+  }
+
   function init() {
     // Язык сначала: меню тем строится уже на нужном языке.
     applyLang(document.documentElement.getAttribute('data-site-lang') || detectLang(), false);
+
+    // Если в кэше уже есть вкладки из базы, обновим шапку до добавления переключателей.
+    var cachedTabs = readCachedGameTabs();
+    if (cachedTabs) applyGameTabs(cachedTabs);
+
     buildLangSwitch(document.querySelector('nav.main'));
     buildLangSwitch(document.getElementById('mobileNav'), true);
     buildPicker(document.querySelector('nav.main'));
 
+    // В фоне подтягиваем актуальные вкладки игр из базы (если таблица game_tabs создана).
+    refreshGameTabs();
+
     // Тему игры мог выставить кэш, устаревший после окончания сессии или
     // возврата покупки — сверяемся с сервером и, если права пропали, честно
     // возвращаем оформление по умолчанию.
-    var wasBB = document.documentElement.getAttribute('data-theme') === 'byteblaster';
-    // Снимать тему до ответа сервера можно только тогда, когда игрок точно
-    // не вошёл: иначе владелец игры видит мигание «неон → индустриальная →
-    // неон» на каждой странице, пока сессия обновляется.
-    if (wasBB && !ownsCached() && !hasStoredSession()) apply('industrial', false);
-    if (!ownsFresh() || wasBB) {
-      refreshOwnership(function (own) {
+    var activeTheme = byId(document.documentElement.getAttribute('data-theme'));
+    var isLicensed = !!(activeTheme && activeTheme.needs);
+    if (isLicensed && !unlocked(activeTheme) && !hasStoredSession()) apply('industrial', false);
+    if (!ownsFresh() || isLicensed) {
+      refreshOwnership(function () {
         repaintPicker();
-        if (!own && document.documentElement.getAttribute('data-theme') === 'byteblaster') {
-          apply('industrial', false);
-        }
+        verifyActiveTheme();
       });
+    }
+
+    var gamesMenu = document.querySelector('[data-games-menu]');
+    if (gamesMenu) {
+      var dropBtn = gamesMenu.querySelector('button.nav-drop');
+      var closeGames = function () {
+        gamesMenu.classList.remove('open');
+        if (dropBtn) dropBtn.setAttribute('aria-expanded', 'false');
+      };
+      if (dropBtn) {
+        dropBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var opening = !gamesMenu.classList.contains('open');
+          gamesMenu.classList.toggle('open', opening);
+          dropBtn.setAttribute('aria-expanded', String(opening));
+        });
+      }
+      gamesMenu.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', closeGames);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeGames(); });
     }
 
     var burger = document.getElementById('burger');
@@ -379,7 +602,18 @@
       mobile.querySelectorAll('a').forEach(function (a) {
         a.addEventListener('click', function () { mobile.classList.remove('open'); });
       });
+      var mGames = mobile.querySelector('[data-mobile-games]');
+      var mBtn = mGames ? mGames.querySelector('.m-sub-btn') : null;
+      if (mGames && mBtn) {
+        mBtn.addEventListener('click', function () {
+          var opening = !mGames.classList.contains('open');
+          mGames.classList.toggle('open', opening);
+          mBtn.setAttribute('aria-expanded', String(opening));
+        });
+      }
     }
+
+    bindGamesMenus();
 
     // Вошедшего игрока в шапке представляет его аватар, ник и бейджи — этим
     // занимается assets/pixset-me.js: кнопка одинаковая на обоих сайтах, и
@@ -398,18 +632,30 @@
   };
 
   // refreshOwnership открыт наружу: страница аккаунта зовёт его сразу после
-  // входа и выхода, чтобы тема игры появлялась и пропадала без перезагрузки.
+  // входа и выхода, чтобы темы игр появлялись и пропадали без перезагрузки.
   window.PixsetTheme = {
     apply: apply, current: current, themes: THEMES,
-    // isOpen открыт наружу, чтобы страницы не переизобретали правило доступа:
-    // условие «нужна лицензия» живёт только здесь.
     isOpen: isOpen,
-    ownsBB: ownsCached, refreshOwnership: function (cb) {
-      refreshOwnership(function (own) {
+    owns: ownsGame,
+    ownsBB: ownsCached,
+    ownedSlugs: ownedSlugsCached,
+    refreshOwnership: function (cb) {
+      refreshOwnership(function (slugs) {
         repaintPicker();
-        if (!own && document.documentElement.getAttribute('data-theme') === 'byteblaster') apply('industrial', false);
-        if (cb) cb(own);
+        verifyActiveTheme();
+        if (cb) cb(ownsCached(), slugs);
       });
+    },
+  };
+
+  window.PixsetNav = {
+    refreshGameTabs: refreshGameTabs,
+    applyGameTabs: function (tabs) {
+      if (Array.isArray(tabs)) {
+        try { sessionStorage.removeItem('pixsetGameTabsMissing'); } catch (e) {}
+        saveCachedGameTabs(tabs);
+        applyGameTabs(tabs);
+      }
     },
   };
 })();

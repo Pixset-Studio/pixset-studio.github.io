@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ru"
+      data-title-ru="Оформление заказа — Pixset Studio"
+      data-title-en="Checkout — Pixset Studio"
+      data-desc-ru="Покупка и предзаказ игр Pixset Studio. Одна покупка — лицензия на все устройства навсегда."
+      data-desc-en="Purchase and pre-order Pixset Studio games. One purchase — a licence on every device, forever.">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Оформление заказа — Pixset Studio</title>
+<meta name="description" content="Покупка и предзаказ игр Pixset Studio. Одна покупка — лицензия на все устройства навсегда.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="/assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/studio.css">
+<style>
+  [hidden] { display: none !important; }
+  .buy-layout {
+    display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; align-items: start;
+  }
+  @media (max-width: 860px) { .buy-layout { grid-template-columns: 1fr; } }
+
+  .buy-panel {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 26px 24px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .buy-panel.accent { border-color: var(--line-2); }
+  .buy-panel.is-preorder { border-color: var(--y); }
+
+  .buy-cover {
+    aspect-ratio: 16 / 9; border-radius: var(--radius);
+    background: var(--bg-2); border: 1px solid var(--line);
+    overflow: hidden; display: grid; place-items: center;
+  }
+  .buy-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .buy-head { display: flex; align-items: center; gap: 16px; }
+  .buy-ico {
+    width: 56px; height: 56px; flex: 0 0 56px;
+    border-radius: var(--radius); border: 1px solid var(--line-2);
+    background: var(--bg-2); overflow: hidden;
+    display: grid; place-items: center; color: var(--y);
+  }
+  .buy-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .buy-title {
+    font-family: var(--font-head); font-weight: var(--head-weight);
+    font-size: clamp(22px, 3vw, 34px); letter-spacing: var(--head-spacing);
+    text-transform: var(--head-transform); color: #fff; line-height: 1.1; margin: 0;
+  }
+
+  .preorder-strip {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .preorder-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: var(--radius);
+    background: var(--y); color: #0a0a0a;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  .preorder-when {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: var(--radius);
+    border: 1px solid var(--line-2); background: var(--bg-2); color: var(--text);
+    font-family: var(--font-mono); font-size: 12px;
+  }
+  .preorder-when svg, .preorder-bonus svg { color: var(--y); flex: 0 0 auto; }
+  .preorder-bonus {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 14px; border-radius: var(--radius);
+    border: 1px solid var(--line-2); background: var(--bg-2);
+    font-size: 14px; line-height: 1.5;
+  }
+  .preorder-bonus b { color: var(--y); display: block; font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 2px; }
+
+  .buy-feats {
+    list-style: none; font-family: var(--font-mono); font-size: 13px;
+    color: var(--text-dim); line-height: 1.9; margin: 0; padding: 0;
+  }
+  .buy-feats li::before { content: '▸ '; color: var(--y); }
+
+  .price-big {
+    font-family: var(--font-head); font-weight: var(--head-weight);
+    font-size: clamp(28px, 4vw, 40px); color: var(--y); line-height: 1.1;
+  }
+  .price-big .price-was {
+    font-size: .55em; color: var(--text-dim); text-decoration: line-through;
+    margin-right: 10px; font-weight: 400;
+  }
+  .price-sub { font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); }
+
+  .promo-box { border-top: 1px solid var(--line); padding-top: 14px; }
+  .promo-toggle {
+    background: none; border: none; padding: 0; color: var(--text-dim);
+    font-family: var(--font-mono); font-size: 13px; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  .promo-toggle:hover { color: var(--y); }
+  .promo-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .promo-form[hidden], .points-box[hidden], .wallet-box[hidden], .promo-box[hidden] { display: none !important; }
+  .promo-form input {
+    flex: 1; min-width: 150px; background: var(--bg-2); color: var(--text);
+    border: 1px solid var(--line-2); border-radius: var(--radius);
+    padding: 10px 12px; font-family: var(--font-mono); font-size: 14px;
+    text-transform: uppercase;
+  }
+  .promo-res { font-size: 13px; margin-top: 8px; }
+  .promo-res.ok { color: var(--y); }
+  .promo-res.err { color: #ff6b6b; }
+
+  .points-box {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--bg-2); font-size: 14px; cursor: pointer;
+  }
+  .wallet-box {
+    display: flex; flex-direction: column; gap: 8px;
+    border-top: 1px solid var(--line); padding-top: 14px;
+  }
+  .ann-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border: 1px solid var(--y); border-radius: var(--radius);
+    background: var(--bg-2); color: var(--y);
+    font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; width: fit-content;
+  }
+  .buy-actions { display: flex; flex-direction: column; gap: 10px; }
+  .buy-actions .btn { width: 100%; justify-content: center; text-align: center; }
+  .card .ico { display: inline-flex; align-items: center; color: var(--y); }
+</style>
+<script>
+(function(){var d=document.documentElement;
+try{var t=localStorage.getItem('pixsetTheme');
+var owned=[];try{var g=JSON.parse(localStorage.getItem('pixsetOwnedGames')||'null');if(g&&Array.isArray(g.slugs))owned=g.slugs;}catch(e2){}
+try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');if(o&&o.own&&owned.indexOf('byte-blaster')===-1)owned.push('byte-blaster');}catch(e3){}
+if(t==='byteblaster'&&owned.indexOf('byte-blaster')===-1)t='industrial';
+if(t==='hearthhold'&&owned.indexOf('hearthhold')===-1)t='industrial';
+if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster'&&t!=='hearthhold')t='industrial';
+d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial');}
+try{var l=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('bbSiteLang');
+if(l!=='ru'&&l!=='en'){var b=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';
+l=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(b)?'ru':'en';}
+d.setAttribute('data-site-lang',l);d.setAttribute('lang',l);}
+catch(e){d.setAttribute('data-site-lang','ru');}})();
+</script>
+</head>
+<body>
+
+<div class="hazard"></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/logo-mark.png" alt="" width="30" height="30">Pixset Studio</a>
+    <button class="burger" id="burger" aria-label="Меню">☰</button>
+    <nav class="main">
+      <a href="/"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
+      <a href="/#about"><span data-l="ru">О нас</span><span data-l="en">About us</span></a>
+      <span class="has-sub">
+        <a href="/wikipedia"><span data-l="ru">Вики ▾</span><span data-l="en">Wiki ▾</span></a>
+        <span class="sub">
+          <a href="/wikipedia/madness-fight-alpha">Madness Fight [Alpha]</a>
+          <a href="/wikipedia/madness-fight-beta">Madness Fight [Beta]</a>
+          <a href="/wikipedia/first-games"><span data-l="ru">Первые игры Pixset</span><span data-l="en">The first Pixset games</span></a>
+          <a href="/wikipedia/the-castle">The Castle</a>
+          <a href="/wikipedia/the-castle/characters"><span data-l="ru">— Персонажи</span><span data-l="en">— Characters</span></a>
+          <a href="/wikipedia/pirate-event">Pirate Event</a>
+          <a href="/wikipedia/cybersport"><span data-l="ru">Кибер-спорт</span><span data-l="en">Esports</span></a>
+          <a href="/wikipedia/collaboration">Pixset Studio × ORS</a>
+        </span>
+      </span>
+      <span class="has-sub" data-games-menu>
+        <button type="button" class="nav-trigger" aria-haspopup="true" aria-expanded="false"><span data-l="ru">Игры</span><span data-l="en">Games</span><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <span class="sub" data-game-tabs-host>
+          <a href="/byte-blaster/" data-game-tab="byte-blaster">Byte Blaster</a>
+          <a href="/Hearthhold/" data-game-tab="hearthhold">Hearthhold</a>
+        </span>
+      </span>
+      <a href="/players/"><span data-l="ru">Игроки</span><span data-l="en">Players</span></a>
+      <a href="/online/"><span data-l="ru">Онлайн</span><span data-l="en">Online</span></a>
+      <a href="/store" class="cta"><span data-l="ru">Магазин</span><span data-l="en">Store</span></a>
+      <a href="/account"><span data-account-label><span data-l="ru">Аккаунт</span><span data-l="en">Account</span></span></a>
+    </nav>
+  </div>
+</header>
+
+<div id="mobileNav">
+  <a href="/"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
+  <a href="/#about"><span data-l="ru">О нас</span><span data-l="en">About us</span></a>
+  <a href="/wikipedia"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
+  <span class="mob-group" data-games-menu-mobile>
+    <button type="button" class="mob-group-btn" aria-expanded="false"><span><span data-l="ru">Игры</span><span data-l="en">Games</span></span><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+    <span class="mob-sub" data-game-tabs-host hidden>
+      <a href="/byte-blaster/" data-game-tab="byte-blaster">Byte Blaster</a>
+      <a href="/Hearthhold/" data-game-tab="hearthhold">Hearthhold</a>
+    </span>
+  </span>
+  <a href="/players/"><span data-l="ru">Игроки</span><span data-l="en">Players</span></a>
+  <a href="/online/"><span data-l="ru">Онлайн</span><span data-l="en">Online</span></a>
+  <a href="/store"><span data-l="ru">Магазин</span><span data-l="en">Store</span></a>
+  <a href="/account"><span data-l="ru">Аккаунт</span><span data-l="en">Account</span></a>
+</div>
+
+<main>
+
+<div class="hero wrap" style="padding-bottom:22px">
+  <p class="kicker" id="kicker"><span data-l="ru">Магазин студии</span><span data-l="en">Studio store</span></p>
+  <h1 id="pageHeading"><span data-l="ru">Оформление заказа</span><span data-l="en">Checkout</span></h1>
+  <div class="rule"></div>
+</div>
+
+<section style="border-top:none;padding-top:0">
+  <div class="wrap">
+    <div class="msg" id="msg"></div>
+
+    <div id="loadingBox" class="buy-panel">
+      <p class="empty"><span data-l="ru">Загружаем данные игры…</span><span data-l="en">Loading game details…</span></p>
+    </div>
+
+    <div id="notFoundBox" class="buy-panel" hidden>
+      <p class="dim" style="margin:0">
+        <span data-l="ru">Игра не найдена в каталоге магазина.</span>
+        <span data-l="en">Game not found in the store catalogue.</span>
+      </p>
+      <div><a class="btn solid" href="/store"><span data-l="ru">Вернуться в магазин</span><span data-l="en">Back to store</span></a></div>
+    </div>
+
+    <div class="buy-layout" id="checkoutLayout" hidden>
+      <div class="buy-panel" id="gameCard">
+        <div class="buy-cover" id="coverWrap" hidden></div>
+        <div class="buy-head">
+          <div class="buy-ico" id="gameIcon"></div>
+          <h2 class="buy-title" id="gameTitle"></h2>
+        </div>
+        <div class="preorder-strip" id="preorderStrip" hidden></div>
+        <p class="dim" id="gameTagline" style="margin:0"></p>
+        <div class="preorder-bonus" id="preorderBonusBox" hidden></div>
+        <ul class="buy-feats" id="gameFeats" hidden></ul>
+        <div id="gamePageWrap" hidden>
+          <a class="btn quiet" id="gamePageLink" href="/"><span data-l="ru">Страница игры</span><span data-l="en">Game page</span></a>
+        </div>
+      </div>
+
+      <div class="buy-panel accent" id="payCard">
+        <div id="priceBlock">
+          <div class="price-big" id="price">—</div>
+          <div class="price-sub" id="priceNote"></div>
+        </div>
+
+        <div class="promo-box" id="promoBox" hidden>
+          <button type="button" class="promo-toggle" id="promoToggle">
+            <span data-l="ru">У меня есть промокод</span><span data-l="en">I have a promo code</span>
+          </button>
+          <div class="promo-form" id="promoForm" hidden>
+            <input type="text" id="promoInput" maxlength="32" autocomplete="off"
+                   data-ph-ru="ПРОМОКОД" data-ph-en="PROMO CODE">
+            <button type="button" class="btn quiet" id="promoApply" style="width:auto">
+              <span data-l="ru">Применить</span><span data-l="en">Apply</span>
+            </button>
+          </div>
+          <div class="promo-res" id="promoRes"></div>
+        </div>
+
+        <label class="points-box" id="pointsBox" hidden>
+          <input type="checkbox" id="pointsToggle">
+          <span id="pointsLabel"></span>
+        </label>
+
+        <div class="buy-actions" id="actionSlot">
+          <button type="button" class="btn solid" id="buyBtn"></button>
+        </div>
+
+        <div class="wallet-box" id="walletBox" hidden>
+          <button type="button" class="btn quiet" id="walletBtn"></button>
+          <div class="dim" style="font-size:13px" id="walletNote"></div>
+        </div>
+
+        <div class="dim" style="font-size:13px" id="pointsEarnHint" hidden></div>
+        <div class="note" id="hint" style="font-size:14px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="preorderExplain" hidden>
+  <div class="wrap">
+    <h2><span data-l="ru">Как работает предзаказ</span><span data-l="en">How pre-order works</span></h2>
+    <div class="rule"></div>
+    <div class="grid">
+      <div class="card">
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3><span data-l="ru">Лицензия сразу в аккаунте</span><span data-l="en">Licence attached right away</span></h3>
+        <p data-l="ru">После оплаты предзаказ сразу закрепляется за вашим аккаунтом Pixset Studio — цена фиксируется и не вырастет к релизу.</p>
+        <p data-l="en">Right after payment, your pre-order is tied to your Pixset Studio account — your price is locked in until release.</p>
+      </div>
+      <div class="card">
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/></svg>
+        </div>
+        <h3><span data-l="ru">Бонусы и тема сайта</span><span data-l="en">Bonuses and site theme</span></h3>
+        <p data-l="ru">Оформление сайта в стиле игры и заявленные бонусы предзаказа открываются на аккаунте сразу после подтверждения.</p>
+        <p data-l="en">Any game-themed site appearance and stated pre-order bonuses unlock on your account as soon as it is confirmed.</p>
+      </div>
+      <div class="card">
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <h3><span data-l="ru">Автоматический доступ на релизе</span><span data-l="en">Automatic access on launch</span></h3>
+        <p data-l="ru">В день выхода игры сборки и запуск откроются автоматически на всех устройствах. Возврат до релиза возможен по условиям оферты.</p>
+        <p data-l="en">On release day, downloads and play access unlock automatically on every device. Pre-launch refunds follow our public offer.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="row">
+      <div>© 2022–2026 Pixset Studio</div>
+      <div>
+        <a href="/"><span data-l="ru">Главная</span><span data-l="en">Home</span></a> ·
+        <a href="/store"><span data-l="ru">Магазин</span><span data-l="en">Store</span></a> ·
+        <a href="/account"><span data-l="ru">Аккаунт</span><span data-l="en">Account</span></a>
+      </div>
+    </div>
+  </div>
+  <!-- legal -->
+    <div class="legal-line">
+      <a href="/legal/offer/"><span data-l="ru">Оферта</span><span data-l="en">Offer</span></a>
+      <a href="/legal/terms/"><span data-l="ru">Соглашение</span><span data-l="en">Terms</span></a>
+      <a href="/legal/privacy/"><span data-l="ru">Конфиденциальность</span><span data-l="en">Privacy</span></a>
+      <a href="/legal/contacts/"><span data-l="ru">Контакты и реквизиты</span><span data-l="en">Contacts</span></a>
+    </div>
+  <!-- /legal -->
+</footer>
+
+<script src="/assets/studio.js"></script>
+<script src="/assets/pixset-rates.js"></script>
+<script src="/assets/pixset-me.js?v=822f1690"></script>
+<script type="module">
+import {
+  supabase, getGames, getEntitlements, getProfile, startPayment, getSettings,
+  detectCountry, formatPrice, formatReleaseWindow, getGameSaleStatus,
+  humanError, promoPreview, promoRedeem, getWallet, getPoints, payWithWallet,
+  hasPaidPendingOrder,
+} from '/assets/pixset-auth.js?v=822f1690';
+import { loadSales, salePriceHtml, saleBadgeHtml } from '/assets/pixset-sales.js';
+
+const $ = (id) => document.getElementById(id);
+const bi = (ru, en) => `<span data-l="ru">${ru}</span><span data-l="en">${en}</span>`;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const L = (ru, en) => (window.PixsetLang ? window.PixsetLang.L(ru, en) : ru);
+
+const GAMEPAD_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>';
+const CLOCK_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
+const CALENDAR_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+const GIFT_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
+const TAG_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+
+const FALLBACK_COVERS = { hearthhold: '/Hearthhold/assets/logo-cover.jpg' };
+const FALLBACK_ICONS = {
+  'byte-blaster': '/byte-blaster/assets/logo.png',
+  'hearthhold': '/Hearthhold/assets/logo.png',
+};
+const FALLBACK_PAGES = {
+  'byte-blaster': '/byte-blaster/',
+  'hearthhold': '/Hearthhold/',
+};
+const FALLBACK_FEATURES = {
+  'byte-blaster': [
+    ['110 уровней в 11 мирах', '110 levels across 11 worlds'],
+    ['Онлайн-кооператив до 5 игроков', 'Online co-op for up to 5 players'],
+    ['Windows, Android и браузер', 'Windows, Android and the browser'],
+  ],
+  'hearthhold': [
+    ['Живой воксельный 3D-мир и смена сезонов', 'Living 3D voxel world and changing seasons'],
+    ['Строительство крепости и управление колонией', 'Fortress building and colony management'],
+    ['Крафт, фермерство и защита поселения', 'Crafting, farming and settlement defence'],
+  ],
+};
+
+const params = new URLSearchParams(location.search);
+const GAME = (params.get('game') || '').trim().toLowerCase();
+
+let currency = detectCountry() === 'RU' ? 'RUB' : 'USD';
+let country = detectCountry();
+let session = null;
+let settings = { payments_enabled: false, support_email: 'pixset.studio.offical@gmail.com' };
+let appliedPromo = null;
+let salesMap = new Map();
+let wallet = { balance: 0 };
+let points = { balance: 0 };
+let usePoints = false;
+let baseAmountForPoints = null;
+let currentGame = null;
+let busy = false;
+
+function say(ru, en, kind = 'err') {
+  $('msg').innerHTML = bi(esc(ru), esc(en));
+  $('msg').className = `msg show ${kind}`;
+}
+
+function money(cents, cur) {
+  const v = cents / 100;
+  if (cur === 'RUB') {
+    return (Number.isInteger(v) ? v.toLocaleString('ru-RU')
+      : v.toLocaleString('ru-RU', { minimumFractionDigits: 2 })) + ' ₽';
+  }
+  return '$' + v.toFixed(2);
+}
+
+function fmtDate(iso, lang) {
+  try {
+    return new Date(iso).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB',
+      { day: 'numeric', month: 'long', year: 'numeric' });
+  } catch { return String(iso).slice(0, 10); }
+}
+
+function lockPurchase(on) {
+  busy = on;
+  for (const id of ['buyBtn', 'walletBtn', 'pointsToggle']) {
+    const el = $(id);
+    if (el) el.disabled = on;
+  }
+}
+
+function pointsDiscount() {
+  if (!usePoints || !baseAmountForPoints) return 0;
+  return Math.min(points.balance, Math.max(0, baseAmountForPoints - 100));
+}
+
+function isPreorderGame(g) {
+  return getGameSaleStatus(g) === 'preorder';
+}
+
+function renderPointsAndWallet() {
+  const discount = pointsDiscount();
+  const finalAmount = baseAmountForPoints == null ? null : baseAmountForPoints - discount;
+  const pre = isPreorderGame(currentGame);
+
+  if (session && points.balance > 0 && baseAmountForPoints != null) {
+    $('pointsBox').hidden = false;
+    $('pointsToggle').checked = usePoints;
+    const previewDiscount = usePoints ? discount
+      : Math.min(points.balance, Math.max(0, baseAmountForPoints - 100));
+    $('pointsLabel').innerHTML = bi(
+      `Списать баллы (${esc(money(points.balance, currency))}) — скидка ${esc(money(previewDiscount, currency))}`,
+      `Redeem points (${esc(money(points.balance, currency))}) — ${esc(money(previewDiscount, currency))} off`);
+  } else {
+    $('pointsBox').hidden = true;
+  }
+
+  if (session && finalAmount != null) {
+    const earn = Math.floor(finalAmount * 0.10);
+    $('pointsEarnHint').hidden = earn <= 0;
+    if (earn > 0) {
+      $('pointsEarnHint').innerHTML = bi(
+        `После оплаты начислим ${esc(money(earn, currency))} баллами.`,
+        `You'll earn ${esc(money(earn, currency))} in points after payment.`);
+    }
+  } else {
+    $('pointsEarnHint').hidden = true;
+  }
+
+  if (session && currency === 'RUB' && wallet.balance > 0 && finalAmount != null) {
+    $('walletBox').hidden = false;
+    if (wallet.balance >= finalAmount) {
+      $('walletBtn').disabled = false;
+      $('walletBtn').innerHTML = bi(
+        `${pre ? 'ПРЕДЗАКАЗАТЬ С БАЛАНСА' : 'ОПЛАТИТЬ С БАЛАНСА'} · ${esc(money(finalAmount, currency))}`,
+        `${pre ? 'PRE-ORDER FROM BALANCE' : 'PAY FROM BALANCE'} · ${esc(money(finalAmount, currency))}`);
+      $('walletNote').innerHTML = bi(
+        `На балансе ${esc(money(wallet.balance, currency))}. Без ЮKassa — лицензия закрепится сразу.`,
+        `Balance: ${esc(money(wallet.balance, currency))}. No YooKassa — your licence attaches right away.`);
+    } else {
+      $('walletBtn').disabled = true;
+      $('walletBtn').innerHTML = bi('ОПЛАТИТЬ С БАЛАНСА', 'PAY FROM BALANCE');
+      $('walletNote').innerHTML = bi(
+        `На балансе ${esc(money(wallet.balance, currency))} — не хватает ${esc(money(finalAmount - wallet.balance, currency))}. <a href="/account/#wallet">Пополнить</a>`,
+        `Balance: ${esc(money(wallet.balance, currency))} — ${esc(money(finalAmount - wallet.balance, currency))} short. <a href="/account/#wallet">Top up</a>`);
+    }
+  } else {
+    $('walletBox').hidden = true;
+  }
+}
+
+function paintPrice(game) {
+  currentGame = game;
+  if (appliedPromo) { renderPointsAndWallet(); return; }
+
+  const pre = isPreorderGame(game);
+  const relRu = pre ? formatReleaseWindow(game, 'ru') : '';
+  const relEn = pre ? formatReleaseWindow(game, 'en') : '';
+  const sale = salesMap.get(game.slug + ':' + currency);
+  const baseTextRu = pre ? `предзаказ · выход: ${relRu}` : 'навсегда, без подписок';
+  const baseTextEn = pre ? `pre-order · release: ${relEn}` : 'forever, no subscriptions';
+
+  if (!sale) {
+    const p = formatPrice(game, currency);
+    const local = (currency === 'USD' && window.PixsetRates && game.price_usd != null)
+      ? window.PixsetRates.hint(game.price_usd, country, L('ru', 'en')) : '';
+    $('price').innerHTML = esc(p || '—')
+      + (local ? ` <small class="dim" style="font-size:14px">(${esc(local)})</small>` : '');
+    $('priceNote').innerHTML = bi(esc(baseTextRu), esc(baseTextEn));
+    baseAmountForPoints = currency === 'RUB' ? game.price_rub : game.price_usd;
+    renderPointsAndWallet();
+    return;
+  }
+  const local = (currency === 'USD' && window.PixsetRates)
+    ? window.PixsetRates.hint(sale.price_sale, country, L('ru', 'en')) : '';
+  $('price').innerHTML = salePriceHtml(sale, currency)
+    + (local ? ` <small class="dim" style="font-size:14px">(${esc(local)})</small>` : '');
+  $('priceNote').innerHTML = `<b>${saleBadgeHtml(sale)}</b> · ` + bi(esc(baseTextRu), esc(baseTextEn));
+  baseAmountForPoints = sale.price_sale;
+  renderPointsAndWallet();
+}
+
+function paintGameShowcase(game) {
+  const status = getGameSaleStatus(game);
+  const isPre = status === 'preorder';
+  const cover = game.cover_url || FALLBACK_COVERS[game.slug] || '';
+  const icon = game.icon_url || FALLBACK_ICONS[game.slug] || '';
+  const pageUrl = (game.page_url && !/\/buy\/?(\?|$)/i.test(game.page_url))
+    ? game.page_url : (FALLBACK_PAGES[game.slug] || '');
+
+  $('gameCard').classList.toggle('is-preorder', isPre);
+  $('payCard').classList.toggle('is-preorder', isPre);
+  $('preorderExplain').hidden = !isPre;
+
+  $('kicker').innerHTML = isPre
+    ? bi('Предзаказ игры', 'Game pre-order')
+    : status === 'announcement'
+      ? bi('Анонс студии', 'Studio announcement')
+      : bi('Покупка игры', 'Game purchase');
+  $('pageHeading').innerHTML = isPre
+    ? bi(`Предзаказ «${esc(game.title)}»`, `Pre-order “${esc(game.title)}”`)
+    : bi(esc(game.title), esc(game.title));
+  document.title = (isPre ? 'Предзаказ ' : '') + game.title + ' — Pixset Studio';
+
+  if (cover) {
+    $('coverWrap').hidden = false;
+    $('coverWrap').innerHTML = `<img src="${esc(cover)}" alt="" onerror="this.closest('.buy-cover').hidden=true">`;
+  } else {
+    $('coverWrap').hidden = true;
+  }
+
+  $('gameIcon').innerHTML = icon
+    ? `<img src="${esc(icon)}" alt="${esc(game.title)}" onerror="this.remove()">`
+    : GAMEPAD_SVG;
+  $('gameTitle').textContent = game.title;
+
+  const tagRu = game.tagline || '';
+  const tagEn = game.tagline_en || game.tagline || '';
+  $('gameTagline').innerHTML = bi(esc(tagRu), esc(tagEn));
+
+  if (isPre) {
+    const relRu = formatReleaseWindow(game, 'ru');
+    const relEn = formatReleaseWindow(game, 'en');
+    const relIcon = game.announcement_mode === 'soon' ? CLOCK_SVG : CALENDAR_SVG;
+    $('preorderStrip').hidden = false;
+    $('preorderStrip').innerHTML =
+      `<span class="preorder-tag">${TAG_SVG}${bi('Предзаказ', 'Pre-order')}</span>`
+      + `<span class="preorder-when">${relIcon}${bi('Выход: ' + esc(relRu), 'Release: ' + esc(relEn))}</span>`;
+  } else {
+    $('preorderStrip').hidden = true;
+  }
+
+  const bonusRu = isPre ? (game.preorder_bonus_ru || '') : '';
+  const bonusEn = isPre ? (game.preorder_bonus_en || bonusRu) : '';
+  if (isPre && (bonusRu || bonusEn)) {
+    $('preorderBonusBox').hidden = false;
+    $('preorderBonusBox').innerHTML =
+      `${GIFT_SVG}<div><b>${bi('Бонус предзаказа', 'Pre-order bonus')}</b>`
+      + `<div>${bi(esc(bonusRu || bonusEn), esc(bonusEn || bonusRu))}</div></div>`;
+  } else {
+    $('preorderBonusBox').hidden = true;
+  }
+
+  const featsRu = Array.isArray(game.features_ru) && game.features_ru.length
+    ? game.features_ru : (FALLBACK_FEATURES[game.slug] || []).map((f) => f[0]);
+  const featsEn = Array.isArray(game.features_en) && game.features_en.length
+    ? game.features_en : (FALLBACK_FEATURES[game.slug] || []).map((f) => f[1]);
+  const count = Math.max(featsRu.length, featsEn.length);
+  if (count > 0) {
+    $('gameFeats').hidden = false;
+    $('gameFeats').innerHTML = Array.from({ length: count }, (_, i) => {
+      const r = featsRu[i] || featsEn[i] || '';
+      const e = featsEn[i] || featsRu[i] || '';
+      return `<li>${bi(esc(r), esc(e))}</li>`;
+    }).join('');
+  } else {
+    $('gameFeats').hidden = true;
+  }
+
+  if (pageUrl) {
+    $('gamePageWrap').hidden = false;
+    $('gamePageLink').href = pageUrl;
+  } else {
+    $('gamePageWrap').hidden = true;
+  }
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* fallback */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
+
+const PROMO_REASONS = {
+  not_found:     ['Такого промокода нет', 'No such promo code'],
+  inactive:      ['Промокод отключён', 'This code is switched off'],
+  not_started:   ['Промокод ещё не действует', 'This code is not active yet'],
+  expired:       ['Срок действия промокода истёк', 'This code has expired'],
+  used_up:       ['Промокод уже разобрали', 'This code has run out'],
+  already_used:  ['Вы уже пользовались этим промокодом', 'You have already used this code'],
+  wrong_game:    ['Промокод для другой игры', 'This code is for another game'],
+  already_owned: ['Игра и так открыта на вашем аккаунте', 'The game is already on your account'],
+};
+
+function promoSay(ru, en, kind) {
+  $('promoRes').innerHTML = bi(ru, en);
+  $('promoRes').className = 'promo-res ' + kind;
+}
+
+function setPrimaryLabel(ru, en) {
+  const btn = $('buyBtn');
+  if (btn) btn.innerHTML = bi(ru, en);
+}
+
+async function render() {
+  if (!GAME) {
+    $('loadingBox').hidden = true;
+    $('notFoundBox').hidden = false;
+    return;
+  }
+
+  const games = await getGames();
+  const game = games.find((g) => g.slug === GAME);
+  $('loadingBox').hidden = true;
+  if (!game) {
+    $('notFoundBox').hidden = false;
+    return;
+  }
+
+  currentGame = game;
+  $('checkoutLayout').hidden = false;
+  paintGameShowcase(game);
+
+  const status = getGameSaleStatus(game);
+  const pageUrl = (game.page_url && !/\/buy\/?(\?|$)/i.test(game.page_url))
+    ? game.page_url : (FALLBACK_PAGES[game.slug] || '/store');
+
+  // 1. Игра в статусе «Анонс»: продажа и предзаказ ещё не открыты.
+  if (status === 'announcement') {
+    const relRu = formatReleaseWindow(game, 'ru');
+    const relEn = formatReleaseWindow(game, 'en');
+    const relIcon = game.announcement_mode === 'soon' ? CLOCK_SVG : CALENDAR_SVG;
+    $('promoBox').hidden = true;
+    $('pointsBox').hidden = true;
+    $('walletBox').hidden = true;
+    $('pointsEarnHint').hidden = true;
+    $('price').innerHTML = `<span class="ann-badge">${relIcon}${bi(esc(relRu), esc(relEn))}</span>`;
+    $('priceNote').innerHTML = bi('Игра в разработке — продажи и предзаказ пока не открыты.',
+      'In development — sales and pre-orders are not open yet.');
+    $('actionSlot').innerHTML = `<a class="btn solid" href="${esc(pageUrl)}">${bi('Страница игры', 'Game page')}</a>`;
+    $('hint').innerHTML = bi('Следите за новостями на странице игры и в магазине студии.',
+      'Follow updates on the game page and in the studio store.');
+    return;
+  }
+
+  // 2. Уже куплено / предзаказано.
+  if (session) {
+    let own = null;
+    try {
+      const mine = await getEntitlements();
+      own = mine.find((e) => e.game_slug === GAME) || null;
+    } catch { /* fallback */ }
+
+    if (own) {
+      $('promoBox').hidden = true;
+      $('pointsBox').hidden = true;
+      $('walletBox').hidden = true;
+      $('pointsEarnHint').hidden = true;
+      const isPre = status === 'preorder';
+      const relRu = isPre ? formatReleaseWindow(game, 'ru') : '';
+      const relEn = isPre ? formatReleaseWindow(game, 'en') : '';
+      $('price').innerHTML = `<span class="badge solid">${
+        isPre ? bi('Предзаказ оформлен', 'Pre-ordered') : bi('Куплено', 'Owned')
+      }</span>`;
+      $('priceNote').innerHTML = own.expires_at
+        ? bi(`Доступ открыт до ${fmtDate(own.expires_at, 'ru')}`, `Access open until ${fmtDate(own.expires_at, 'en')}`)
+        : isPre
+          ? bi(`Ожидаемый выход: ${esc(relRu)}. Игра откроется автоматически в день релиза.`,
+               `Expected release: ${esc(relEn)}. The game will unlock automatically on launch day.`)
+          : bi('Игра уже на вашем аккаунте', 'Already on your account');
+      $('actionSlot').innerHTML =
+        `<a class="btn solid" href="${esc(pageUrl)}">${
+          isPre ? bi('Страница игры', 'Game page') : bi('К игре', 'Go to game')
+        }</a>`
+        + `<a class="btn quiet" href="/account">${bi('В аккаунт', 'Go to account')}</a>`;
+      $('hint').innerHTML = isPre
+        ? bi('Лицензия закреплена за аккаунтом. Фирменная тема игры уже доступна в настройках аккаунта.',
+             'Your licence is attached to this account. Any game theme is already available in account settings.')
+        : bi('Лицензия действует на всех устройствах, где вы вошли в аккаунт.',
+             'Your licence works on every device where you sign in.');
+      return;
+    }
+
+    let waiting = false;
+    try { waiting = await hasPaidPendingOrder(GAME); } catch { /* ignore */ }
+    if (waiting) {
+      $('promoBox').hidden = true;
+      $('pointsBox').hidden = true;
+      $('walletBox').hidden = true;
+      $('pointsEarnHint').hidden = true;
+      $('price').textContent = '';
+      $('priceNote').innerHTML = bi('Оплата получена — подтверждаем заказ', 'Payment received — confirming your order');
+      $('actionSlot').innerHTML = `<a class="btn solid" href="/account">${bi('В аккаунт', 'Go to account')}</a>`;
+      $('hint').innerHTML = bi(
+        'Платить ещё раз не нужно. Если доступ не появится в течение часа, напишите в поддержку.',
+        'No need to pay again. If access does not appear within an hour, contact support.');
+      return;
+    }
+  }
+
+  // 3. Оформление покупки или предзаказа.
+  salesMap = await loadSales();
+  paintPrice(game);
+
+  const isPre = status === 'preorder';
+  const hasPrice = (currency === 'RUB' ? game.price_rub : game.price_usd) != null;
+
+  $('promoBox').hidden = !hasPrice;
+
+  if (!hasPrice) {
+    $('actionSlot').innerHTML = `<a class="btn quiet" href="${esc(pageUrl)}">${bi('Страница игры', 'Game page')}</a>`;
+    $('hint').innerHTML = bi('Цена для вашего региона ещё уточняется.', 'Pricing for your region is not set yet.');
+    return;
+  }
+
+  if (!settings.payments_enabled) {
+    const mail = settings.support_email;
+    const safe = esc(mail);
+    const subj = isPre ? `${game.title} — предзаказ` : `${game.title} — покупка лицензии`;
+    $('actionSlot').innerHTML =
+      `<a class="btn solid" id="mailBtn" href="mailto:${safe}?subject=${encodeURIComponent(subj)}">${
+        isPre ? bi('Оформить предзаказ по почте', 'Pre-order via email') : bi('Написать нам', 'Email us')
+      }</a>`;
+    $('hint').innerHTML = bi(
+      `Оплата картой на сайте сейчас подключается. Пока ${isPre ? 'предзаказ' : 'заказ'} оформляется письмом: напишите на <b>${safe}</b> — закрепим лицензию на вашем аккаунте в тот же день.`,
+      `Card payments on the site are being connected. For now ${isPre ? 'pre-orders' : 'orders'} go by email: write to <b>${safe}</b> and we will attach the licence to your account the same day.`);
+    $('mailBtn').addEventListener('click', () => {
+      copyText(mail).then((ok) => {
+        if (ok) {
+          say(`Адрес скопирован: ${mail} — напишите нам для оформления.`,
+              `Address copied: ${mail} — write to us to complete your order.`, 'ok');
+        }
+      });
+    });
+    return;
+  }
+
+  $('actionSlot').innerHTML = `<button type="button" class="btn solid" id="buyBtn"></button>`;
+  setPrimaryLabel(
+    isPre ? 'Оформить предзаказ' : 'Купить сейчас',
+    isPre ? 'Place pre-order' : 'Buy now',
+  );
+  $('buyBtn').onclick = startCheckout;
+  $('hint').innerHTML = isPre
+    ? bi('Оплата через ЮKassa. Лицензия закрепится за аккаунтом сразу, а игра откроется автоматически в день выхода.',
+         'Payment via YooKassa. The licence attaches to your account right away, and the game unlocks automatically on launch.')
+    : bi('Оплата через ЮKassa. Доступ откроется на вашем аккаунте за несколько секунд после оплаты.',
+         'Payment via YooKassa. Access unlocks on your account within seconds after payment.');
+}
+
+async function applyPromo() {
+  const code = $('promoInput').value.trim().toUpperCase();
+  if (!code) { promoSay('Введите промокод.', 'Enter a promo code.', 'err'); return; }
+  if (!session) {
+    location.href = '/account/?next=' + encodeURIComponent(location.pathname + '?game=' + encodeURIComponent(GAME) + '&promo=' + encodeURIComponent(code));
+    return;
+  }
+  const btn = $('promoApply');
+  btn.disabled = true;
+  promoSay('Проверяем…', 'Checking…', '');
+  try {
+    const res = await promoPreview(code, GAME);
+    if (!res || !res.ok) {
+      const [ru, en] = PROMO_REASONS[res?.reason] || ['Промокод не подошёл', 'This code did not work'];
+      promoSay(ru, en, 'err');
+      appliedPromo = null;
+      if (currentGame) paintPrice(currentGame);
+      return;
+    }
+    if (res.kind === 'license') {
+      const done = await promoRedeem(code, GAME);
+      if (!done || !done.ok) {
+        const [ru, en] = PROMO_REASONS[done?.reason] || ['Промокод не подошёл', 'This code did not work'];
+        promoSay(ru, en, 'err');
+        return;
+      }
+      say('Готово — лицензия активирована на вашем аккаунте.', 'Done — licence activated on your account.', 'ok');
+      $('promoRes').innerHTML = '';
+      await render();
+      return;
+    }
+    if (res.sale_wins) {
+      appliedPromo = null;
+      if (currentGame) paintPrice(currentGame);
+      promoSay('Сейчас действует распродажа выгоднее промокода — применится её цена. Код не потрачен.',
+               'An active sale beats this code, so the sale price applies. Your code stays unused.', 'ok');
+      return;
+    }
+    appliedPromo = code;
+    $('price').innerHTML =
+      `<span class="price-was">${esc(money(res.amount_full, res.currency))}</span>`
+      + esc(money(res.amount, res.currency));
+    const off = res.percent_off ? `−${res.percent_off}%` : `−${money(res.amount_off, res.currency)}`;
+    $('priceNote').innerHTML = bi(`промокод ${esc(code)} · ${esc(off)}`, `promo code ${esc(code)} · ${esc(off)}`);
+    promoSay(`Промокод принят: ${off}. Скидка применится при оплате.`,
+             `Code accepted: ${off}. The discount applies at checkout.`, 'ok');
+    baseAmountForPoints = res.amount;
+    renderPointsAndWallet();
+  } catch (err) {
+    promoSay(esc(humanError(err)), 'Could not check the code. Please try again.', 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function startCheckout() {
+  if (!session) {
+    location.href = '/account/?next=' + encodeURIComponent(location.pathname + location.search);
+    return;
+  }
+  if (busy) return;
+  const isPre = isPreorderGame(currentGame);
+  lockPurchase(true);
+  setPrimaryLabel('Готовим оплату…', 'Preparing payment…');
+  try {
+    const { payment_url } = await startPayment(GAME, appliedPromo, usePoints);
+    say('Открываем страницу оплаты…', 'Opening the payment page…', 'ok');
+    location.href = payment_url;
+  } catch (err) {
+    say(humanError(err), 'Could not create the payment. Please try again later.');
+    lockPurchase(false);
+    setPrimaryLabel(
+      isPre ? 'Оформить предзаказ' : 'Купить сейчас',
+      isPre ? 'Place pre-order' : 'Buy now',
+    );
+  }
+}
+
+async function payWallet() {
+  if (busy) return;
+  const btn = $('walletBtn');
+  const label = btn.innerHTML;
+  lockPurchase(true);
+  btn.innerHTML = bi('Оплачиваем…', 'Paying…');
+  try {
+    const { order_id } = await payWithWallet(GAME, appliedPromo, usePoints);
+    location.href = '/thank-you/?order=' + encodeURIComponent(order_id);
+  } catch (err) {
+    say(humanError(err), 'Could not pay from balance. Please try again later.');
+    lockPurchase(false);
+    btn.innerHTML = label;
+    renderPointsAndWallet();
+  }
+}
+
+function openPromoForm(code = '') {
+  $('promoForm').hidden = false;
+  $('promoToggle').hidden = true;
+  if (code) $('promoInput').value = code;
+  $('promoInput').focus();
+}
+
+$('promoToggle').onclick = () => openPromoForm();
+$('promoApply').onclick = applyPromo;
+$('promoInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); applyPromo(); }
+});
+$('promoInput').addEventListener('input', () => {
+  if (appliedPromo && $('promoInput').value.trim().toUpperCase() !== appliedPromo) {
+    appliedPromo = null;
+    if (currentGame) paintPrice(currentGame);
+    promoSay('Нажмите «Применить», чтобы проверить код.', 'Press “Apply” to check the code.', '');
+  }
+});
+$('pointsToggle').onchange = () => {
+  usePoints = $('pointsToggle').checked;
+  if (currentGame) paintPrice(currentGame);
+  else renderPointsAndWallet();
+};
+$('walletBtn').onclick = payWallet;
+
+const [{ data }, loadedSettings] = await Promise.all([
+  supabase.auth.getSession(),
+  getSettings(),
+]);
+session = data.session;
+settings = loadedSettings;
+
+if (session) {
+  try {
+    const profile = await getProfile(session.user.id);
+    if (profile.currency) currency = profile.currency;
+    if (profile.country) country = profile.country;
+  } catch { /* fallback */ }
+  try { [wallet, points] = await Promise.all([getWallet(), getPoints()]); }
+  catch { /* zeros */ }
+}
+
+if (currency === 'USD' && window.PixsetRates) {
+  try { await window.PixsetRates.prime(); } catch { /* ignore */ }
+}
+
+try { await render(); }
+catch (err) {
+  $('loadingBox').hidden = true;
+  say(humanError(err), 'Failed to load checkout.');
+}
+
+const fromUrl = (params.get('promo') || '').trim().toUpperCase();
+if (fromUrl && !$('promoBox').hidden) {
+  openPromoForm(fromUrl);
+  if (session) await applyPromo();
+}
+</script>
+
+</body>
+</html>

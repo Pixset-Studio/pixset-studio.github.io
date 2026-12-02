@@ -300,11 +300,11 @@
     var existing = document.getElementById('hhGateBanner');
     if (existing) existing.remove();
 
-    var inSub = /\/(wiki|leaderboard|updates|music|archive|about|account)\//.test(location.pathname);
-    var archiveHref = inSub ? '../archive/' : './archive/';
+    var inSub = /\/(wiki|leaderboard|download|updates|music|archive|about|buy|thank-you|banned|account)\//.test(location.pathname);
+    var dlHref = inSub ? '../download/' : './download/';
     var msgText = curLang === 'en'
-      ? 'Hearthhold Web Edition is temporarily disabled by Pixset Studio. Download the Desktop or Android build from the archive.'
-      : 'Веб-версия Hearthhold временно отключена студией. Вы можете скачать сборку для ПК или Android в архиве.';
+      ? 'Hearthhold Web Edition is temporarily disabled by Pixset Studio. Download the Desktop or Android build from the Download page.'
+      : 'Веб-версия Hearthhold временно отключена студией. Вы можете скачать сборку для ПК или Android на странице скачивания.';
     var dlLabel = curLang === 'en' ? 'DOWNLOAD BUILDS' : 'СКАЧАТЬ СБОРКИ';
     var closeLabel = curLang === 'en' ? 'Dismiss notice' : 'Закрыть уведомление';
 
@@ -323,7 +323,7 @@
           '<span>' + msgText + '</span>' +
         '</div>' +
         '<div class="gate-banner-actions">' +
-          '<a class="btn small" href="' + archiveHref + '">' + dlLabel + '</a>' +
+          '<a class="btn small" href="' + dlHref + '">' + dlLabel + '</a>' +
           '<button type="button" class="gate-banner-close" aria-label="' + closeLabel + '">' +
             '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>' +
           '</button>' +
@@ -413,7 +413,7 @@
           return;
         }
 
-        var inSub = /\/(wiki|leaderboard|updates|music|archive|about|account)\//.test(location.pathname);
+        var inSub = /\/(wiki|leaderboard|download|updates|music|archive|about|buy|thank-you|banned|account)\//.test(location.pathname);
         var logoSrc = (inSub ? '../assets/logo.png' : './assets/logo.png');
         var lines = curLang === 'en' ? LINES_EN : LINES_RU;
 

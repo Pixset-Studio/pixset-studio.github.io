@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="/assets/studio.css">
 <style>
   /* Витрина: одна крупная карточка-герой и сетка остальных игр. */
-  .shelf { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+  .shelf { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
   @media (max-width: 860px) { .shelf { grid-template-columns: 1fr; } }
 
   .tile {
@@ -27,24 +27,63 @@
     border-radius: var(--radius); padding: 26px 24px;
     display: flex; flex-direction: column; gap: 12px;
   }
-  .tile.hero { border-color: var(--line-2); min-height: 300px; justify-content: flex-end; }
-  .tile.soon { opacity: .75; }
+  .tile.hero { border-color: var(--line-2); }
+  .tile.is-ann { border-color: var(--line-2); }
+  .tile.is-preorder { border-color: var(--y); }
   .tile h3 { margin: 0; }
+  .tile-head { display: flex; align-items: center; gap: 14px; }
+  .game-ico {
+    width: 48px; height: 48px; flex: 0 0 48px;
+    border-radius: var(--radius); border: 1px solid var(--line-2);
+    background: var(--bg-2); overflow: hidden;
+    display: grid; place-items: center; color: var(--y);
+  }
+  .game-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .tile .title {
     font-family: var(--font-head); font-weight: var(--head-weight);
     font-size: clamp(22px, 3vw, 34px); letter-spacing: var(--head-spacing);
-    text-transform: var(--head-transform); color: #fff;
+    text-transform: var(--head-transform); color: #fff; line-height: 1.1;
   }
   .tile .feats {
     list-style: none; font-family: var(--font-mono); font-size: 13px;
     color: var(--text-dim); line-height: 1.9;
   }
   .tile .feats li::before { content: '▸ '; color: var(--y); }
-  .buyline { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+  .buyline { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
   .price {
     font-family: var(--font-head); font-weight: var(--head-weight);
     font-size: clamp(24px, 3.4vw, 34px); color: var(--y);
   }
+  .ann-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border: 1px solid var(--y); border-radius: var(--radius);
+    background: var(--bg-2); color: var(--y);
+    font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  .ann-badge svg { flex: 0 0 auto; }
+  .preorder-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .preorder-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: var(--radius);
+    background: var(--y); color: #0a0a0a;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  .preorder-when {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: var(--radius);
+    border: 1px solid var(--line-2); background: var(--bg-2); color: var(--text);
+    font-family: var(--font-mono); font-size: 12px;
+  }
+  .preorder-when svg, .preorder-bonus svg { color: var(--y); flex: 0 0 auto; }
+  .preorder-bonus {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 9px 12px; border-radius: var(--radius);
+    border: 1px solid var(--line-2); background: var(--bg-2);
+    font-size: 13px; color: var(--text); line-height: 1.45;
+  }
+  .card .ico { display: inline-flex; align-items: center; color: var(--y); }
   .cover {
     aspect-ratio: 16 / 9; border-radius: var(--radius); margin-bottom: 6px;
     background: var(--bg-2); border: 1px solid var(--line);
@@ -59,9 +98,11 @@
 try{var t=localStorage.getItem('pixsetTheme');
 /* Тема Byte Blaster открыта владельцам лицензии. Ответ сервера кэширован
    (pixsetOwnsBB): сюда, до первой отрисовки, сетевой запрос не успеет. */
-var own=false;try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');own=!!(o&&o.own);}catch(e2){}
-if(t==='byteblaster'&&!own)t='industrial';
-if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster')t='industrial';
+var owned=[];try{var g=JSON.parse(localStorage.getItem('pixsetOwnedGames')||'null');if(g&&Array.isArray(g.slugs))owned=g.slugs;}catch(e2){}
+try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');if(o&&o.own&&owned.indexOf('byte-blaster')===-1)owned.push('byte-blaster');}catch(e3){}
+if(t==='byteblaster'&&owned.indexOf('byte-blaster')===-1)t='industrial';
+if(t==='hearthhold'&&owned.indexOf('hearthhold')===-1)t='industrial';
+if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster'&&t!=='hearthhold')t='industrial';
 d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial');}
 try{var l=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('bbSiteLang');
 if(l!=='ru'&&l!=='en'){var b=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';
@@ -109,7 +150,13 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
           <a href="/wikipedia/collaboration">Pixset Studio × ORS</a>
         </span>
       </span>
-      <a href="/byte-blaster/">Byte Blaster</a>
+      <span class="has-sub" data-games-menu>
+        <button type="button" class="nav-trigger" aria-haspopup="true" aria-expanded="false"><span data-l="ru">Игры</span><span data-l="en">Games</span><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <span class="sub" data-game-tabs-host>
+          <a href="/byte-blaster/" data-game-tab="byte-blaster">Byte Blaster</a>
+          <a href="/Hearthhold/" data-game-tab="hearthhold">Hearthhold</a>
+        </span>
+      </span>
       <a href="/players/"><span data-l="ru">Игроки</span><span data-l="en">Players</span></a>
       <a href="/online/"><span data-l="ru">Онлайн</span><span data-l="en">Online</span></a>
       <a href="/store" class="cta" aria-current="page"><span data-l="ru">Магазин</span><span data-l="en">Store</span></a>
@@ -122,7 +169,13 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
   <a href="/"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
   <a href="/#about"><span data-l="ru">О нас</span><span data-l="en">About us</span></a>
   <a href="/wikipedia"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
-  <a href="/byte-blaster/">Byte Blaster</a>
+  <span class="mob-group" data-games-menu-mobile>
+    <button type="button" class="mob-group-btn" aria-expanded="false"><span><span data-l="ru">Игры</span><span data-l="en">Games</span></span><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+    <span class="mob-sub" data-game-tabs-host hidden>
+      <a href="/byte-blaster/" data-game-tab="byte-blaster">Byte Blaster</a>
+      <a href="/Hearthhold/" data-game-tab="hearthhold">Hearthhold</a>
+    </span>
+  </span>
   <a href="/players/"><span data-l="ru">Игроки</span><span data-l="en">Players</span></a>
   <a href="/online/"><span data-l="ru">Онлайн</span><span data-l="en">Online</span></a>
   <a href="/store"><span data-l="ru">Магазин</span><span data-l="en">Store</span></a>
@@ -158,25 +211,33 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
     <div class="rule"></div>
     <div class="grid">
       <div class="card">
-        <div class="ico">🔑</div>
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+        </div>
         <h3><span data-l="ru">Сначала аккаунт</span><span data-l="en">An account first</span></h3>
         <p data-l="ru">Лицензия ложится на аккаунт студии, а не на устройство, — поэтому войти нужно до оплаты. Вход по почте или по нику.</p>
         <p data-l="en">The licence belongs to your studio account, not to a device — so you sign in before paying. By email or nickname.</p>
       </div>
       <div class="card">
-        <div class="ico">💳</div>
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        </div>
         <h3><span data-l="ru">Оплата на стороне ЮKassa</span><span data-l="en">Payment on YooKassa</span></h3>
         <p data-l="ru">Цена окончательная, в рублях. Данные карты вводятся на защищённой странице платёжного сервиса — студия их не видит.</p>
         <p data-l="en">The price is final, in roubles. Card details are entered on the payment provider's secure page — the studio never sees them.</p>
       </div>
       <div class="card">
-        <div class="ico">⚡</div>
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </div>
         <h3><span data-l="ru">Доступ сразу</span><span data-l="en">Instant access</span></h3>
         <p data-l="ru">Игра открывается автоматически за несколько секунд после оплаты. Ключ вводить не нужно, чек приходит на почту.</p>
         <p data-l="en">The game unlocks automatically within seconds of payment. No key to enter; the receipt arrives by email.</p>
       </div>
       <div class="card">
-        <div class="ico">♾️</div>
+        <div class="ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg>
+        </div>
         <h3><span data-l="ru">Навсегда и везде</span><span data-l="en">Forever, everywhere</span></h3>
         <p data-l="ru">Без подписок и без ограничения на число устройств. Приложения для Windows и Android скачиваются бесплатно.</p>
         <p data-l="en">No subscriptions, no device limit. The Windows and Android apps are free to download.</p>
@@ -208,7 +269,8 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
       <div>
         <a href="/"><span data-l="ru">Главная</span><span data-l="en">Home</span></a> ·
         <a href="/account"><span data-l="ru">Аккаунт</span><span data-l="en">Account</span></a> ·
-        <a href="/byte-blaster/">Byte Blaster</a>
+        <a href="/byte-blaster/">Byte Blaster</a> ·
+        <a href="/Hearthhold/">Hearthhold</a>
       </div>
     </div>
   </div>
@@ -228,19 +290,37 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
 <script type="module">
 import {
   supabase, getGames, getEntitlements, getProfile, getSettings,
-  detectCountry, formatPrice, humanError,
+  detectCountry, formatPrice, formatAnnouncement, formatReleaseWindow,
+  getGameSaleStatus, getGameCheckoutHref, humanError,
 } from '/assets/pixset-auth.js?v=822f1690';
 import { loadSales, salePriceHtml, saleBadgeHtml } from '/assets/pixset-sales.js';
 
 const $ = (id) => document.getElementById(id);
 
+const GAMEPAD_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>';
+const CLOCK_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
+const CALENDAR_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+const STAR_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+const GIFT_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>';
+
 // У игры может быть свой сайт со своей страницей покупки — тогда «Купить» ведёт
-// туда: там подробности и оформление в стиле игры. Оплату всё равно проводит
-// один и тот же сервер, лицензия ложится на тот же аккаунт.
-const OWN_PAGES = { 'byte-blaster': '/byte-blaster/buy/' };
-const COVERS = { 'byte-blaster': '/byte-blaster/assets/banner.png' };
-// Пары «по-русски / по-английски»: витрину строит JS, атрибутом data-l тут не
-// обойтись. Язык страницы читаем через PixsetLang (см. assets/studio.js).
+// туда: там подробности и оформление в стиле игры. Поля из базы (page_url,
+// cover_url, icon_url, features_ru/en) имеют приоритет над этими значениями.
+const OWN_PAGES = {
+  'byte-blaster': '/byte-blaster/buy/',
+  'hearthhold': '/Hearthhold/buy/',
+};
+const GAME_PAGES = {
+  'byte-blaster': '/byte-blaster/',
+  'hearthhold': '/Hearthhold/',
+};
+const COVERS = {
+  'hearthhold': '/Hearthhold/assets/logo-cover.jpg',
+};
+const ICONS = {
+  'byte-blaster': '/byte-blaster/assets/logo.png',
+  'hearthhold': '/Hearthhold/assets/logo.png',
+};
 const FEATURES = {
   'byte-blaster': [
     ['110 уровней в 11 мирах', '110 levels across 11 worlds'],
@@ -248,11 +328,16 @@ const FEATURES = {
     ['Бесконечный режим и хардкор', 'Endless mode and hardcore'],
     ['Windows, Android и браузер', 'Windows, Android and the browser'],
   ],
+  'hearthhold': [
+    ['Живой воксельный 3D-мир и смена сезонов', 'Living 3D voxel world and changing seasons'],
+    ['Строительство крепости и управление колонией', 'Fortress building and colony management'],
+    ['Крафт, фермерство и защита поселения', 'Crafting, farming and settlement defence'],
+  ],
 };
-// Подзаголовок игры лежит в базе одной строкой по-русски. Перевод держим
-// здесь, а не заводим вторую колонку: игр всего одна витрина, и менять схему
-// боевой базы ради подписи не стоит. Незнакомой игре достанется её строка.
-const TAGLINES = { 'byte-blaster': 'Hack the GRID network' };
+const TAGLINES = {
+  'byte-blaster': 'Hack the GRID network',
+  'hearthhold': 'An atmospheric colony survival simulator in a living 3D voxel world',
+};
 
 const L = (ru, en) => (window.PixsetLang ? window.PixsetLang.L(ru, en) : ru);
 
@@ -274,50 +359,108 @@ function say(text, kind = 'err') {
   $('msg').className = `msg show ${kind}`;
 }
 
+function gameFeaturesHtml(game) {
+  const isEn = L('ru', 'en') === 'en';
+  const dbList = isEn
+    ? (Array.isArray(game.features_en) && game.features_en.length ? game.features_en : game.features_ru)
+    : game.features_ru;
+  if (Array.isArray(dbList) && dbList.length) {
+    return dbList.filter(Boolean).map((f) => `<li>${esc(f)}</li>`).join('');
+  }
+  return (FEATURES[game.slug] || []).map((f) => `<li>${esc(L(f[0], f[1]))}</li>`).join('');
+}
+
 function tile(game, owned, isHero) {
-  const sale = sales.get(game.slug + ':' + currency) || null;
-  const price = formatPrice(game, currency);
-  // Долларовая цена мало что говорит тому, кто считает в тенге или злотых —
-  // рядом ставим примерную сумму по сегодняшнему курсу. Для рублей не нужно:
-  // там цена и так своя.
-  const local = (currency === 'USD' && window.PixsetRates)
-    ? window.PixsetRates.hint(sale ? sale.price_sale : game.price_usd, country, L('ru', 'en')) : '';
-  const feats = (FEATURES[game.slug] || []).map((f) => `<li>${esc(L(f[0], f[1]))}</li>`).join('');
-  const cover = COVERS[game.slug];
-  const href = OWN_PAGES[game.slug] || '#';
+  const status = getGameSaleStatus(game);
+  const isAnn = status === 'announcement';
+  const isPre = status === 'preorder';
+  const lang = L('ru', 'en');
+  const sale = isAnn ? null : (sales.get(game.slug + ':' + currency) || null);
+  const price = isAnn ? null : formatPrice(game, currency);
+  const annLabel = isAnn ? formatAnnouncement(game, lang) : null;
+  const relLabel = isPre ? formatReleaseWindow(game, lang) : null;
+  const local = (!isAnn && currency === 'USD' && window.PixsetRates)
+    ? window.PixsetRates.hint(sale ? sale.price_sale : game.price_usd, country, lang) : '';
+  const feats = gameFeaturesHtml(game);
+  const cover = game.cover_url || COVERS[game.slug] || '';
+  const icon = game.icon_url || ICONS[game.slug] || '';
+  const infoHref = (game.page_url && !/\/buy\/?(\?|$)/i.test(game.page_url))
+    ? game.page_url : (GAME_PAGES[game.slug] || '');
+  const checkoutHref = getGameCheckoutHref(game, OWN_PAGES);
+  const playHref = game.slug === 'byte-blaster'
+    ? '/byte-blaster/game/'
+    : game.slug === 'hearthhold'
+      ? '/Hearthhold/game/'
+      : (infoHref || game.page_url || '/');
+  const relIcon = game.announcement_mode === 'soon' ? CLOCK_SVG : CALENDAR_SVG;
+  const bonusText = isPre
+    ? (lang === 'en' ? (game.preorder_bonus_en || game.preorder_bonus_ru || '') : (game.preorder_bonus_ru || game.preorder_bonus_en || ''))
+    : '';
+
+  const priceBlock = `<span class="price">${sale ? salePriceHtml(sale, currency) : (price || '—')}${
+    local ? ` <small class="dim" style="font-size:13px">(${esc(local)})</small>` : ''}</span>`;
+
+  const actionHtml = owned
+    ? (isPre
+        ? `<span class="badge solid">${esc(L('Предзаказано', 'Pre-ordered'))}</span>
+           ${infoHref ? `<a class="btn quiet" href="${esc(infoHref)}">${esc(L('Подробнее', 'Learn more'))}</a>` : ''}`
+        : `<span class="badge solid">${esc(L('Куплено', 'Owned'))}</span>
+           <a class="btn quiet" href="${esc(playHref)}">${esc(L('Играть', 'Play'))}</a>`)
+    : isAnn
+      ? `<span class="ann-badge">${relIcon}<span>${esc(annLabel)}</span></span>
+         ${infoHref ? `<a class="btn quiet" href="${esc(infoHref)}">${esc(L('Подробнее', 'Learn more'))}</a>` : ''}`
+      : isPre
+        ? `${priceBlock}
+           <a class="btn solid" href="${esc(checkoutHref)}">${esc(L('Предзаказать', 'Pre-order'))}</a>
+           ${infoHref && infoHref !== checkoutHref ? `<a class="btn quiet" href="${esc(infoHref)}">${esc(L('Подробнее', 'Learn more'))}</a>` : ''}`
+        : `${priceBlock}
+           <a class="btn solid" href="${esc(checkoutHref)}">${esc(L('Купить', 'Buy'))}</a>
+           ${infoHref && infoHref !== checkoutHref ? `<a class="btn quiet" href="${esc(infoHref)}">${esc(L('Подробнее', 'Learn more'))}</a>` : ''}`;
 
   return `
-    <div class="tile ${isHero ? 'hero' : ''}">
+    <div class="tile ${isHero ? 'hero' : ''} ${isAnn ? 'is-ann' : ''} ${isPre ? 'is-preorder' : ''}" data-game-slug="${esc(game.slug)}" data-sale-status="${esc(status)}">
       ${cover
         ? `<div class="cover"><img src="${esc(cover)}" alt=""
              onerror="this.closest('.cover').remove()"></div>`
         : ''}
-      <div class="title">${esc(game.title)}</div>
-      <p class="dim" style="margin:0">${esc(L(game.tagline || '',
-        TAGLINES[game.slug] || game.tagline || ''))}</p>
-      ${isHero && feats ? `<ul class="feats">${feats}</ul>` : ''}
-      <div class="buyline">
-        ${owned
-          ? `<span class="badge solid">${esc(L('Куплено', 'Owned'))}</span>
-             <a class="btn quiet" href="/byte-blaster/game/">${esc(L('Играть', 'Play'))}</a>`
-          : `<span class="price">${sale ? salePriceHtml(sale, currency) : (price || '—')}${
-               local ? ` <small class="dim" style="font-size:13px">(${esc(local)})</small>` : ''}</span>
-             <a class="btn solid" href="${esc(href)}">${esc(L('Купить', 'Buy'))}</a>`}
+      <div class="tile-head">
+        <div class="game-ico">${icon
+          ? `<img src="${esc(icon)}" alt="${esc(game.title)}" onerror="this.remove()">`
+          : GAMEPAD_SVG}</div>
+        <div class="title">${esc(game.title)}</div>
       </div>
-      ${!owned && sale ? `<div class="note" style="margin-top:4px;font-size:14px"><b>${saleBadgeHtml(sale)}</b></div>` : ''}
-      ${!owned && !settings.payments_enabled ? offlineNote() : ''}
+      ${isPre
+        ? `<div class="preorder-bar">
+             <span class="preorder-tag">${STAR_SVG}<span>${esc(L('Предзаказ', 'Pre-order'))}</span></span>
+             <span class="preorder-when">${relIcon}<span>${esc(L('Выход: ', 'Release: ') + relLabel)}</span></span>
+           </div>`
+        : ''}
+      <p class="dim" style="margin:0">${esc(L(game.tagline || '',
+        game.tagline_en || TAGLINES[game.slug] || game.tagline || ''))}</p>
+      ${bonusText
+        ? `<div class="preorder-bonus">${GIFT_SVG}<span><b>${esc(L('Бонус предзаказа:', 'Pre-order bonus:'))}</b> ${esc(bonusText)}</span></div>`
+        : ''}
+      ${isHero && feats ? `<ul class="feats">${feats}</ul>` : ''}
+      <div class="buyline">${actionHtml}</div>
+      ${!owned && !isAnn && sale ? `<div class="note" style="margin-top:4px;font-size:14px"><b>${saleBadgeHtml(sale)}</b></div>` : ''}
+      ${!owned && !isAnn && !settings.payments_enabled ? offlineNote(isPre) : ''}
     </div>`;
 }
 
 /** Пока оплата картой подключается, заказ оформляется письмом. */
-function offlineNote() {
+function offlineNote(isPre = false) {
   const mail = esc(settings.support_email);
   return `<div class="note" style="margin-top:4px;font-size:14px">
-      ${esc(L('Оплата картой на сайте сейчас подключается. Пока заказ оформляется письмом:',
-              'Card payments on the site are being connected. For now orders go by email:'))}
+      ${esc(L(
+        isPre
+          ? 'Оплата картой на сайте сейчас подключается. Пока предзаказ оформляется письмом:'
+          : 'Оплата картой на сайте сейчас подключается. Пока заказ оформляется письмом:',
+        isPre
+          ? 'Card payments on the site are being connected. For now pre-orders go by email:'
+          : 'Card payments on the site are being connected. For now orders go by email:'))}
       <a href="mailto:${mail}">${mail}</a> —
-      ${esc(L('откроем полную версию на вашем аккаунте в тот же день.',
-              'we will unlock the full version on your account the same day.'))}
+      ${esc(L('закрепим лицензию на вашем аккаунте в тот же день.',
+              'we will attach the licence to your account the same day.'))}
     </div>`;
 }
 

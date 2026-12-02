@@ -22,9 +22,11 @@
 try{var t=localStorage.getItem('pixsetTheme');
 /* Тема Byte Blaster открыта владельцам лицензии. Ответ сервера кэширован
    (pixsetOwnsBB): сюда, до первой отрисовки, сетевой запрос не успеет. */
-var own=false;try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');own=!!(o&&o.own);}catch(e2){}
-if(t==='byteblaster'&&!own)t='industrial';
-if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster')t='industrial';
+var owned=[];try{var g=JSON.parse(localStorage.getItem('pixsetOwnedGames')||'null');if(g&&Array.isArray(g.slugs))owned=g.slugs;}catch(e2){}
+try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');if(o&&o.own&&owned.indexOf('byte-blaster')===-1)owned.push('byte-blaster');}catch(e3){}
+if(t==='byteblaster'&&owned.indexOf('byte-blaster')===-1)t='industrial';
+if(t==='hearthhold'&&owned.indexOf('hearthhold')===-1)t='industrial';
+if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster'&&t!=='hearthhold')t='industrial';
 d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial');}
 try{var l=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('bbSiteLang');
 if(l!=='ru'&&l!=='en'){var b=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';
@@ -60,7 +62,13 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
           <a href="/wikipedia/collaboration">Pixset Studio × ORS</a>
         </span>
       </span>
-      <a href="/byte-blaster/">Byte Blaster</a>
+      <span class="has-sub" data-games-menu>
+        <button type="button" class="nav-trigger" aria-haspopup="true" aria-expanded="false"><span data-l="ru">Игры</span><span data-l="en">Games</span><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <span class="sub" data-game-tabs-host>
+          <a href="/byte-blaster/" data-game-tab="byte-blaster">Byte Blaster</a>
+          <a href="/Hearthhold/" data-game-tab="hearthhold">Hearthhold</a>
+        </span>
+      </span>
       <a href="/players/"><span data-l="ru">Игроки</span><span data-l="en">Players</span></a>
       <a href="/online/"><span data-l="ru">Онлайн</span><span data-l="en">Online</span></a>
       <a href="/store" class="cta"><span data-l="ru">Магазин</span><span data-l="en">Store</span></a>
@@ -73,7 +81,13 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
   <a href="/"><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
   <a href="/#about"><span data-l="ru">О нас</span><span data-l="en">About us</span></a>
   <a href="/wikipedia"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a>
-  <a href="/byte-blaster/">Byte Blaster</a>
+  <span class="mob-group" data-games-menu-mobile>
+    <button type="button" class="mob-group-btn" aria-expanded="false"><span><span data-l="ru">Игры</span><span data-l="en">Games</span></span><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+    <span class="mob-sub" data-game-tabs-host hidden>
+      <a href="/byte-blaster/" data-game-tab="byte-blaster">Byte Blaster</a>
+      <a href="/Hearthhold/" data-game-tab="hearthhold">Hearthhold</a>
+    </span>
+  </span>
   <a href="/players/"><span data-l="ru">Игроки</span><span data-l="en">Players</span></a>
   <a href="/online/"><span data-l="ru">Онлайн</span><span data-l="en">Online</span></a>
   <a href="/store"><span data-l="ru">Магазин</span><span data-l="en">Store</span></a>
@@ -553,7 +567,7 @@ import {
   getWallet, getPoints, startWalletTopup,
   searchPlayers, sendFriendRequest, acceptFriend, removeFriend, getFriends,
   updateAvatar, removeAvatar, avatarFromFile,
-  humanError, NICKNAME_RE,
+  formatReleaseWindow, humanError, NICKNAME_RE,
 } from '/assets/pixset-auth.js?v=822f1690';
 import {
   badgeRowHtml, badgeChipHtml, paintNickBadges, forgetNickBadges,
@@ -882,10 +896,17 @@ $('formRec').onsubmit = (e) => {
 
 $('logout').onclick = async () => {
   await logout();
-  // Права уходят вместе с сессией: сбрасываем кэш, иначе тема Byte Blaster
-  // осталась бы включённой у следующего, кто откроет сайт на этом устройстве.
-  try { localStorage.removeItem('pixsetOwnsBB'); } catch {}
-  if (window.PixsetTheme && window.PixsetTheme.current() === 'byteblaster') window.PixsetTheme.apply('industrial');
+  // Права уходят вместе с сессией: сбрасываем кэш лицензий, иначе темы игр
+  // остались бы включёнными у следующего, кто откроет сайт на этом устройстве.
+  try {
+    localStorage.removeItem('pixsetOwnsBB');
+    localStorage.removeItem('pixsetOwnedGames');
+  } catch {}
+  if (window.PixsetTheme) {
+    const cur = window.PixsetTheme.current();
+    const curObj = (window.PixsetTheme.themes || []).find((x) => x.id === cur);
+    if (curObj && curObj.needs) window.PixsetTheme.apply('industrial');
+  }
   location.reload();
 };
 
@@ -1131,12 +1152,19 @@ async function renderLibrary() {
           ? new Date(e.expires_at).toLocaleDateString(locale(),
               { day: 'numeric', month: 'long', year: 'numeric' })
           : null;
-        return `<div class="row" style="display:flex;align-items:center;gap:12px">
+        const isPre = !!g.is_preorder && !till;
+        const rel = isPre ? formatReleaseWindow(g, isEn() ? 'en' : 'ru') : null;
+        return `<div class="row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           ${gameIconHtml(g.icon_url, g.title)}
-          <b style="flex:1;min-width:0">${esc(g.title)}</b>
-          <span class="badge">${esc(till
+          <div style="flex:1;min-width:160px">
+            <b>${esc(g.title)}</b>
+            ${rel ? `<div class="dim mono" style="font-size:12px">${esc(L('Выход: ', 'Release: ') + rel)}</div>` : ''}
+          </div>
+          <span class="badge${isPre ? ' solid' : ''}">${esc(till
             ? L('Доступ до ', 'Access until ') + till
-            : L('Лицензия активна', 'Licence active'))}</span></div>`;
+            : isPre
+              ? L('Предзаказ оформлен', 'Pre-ordered')
+              : L('Лицензия активна', 'Licence active'))}</span></div>`;
       }).join('')
     : `<div class="row"><span class="dim">${esc(L(
          'Пока пусто — первый мир Byte Blaster открыт бесплатно.',
@@ -1474,24 +1502,27 @@ $('deleteAcc').onclick = async () => {
 // Права спрашиваем у самого PixsetTheme (isOpen), а не проверяем лицензию
 // заново: раньше этот список строил кнопку «Включить» для любой темы, и
 // оформление Byte Blaster включалось из настроек без всякой лицензии.
+const THEME_LOCK_SVG = '<svg class="theme-lock-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+
 function renderThemes() {
   const T = window.PixsetTheme;
   if (!T) return;
   const now = T.current();
   $('themes').innerHTML = T.themes.map((t) => {
     const open = T.isOpen ? T.isOpen(t.id) : true;
+    const reqName = t.needsTitle || L(t.ru, t.en);
     const action = t.id === now && open
       ? `<span class="badge">${esc(L('Выбрана', 'Selected'))}</span>`
       : open
         ? `<button class="btn quiet" data-theme-set="${t.id}">${esc(L('Включить', 'Use'))}</button>`
-        : `<a class="btn quiet" href="${esc(t.buy || '/store')}">${esc(L('Купить игру', 'Buy the game'))}</a>`;
+        : `<a class="btn quiet" href="${esc(t.buy || '/store')}">${esc(L('К игре', 'View game'))}</a>`;
     return `
     <div class="row">
       <div>
-        <b>${open ? '' : '🔒 '}${esc(L(t.ru, t.en))}</b>
+        <b>${open ? '' : THEME_LOCK_SVG}${esc(L(t.ru, t.en))}</b>
         <div class="dim" style="font-size:14px">${esc(open
           ? L(t.hintRu, t.hintEn)
-          : L('нужна лицензия Byte Blaster', 'requires a Byte Blaster licence'))}</div>
+          : L('нужна лицензия ' + reqName, 'requires a ' + reqName + ' licence'))}</div>
       </div>
       ${action}
     </div>`;

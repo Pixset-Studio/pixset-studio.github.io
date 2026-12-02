@@ -18,9 +18,11 @@
    оформлением и чужим алфавитом. Тот же код, что на остальных страницах. */
 (function(){var d=document.documentElement;
 try{var t=localStorage.getItem('pixsetTheme');
-var own=false;try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');own=!!(o&&o.own);}catch(e2){}
-if(t==='byteblaster'&&!own)t='industrial';
-if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster')t='industrial';
+var owned=[];try{var g=JSON.parse(localStorage.getItem('pixsetOwnedGames')||'null');if(g&&Array.isArray(g.slugs))owned=g.slugs;}catch(e2){}
+try{var o=JSON.parse(localStorage.getItem('pixsetOwnsBB')||'null');if(o&&o.own&&owned.indexOf('byte-blaster')===-1)owned.push('byte-blaster');}catch(e3){}
+if(t==='byteblaster'&&owned.indexOf('byte-blaster')===-1)t='industrial';
+if(t==='hearthhold'&&owned.indexOf('hearthhold')===-1)t='industrial';
+if(t!=='arcade'&&t!=='minimal'&&t!=='industrial'&&t!=='byteblaster'&&t!=='hearthhold')t='industrial';
 d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial');}
 try{var l=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('bbSiteLang');
 if(l!=='ru'&&l!=='en'){var b=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';
