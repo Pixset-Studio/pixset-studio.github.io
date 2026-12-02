@@ -87,11 +87,13 @@
 
       function paint() {
         var open = window.PixsetTheme.isOpen(t.id);
+        var need = t.needsTitle || t.ru || 'Byte Blaster';
         if (open) { delete item.dataset.locked; } else { item.dataset.locked = '1'; }
         item.setAttribute('aria-pressed', String(open && t.id === window.PixsetTheme.current()));
-        item.innerHTML = (open ? '' : '🔒 ') + L(t.ru, t.en) + '<small>' +
+        item.innerHTML = (open ? '' : '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-1px;margin-right:4px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>')
+          + L(t.ru, t.en) + '<small>' +
           (open ? L(t.hintRu, t.hintEn)
-                : L('нужна лицензия Byte Blaster', 'requires a Byte Blaster licence')) + '</small>';
+                : L('нужна лицензия ' + need, 'requires a ' + need + ' licence')) + '</small>';
       }
       paint();
       document.addEventListener('pixset:lang', paint);

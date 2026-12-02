@@ -6,10 +6,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   formatPrice, formatAnnouncement, formatReleaseWindow,
   getGameSaleStatus, getGameCheckoutHref,
+  STUDIO_GAME_FALLBACKS, mergeStudioGames, getCheckoutReturnPath,
 } from './pixset-store-utils.js';
 export {
   formatPrice, formatAnnouncement, formatReleaseWindow,
   getGameSaleStatus, getGameCheckoutHref,
+  STUDIO_GAME_FALLBACKS, mergeStudioGames, getCheckoutReturnPath,
 };
 
 export const SUPABASE_URL = 'https://zyjhvuhovimorpokiwty.supabase.co';
@@ -329,25 +331,28 @@ export async function publishGameStats(gameSlug, data) {
    Объявление видят все, кто открыл игру; пишет только администратор (проверяет
    политика по profiles.is_admin, а не клиент). Живёт неделю — рассылка про
    обновление не должна всплывать месяцами. */
-export async function postAnnouncement({ title, body, url, gameSlug = 'byte-blaster' }) {
+export async function postAnnouncement({ title, body, url, gameSlug = null }) {
   const clean = String(title || '').trim();
   if (!clean) throw new Error('empty_title');
   const { error } = await supabase.from('announcements').insert({
     title: clean,
     body: String(body || '').trim() || null,
     url: String(url || '').trim() || null,
-    game_slug: gameSlug || null,
+    game_slug: gameSlug && gameSlug !== 'all' ? gameSlug : null,
   });
   if (error) throw error;
 }
 
-export async function listAnnouncements(gameSlug = 'byte-blaster') {
-  const { data, error } = await supabase
+export async function listAnnouncements(gameSlug = null) {
+  let q = supabase
     .from('announcements')
-    .select('id, title, body, url, created_at, expires_at')
-    .or(`game_slug.is.null,game_slug.eq.${gameSlug}`)
+    .select('id, game_slug, title, body, url, created_at, expires_at')
     .order('created_at', { ascending: false })
-    .limit(10);
+    .limit(20);
+  if (gameSlug && gameSlug !== 'all') {
+    q = q.or(`game_slug.is.null,game_slug.eq.${gameSlug}`);
+  }
+  const { data, error } = await q;
   if (error) throw error;
   return data || [];
 }
@@ -788,13 +793,25 @@ export async function adminRefundOrder(orderId, reason) {
   if (error) throw error;
 }
 
-export async function adminDailyStats(days = 30) {
+export async function adminDailyStats(days = 30, gameSlug = null) {
+  if (gameSlug) {
+    const res = await supabase.rpc('admin_daily_stats', { p_days: days, p_game_slug: gameSlug });
+    if (!res.error) return res.data;
+    const msg = String(res.error.message || '').toLowerCase();
+    if (!msg.includes('could not find the function')) throw res.error;
+  }
   const { data, error } = await supabase.rpc('admin_daily_stats', { p_days: days });
   if (error) throw error;
   return data;
 }
 
-export async function adminTotals() {
+export async function adminTotals(gameSlug = null) {
+  if (gameSlug) {
+    const res = await supabase.rpc('admin_totals', { p_game_slug: gameSlug });
+    if (!res.error) return res.data && res.data[0] ? res.data[0] : null;
+    const msg = String(res.error.message || '').toLowerCase();
+    if (!msg.includes('could not find the function')) throw res.error;
+  }
   const { data, error } = await supabase.rpc('admin_totals');
   if (error) throw error;
   return data && data[0] ? data[0] : null;
@@ -1137,10 +1154,11 @@ export async function getGames() {
 /** Все игры (включая скрытые, анонсы и предзаказы) — для раздела «Игры и вкладки» в админке. */
 export async function adminListGames() {
   const { data, error } = await supabase.rpc('admin_games_list');
-  if (!error) return data || [];
+  if (!error) return mergeStudioGames(data || []);
   const fallback = await supabase.from('games').select('*').order('created_at');
-  if (fallback.error) throw error;
-  return fallback.data || [];
+  if (!fallback.error) return mergeStudioGames(fallback.data || []);
+  const pub = await getGames().catch(() => []);
+  return mergeStudioGames(pub);
 }
 
 export async function adminSaveGame({
@@ -1619,13 +1637,22 @@ const ERROR_RULES = [
   { any: ['already_owned'], ru: 'Эта игра уже есть на твоём аккаунте.', en: 'This game is already on your account.' },
   { any: ['not_authenticated'], ru: 'Сначала войди в аккаунт.', en: 'Sign in first.' },
   { any: ['user_not_found'], ru: 'Игрок с такой почтой не найден.', en: 'No player with that email.' },
-  { any: ['game_not_found'], ru: 'Игра не найдена или ещё не вышла.', en: 'Game not found, or not released yet.' },
+  { any: ['from_not_found'], ru: 'Игрок со старой почтой не найден.', en: 'Source email account was not found.' },
+  { any: ['to_not_found'], ru: 'Игрок с новой почтой не найден.', en: 'Target email account was not found.' },
+  { any: ['same_email'], ru: 'Указана одна и та же почта для переноса.', en: 'Source and target emails are identical.' },
+  { any: ['no_active_license'], ru: 'У этого игрока нет активной лицензии на выбранную игру.', en: 'This player has no active licence for the selected game.' },
+  { any: ['licenses_game_slug_fkey'],
+    ru: 'Игры пока нет в таблице games в базе: примените миграцию 0037_hearthhold_admin_parity.sql в SQL Editor.',
+    en: 'This game is missing from public.games in the database: apply migration 0037_hearthhold_admin_parity.sql in the SQL Editor.' },
+  { any: ['game_not_found'], ru: 'Игра не найдена в каталоге.', en: 'Game not found in the catalogue.' },
   { any: ['game_not_released'], ru: 'Игра пока в статусе анонса и недоступна для покупки.', en: 'This game is currently announced and not yet open for purchase.' },
   { any: ['preorder_migration_required'],
     ru: 'Предзаказы ещё не включены в базе: примените миграцию supabase/migrations/0036_game_preorders.sql в SQL Editor.',
     en: 'Pre-orders are not enabled in the database yet: apply supabase/migrations/0036_game_preorders.sql in the SQL Editor.' },
   { any: ['price_not_set'], ru: 'Для этой игры не задана цена.', en: 'No price is set for this game.' },
   { any: ['order_not_found'], ru: 'Заказ не найден.', en: 'Order not found.' },
+  { any: ['order_not_pending'], ru: 'Этот заказ уже не ожидает оплаты.', en: 'This order is no longer pending.' },
+  { any: ['order_not_paid'], ru: 'Вернуть можно только оплаченный заказ.', en: 'Only paid orders can be refunded.' },
   { any: ['forbidden'], ru: 'Нужны права администратора.', en: 'Administrator rights are required.' },
   { any: ['bad_nickname'], ru: 'Ник: 3-20 символов, латиница, цифры, _ и -', en: 'Nickname: 3-20 characters, Latin letters, digits, _ and -' },
   { any: ['nickname_taken'], ru: 'Этот ник уже занят.', en: 'That nickname is taken.' },

@@ -8,6 +8,70 @@ export const LICENSED_THEMES = {
 
 export const VALID_THEMES = ['industrial', 'arcade', 'minimal', 'byteblaster', 'hearthhold'];
 
+/** Запасные метаданные игр студии на случай неполного ответа каталога или до миграции. */
+export const STUDIO_GAME_FALLBACKS = [
+  {
+    slug: 'byte-blaster',
+    title: 'Byte Blaster',
+    tagline: 'Взломай сеть GRID',
+    tagline_en: 'Hack the GRID network',
+    icon_url: '/byte-blaster/assets/logo.png',
+    cover_url: '/byte-blaster/assets/logo-512.png',
+    page_url: '/byte-blaster/buy/',
+    sort_order: 0,
+  },
+  {
+    slug: 'hearthhold',
+    title: 'Hearthhold',
+    tagline: 'Атмосферный симулятор колонии в живом воксельном 3D-мире',
+    tagline_en: 'An atmospheric colony survival simulator in a living 3D voxel world',
+    icon_url: '/Hearthhold/assets/logo.png',
+    cover_url: '/Hearthhold/assets/logo-cover.jpg',
+    page_url: '/Hearthhold/buy/',
+    sort_order: 1,
+  },
+];
+
+/**
+ * Сливает строки из базы с известными играми студии так, чтобы ни одна игра
+ * студии не пропадала из выпадающих списков админки (выдача лицензий, сборки,
+ * промокоды, вкладки) и сохраняла порядок sort_order.
+ */
+export function mergeStudioGames(dbGames, fallbacks = STUDIO_GAME_FALLBACKS) {
+  const bySlug = new Map();
+  const list = Array.isArray(dbGames) ? dbGames : [];
+  for (const g of list) {
+    if (g && g.slug) bySlug.set(g.slug, { ...g });
+  }
+  for (const fb of (Array.isArray(fallbacks) ? fallbacks : [])) {
+    if (!fb || !fb.slug) continue;
+    const prev = bySlug.get(fb.slug);
+    if (!prev) {
+      bySlug.set(fb.slug, { ...fb, is_published: false, _fallback: true });
+    } else {
+      bySlug.set(fb.slug, {
+        ...fb,
+        ...prev,
+        icon_url: prev.icon_url || fb.icon_url,
+        cover_url: prev.cover_url || fb.cover_url,
+        page_url: prev.page_url || fb.page_url,
+        tagline: prev.tagline || fb.tagline,
+        tagline_en: prev.tagline_en || fb.tagline_en,
+      });
+    }
+  }
+  return [...bySlug.values()].sort(
+    (a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0)
+  );
+}
+
+/** Путь возврата после оплаты ЮKassa в зависимости от игры. */
+export function getCheckoutReturnPath(gameSlug) {
+  if (gameSlug === 'byte-blaster') return '/byte-blaster/thank-you/';
+  if (gameSlug === 'hearthhold') return '/Hearthhold/thank-you/';
+  return '/thank-you/';
+}
+
 /**
  * Статус продаж игры на витрине:
  *   - 'announcement' — анонс без цены;

@@ -1296,7 +1296,7 @@ async function renderOrders() {
         // game_slug у такого заказа пустой).
         if (o.kind === 'wallet_topup') {
           return `<div class="item">
-            <span style="font-size:22px;width:36px;text-align:center;flex-shrink:0">💳</span>
+            <span style="display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:6px;border:1px solid var(--line);background:rgba(0,255,255,.08);color:var(--cyan)" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
             <b style="flex:1;min-width:0">${bi('Пополнение баланса', 'Balance top-up')}</b>
             <span class="dim">${sum}</span>
             <span class="dim">${new Date(o.created_at).toLocaleDateString()}</span>

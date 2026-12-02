@@ -56,15 +56,13 @@ function fmt(iso, lang) {
   } catch { return String(iso).slice(0, 10); }
 }
 
-/** Плашка: «🔥 ОСЕННЯЯ РАСПРОДАЖА −30% · до 30 сентября» сразу на двух языках.
- *  Название распродажи вместо слова «РАСПРОДАЖА», а не рядом с ним — иначе
- *  выходило «РАСПРОДАЖА −17% · … · Осенняя распродажа». Нет названия — прежний
- *  общий текст. */
+/** Плашка распродажи сразу на двух языках. */
+const SALE_ICO = '<svg class="sale-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>';
 export function saleBadgeHtml(sale) {
   const off = esc(saleOffText(sale));
   const name = sale.title ? esc(String(sale.title).toUpperCase()) : '';
-  return `<span data-l="ru">🔥 ${name || 'РАСПРОДАЖА'} ${off} · до ${esc(fmt(sale.ends_at, 'ru'))}</span>`
-       + `<span data-l="en">🔥 ${name || 'SALE'} ${off} · until ${esc(fmt(sale.ends_at, 'en'))}</span>`;
+  return `<span data-l="ru">${SALE_ICO}${name || 'РАСПРОДАЖА'} ${off} · до ${esc(fmt(sale.ends_at, 'ru'))}</span>`
+       + `<span data-l="en">${SALE_ICO}${name || 'SALE'} ${off} · until ${esc(fmt(sale.ends_at, 'en'))}</span>`;
 }
 
 /** Цена с зачёркнутой старой — HTML для любого блока с ценой. */

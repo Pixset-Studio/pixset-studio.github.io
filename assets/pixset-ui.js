@@ -1,16 +1,13 @@
 /* Pixset Studio — общие куски интерфейса аккаунта.
  *
- * Живёт отдельным модулем, потому что аккаунт и админка есть на ДВУХ сайтах —
- * студии и Byte Blaster, — и они обязаны быть наполнены одинаково. Всё, что
- * иначе пришлось бы копировать (бейджи у ника, список стран, подписи), лежит
- * здесь; страницы отличаются только своей вёрсткой вокруг.
- *
- * Стили классов .bdg/.nbdg — в studio.css (сайт студии) и site.css (Byte
- * Blaster): оформление у сайтов разное, разметка одна.
+ * Живёт отдельным модулем, потому что аккаунт и админка есть на сайтах
+ * студии, Byte Blaster и Hearthhold — и они обязаны быть наполнены одинаково.
+ * Всё, что иначе пришлось бы копировать (бейджи у ника, список стран,
+ * подписи и иконки статистики), лежит здесь; страницы отличаются только вёрсткой.
  */
 import { supabase, searchPlayers } from './pixset-auth.js?v=822f1690';
 
-/** Язык страницы. Обе площадки держат его в одном атрибуте на <html>. */
+/** Язык страницы. Все площадки держат его в одном атрибуте на <html>. */
 export function uiLang() {
   return document.documentElement.getAttribute('data-site-lang') === 'en' ? 'en' : 'ru';
 }
@@ -19,11 +16,16 @@ const L = (ru, en) => (uiLang() === 'en' ? en : ru);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const icoSvg = (inner) =>
+  `<svg class="stat-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+
+const GAME_FALLBACK_SVG =
+  '<svg class="gico-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+  + '<rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>';
+
 /* ── Страны ──────────────────────────────────────────────────────────────
    Коды ISO 3166-1 alpha-2 целиком: игрок может жить где угодно, и «страны нет
-   в списке» — плохой ответ. Названия берёт сам браузер (Intl.DisplayNames),
-   поэтому словарь на два языка держать не нужно, а список сразу совпадает с
-   тем, как страну называет система игрока. */
+   в списке» — плохой ответ. Названия берёт сам браузер (Intl.DisplayNames). */
 export const COUNTRY_CODES = [
   'AD','AE','AF','AG','AI','AL','AM','AO','AQ','AR','AS','AT','AU','AW','AX','AZ',
   'BA','BB','BD','BE','BF','BG','BH','BI','BJ','BL','BM','BN','BO','BQ','BR','BS',
@@ -47,7 +49,7 @@ const nameCache = {};
 function displayNames(lang) {
   if (!nameCache[lang]) {
     try { nameCache[lang] = new Intl.DisplayNames([lang], { type: 'region' }); }
-    catch { nameCache[lang] = null; }        // очень старый браузер — обойдёмся кодом
+    catch { nameCache[lang] = null; }
   }
   return nameCache[lang];
 }
@@ -60,11 +62,11 @@ export function countryName(code, lang = uiLang()) {
   try { return (dn && dn.of(cc)) || cc; } catch { return cc; }
 }
 
-/** Флаг эмодзи из кода страны: две региональные буквы. */
+/** Буквенный код региона в скобках вместо эмодзи-флага. */
 export function countryFlag(code) {
   const cc = String(code || '').toUpperCase();
   if (!/^[A-Z]{2}$/.test(cc)) return '';
-  return String.fromCodePoint(...[...cc].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65));
+  return `[${cc}]`;
 }
 
 /** Страны, отсортированные по названию на текущем языке. */
@@ -77,60 +79,105 @@ export function countryOptions(lang = uiLang()) {
 /* ── Показатели игр ──────────────────────────────────────────────────────
    Что игра публикует о своём игроке и как это называется по-человечески.
    Один список на два места: публичный профиль рисует по нему карточки, а
-   админка предлагает эти же поля как условие выдачи бейджа. Добавили игре
-   новое число — допишите строку сюда, и оно появится в обоих местах.
-
-   `max` — ключ с максимумом (для полосы прогресса), `fmt: 'time'` — секунды. */
+   админка предлагает эти же поля как условие выдачи бейджа. */
 export const STAT_GROUPS = [
   {
+    games: ['hearthhold'],
+    ru: 'Поселение Hearthhold', en: 'Hearthhold Settlement',
+    fields: [
+      {
+        key: 'saves',
+        ico: icoSvg('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'),
+        ru: 'Поселений основано', en: 'Settlements founded',
+      },
+      {
+        key: 'bestPopulation',
+        ico: icoSvg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+        ru: 'Максимум жителей', en: 'Peak population',
+      },
+      {
+        key: 'bestDay',
+        ico: icoSvg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'),
+        ru: 'Рекорд прожитых дней', en: 'Best survival day',
+      },
+      {
+        key: 'bestYear',
+        ico: icoSvg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+        ru: 'Год самой долгой колонии', en: 'Longest colony year',
+      },
+      {
+        key: 'worlds',
+        ico: icoSvg('<circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18"/>'),
+        ru: 'Освоено биомов', en: 'Biomes explored',
+      },
+      {
+        key: 'score',
+        ico: icoSvg('<path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01z"/>'),
+        ru: 'Лучший рейтинг колонии', en: 'Best colony score',
+      },
+      {
+        key: 'playtime',
+        ico: icoSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+        ru: 'Времени в игре', en: 'Time played', fmt: 'minutes',
+      },
+    ],
+  },
+  {
+    games: ['byte-blaster'],
     ru: 'Прохождение', en: 'Campaign',
     fields: [
-      { key: 'levels',     ico: '▦',  max: 'levelsMax',   ru: 'Уровни кампании',       en: 'Campaign levels' },
-      { key: 'hardcore',   ico: '💀', max: 'hardcoreMax', ru: 'Уровни в хардкоре',     en: 'Hardcore levels' },
-      { key: 'worlds',     ico: '🌐', max: 'worldsMax',   ru: 'Открыто миров',         en: 'Worlds reached' },
-      { key: 'bosses',     ico: '👹', max: 'bossesMax',   ru: 'Побеждено боссов',      en: 'Bosses defeated' },
-      { key: 'bossesHard', ico: '☠️', max: 'bossesMax',   ru: 'Боссы в хардкоре',      en: 'Bosses on hardcore' },
-      { key: 'stars',      ico: '⭐', max: 'starsMax',    ru: 'Собрано звёзд',         en: 'Stars collected' },
-      { key: 'stars3',     ico: '✨', ru: 'Уровней на три звезды',                     en: 'Levels at three stars' },
-      { key: 'crystals',   ico: '💠', max: 'crystalsMax', ru: 'Кристаллы данных',      en: 'Data crystals' },
-      { key: 'rainbow',    ico: '🌈', max: 'rainbowMax',  ru: 'Радужные осколки',      en: 'Rainbow shards' },
-      { key: 'ach',        ico: '🏆', max: 'achMax',      ru: 'Достижения',            en: 'Achievements' },
-      { key: 'logs',       ico: '📖', max: 'logsMax',     ru: 'Записи сюжетного архива', en: 'Story archive entries' },
-      // Общую долю прохождения профиль показывает отдельной строкой над
-      // числами, поэтому плиткой её не дублируем — но условием для бейджа она
-      // нужна: «пройти игру на 100%» просят чаще всего.
-      { key: 'completion', ico: '📈', ruleOnly: true,
+      { key: 'levels', ico: icoSvg('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>'), max: 'levelsMax', ru: 'Уровни кампании', en: 'Campaign levels' },
+      { key: 'hardcore', ico: icoSvg('<path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M12 8v4M12 16h.01"/>'), max: 'hardcoreMax', ru: 'Уровни в хардкоре', en: 'Hardcore levels' },
+      { key: 'worlds', ico: icoSvg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/>'), max: 'worldsMax', ru: 'Открыто миров', en: 'Worlds reached' },
+      { key: 'bosses', ico: icoSvg('<circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M9 15h6"/>'), max: 'bossesMax', ru: 'Побеждено боссов', en: 'Bosses defeated' },
+      { key: 'bossesHard', ico: icoSvg('<polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8"/>'), max: 'bossesMax', ru: 'Боссы в хардкоре', en: 'Bosses on hardcore' },
+      { key: 'stars', ico: icoSvg('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/>'), max: 'starsMax', ru: 'Собрано звёзд', en: 'Stars collected' },
+      { key: 'stars3', ico: icoSvg('<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5z"/>'), ru: 'Уровней на три звезды', en: 'Levels at three stars' },
+      { key: 'crystals', ico: icoSvg('<polygon points="12 2 20 12 12 22 4 12"/>'), max: 'crystalsMax', ru: 'Кристаллы данных', en: 'Data crystals' },
+      { key: 'rainbow', ico: icoSvg('<path d="M4 17a8 8 0 0 1 16 0"/><path d="M7 17a5 5 0 0 1 10 0"/>'), max: 'rainbowMax', ru: 'Радужные осколки', en: 'Rainbow shards' },
+      { key: 'ach', ico: icoSvg('<path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4z"/><path d="M12 16v5M8 21h8"/>'), max: 'achMax', ru: 'Достижения', en: 'Achievements' },
+      { key: 'logs', ico: icoSvg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'), max: 'logsMax', ru: 'Записи сюжетного архива', en: 'Story archive entries' },
+      { key: 'completion', ico: icoSvg('<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'), ruleOnly: true,
         ru: 'Игра пройдена (1 = 100%)', en: 'Game completed (1 = 100%)' },
     ],
   },
   {
+    games: ['byte-blaster'],
     ru: 'Рекорды', en: 'Records',
     fields: [
-      { key: 'score',    ico: '🎯', ru: 'Очков за всё время',      en: 'Score all-time' },
-      { key: 'bestAdv',  ico: '🚩', ru: 'Лучший забег в кампании', en: 'Best campaign run' },
-      { key: 'bestInf',  ico: '♾️', ru: 'Рекорд в бесконечном',    en: 'Best endless run' },
-      { key: 'coins',    ico: '🪙', ru: 'Собрано монет',           en: 'Coins collected' },
-      { key: 'playtime', ico: '⏱️', ru: 'Времени в игре',          en: 'Time played', fmt: 'time' },
+      { key: 'score', ico: icoSvg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'), ru: 'Очков за всё время', en: 'Score all-time' },
+      { key: 'bestAdv', ico: icoSvg('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'), ru: 'Лучший забег в кампании', en: 'Best campaign run' },
+      { key: 'bestInf', ico: icoSvg('<path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/>'), ru: 'Рекорд в бесконечном', en: 'Best endless run' },
+      { key: 'coins', ico: icoSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6"/>'), ru: 'Собрано монет', en: 'Coins collected' },
+      { key: 'playtime', ico: icoSvg('<circle cx="12" cy="12" r="9"/><polyline points="12 6 12 12 16 14"/>'), ru: 'Времени в игре', en: 'Time played', fmt: 'time' },
     ],
   },
   {
+    games: ['byte-blaster'],
     ru: 'Боевой почерк', en: 'Combat record',
     fields: [
-      { key: 'kills',        ico: '💥', ru: 'Побеждено врагов',     en: 'Enemies defeated' },
-      { key: 'stompKills',   ico: '👟', ru: 'Врагов — прыжком',     en: 'Enemies — stomped' },
-      { key: 'blasterKills', ico: '🔫', ru: 'Врагов — из бластера', en: 'Enemies — blasted' },
-      { key: 'burnKills',    ico: '🔥', ru: 'Врагов — огнём',       en: 'Enemies — burned' },
-      { key: 'freezeKills',  ico: '❄️', ru: 'Врагов — льдом',       en: 'Enemies — frozen' },
-      { key: 'perfect',      ico: '💯', ru: 'Идеальных уровней',    en: 'Flawless levels' },
-      { key: 'streak',       ico: '🔗', ru: 'Серия без смертей',    en: 'No-death streak' },
-      { key: 'deaths',       ico: '⚰️', ru: 'Смертей за всё время', en: 'Deaths all-time' },
-      { key: 'jumps',        ico: '🦿', ru: 'Прыжков сделано',      en: 'Jumps made' },
+      { key: 'kills', ico: icoSvg('<circle cx="12" cy="12" r="9"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>'), ru: 'Побеждено врагов', en: 'Enemies defeated' },
+      { key: 'stompKills', ico: icoSvg('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 20h14"/>'), ru: 'Врагов — прыжком', en: 'Enemies — stomped' },
+      { key: 'blasterKills', ico: icoSvg('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/>'), ru: 'Врагов — из бластера', en: 'Enemies — blasted' },
+      { key: 'burnKills', ico: icoSvg('<path d="M12 2c1 4-2 6-2 9a4 4 0 0 0 8 0c0-4-3-6-6-9z"/><path d="M8 14a4 4 0 0 0 8 0"/>'), ru: 'Врагов — огнём', en: 'Enemies — burned' },
+      { key: 'freezeKills', ico: icoSvg('<line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/>'), ru: 'Врагов — льдом', en: 'Enemies — frozen' },
+      { key: 'perfect', ico: icoSvg('<polyline points="20 6 9 17 4 12"/>'), ru: 'Идеальных уровней', en: 'Flawless levels' },
+      { key: 'streak', ico: icoSvg('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'), ru: 'Серия без смертей', en: 'No-death streak' },
+      { key: 'deaths', ico: icoSvg('<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>'), ru: 'Смертей за всё время', en: 'Deaths all-time' },
+      { key: 'jumps', ico: icoSvg('<polyline points="17 11 12 6 7 11"/><polyline points="17 18 12 13 7 18"/>'), ru: 'Прыжков сделано', en: 'Jumps made' },
     ],
   },
 ];
 
-/** Название показателя по ключу; неизвестный ключ возвращается как есть. */
-export function statLabel(key, lang = uiLang()) {
+/** Название показателя по ключу; учитывает игру, если передан gameSlug. */
+export function statLabel(key, lang = uiLang(), gameSlug = null) {
+  const groups = gameSlug
+    ? STAT_GROUPS.filter((g) => !g.games || g.games.includes(gameSlug))
+    : STAT_GROUPS;
+  for (const group of groups) {
+    const f = group.fields.find((x) => x.key === key);
+    if (f) return lang === 'en' ? f.en : f.ru;
+  }
   for (const group of STAT_GROUPS) {
     const f = group.fields.find((x) => x.key === key);
     if (f) return lang === 'en' ? f.en : f.ru;
@@ -139,11 +186,9 @@ export function statLabel(key, lang = uiLang()) {
 }
 
 /* ── Бейджи ──────────────────────────────────────────────────────────────
-   Рядом с ником бейдж живёт КАРТИНКОЙ: подпись там не помещается, а строка
-   ников превратилась бы в кашу. Название уезжает в подсказку. Развёрнутый вид
-   с названием и объяснением — только в профиле (badgeRowHtml). */
+   Рядом с ником бейдж живёт КАРТИНКОЙ: подпись там не помещается.
+   Развёрнутый вид с названием и объяснением — только в профиле (badgeRowHtml). */
 
-/** Иконка бейджа у ника. Подсказка — название бейджа. */
 export function badgeChipHtml(b) {
   const title = L(b.title_ru, b.title_en) || b.slug;
   const inner = /^data:image\/(png|jpeg|webp);base64,/.test(b.icon_url || '')
@@ -152,7 +197,6 @@ export function badgeChipHtml(b) {
   return `<span class="nbdg" title="${esc(title)}">${inner}</span>`;
 }
 
-/** Строка бейджа в профиле: картинка, название и подсказка при наведении. */
 export function badgeRowHtml(b) {
   const title = L(b.title_ru, b.title_en) || b.slug;
   const hint = L(b.hint_ru, b.hint_en) || '';
@@ -165,20 +209,13 @@ export function badgeRowHtml(b) {
   </div>`;
 }
 
-/* Ответ сервера держим в памяти страницы: ники на ней повторяются (свой в
-   шапке, в карточке и в заголовке; чужие — в списке друзей и в поиске), а
-   перерисовывать их приходится часто. */
 const nickCache = new Map();
 
-/** Бейджи «у ника» сразу для списка игроков — один запрос на всю страницу. */
 export async function nickBadges(nicknames) {
   const names = [...new Set((nicknames || []).filter(Boolean))];
   const missing = names.filter((n) => !nickCache.has(n));
 
   if (missing.length) {
-    // Порядок задаёт каталог (badges.sort_order): чем выше бейдж в списке
-    // админки, тем ближе он к нику. Сортировку просим явно — на порядок строк
-    // внутри витрины полагаться нельзя, его сохраняет не всякий запрос.
     const { data, error } = await supabase
       .from('nick_badges')
       .select('nickname, slug, title_ru, title_en, icon_url, color, nick_forced, sort_order')
@@ -187,8 +224,6 @@ export async function nickBadges(nicknames) {
       .order('nick_forced', { ascending: false })
       .order('granted_at');
     if (!error) {
-      // Пустые списки тоже запоминаем: «у этого ника бейджей нет» — такой же
-      // ответ, и спрашивать про него второй раз незачем.
       missing.forEach((n) => nickCache.set(n, []));
       (data || []).forEach((row) => { (nickCache.get(row.nickname) || []).push(row); });
     }
@@ -196,30 +231,11 @@ export async function nickBadges(nicknames) {
   return new Map(names.map((n) => [n, nickCache.get(n) || []]));
 }
 
-/**
- * Забыть запомненные бейджи ника — после того, как их состав поменялся: игрок
- * закрепил другой, студия выдала или забрала. Без ника забывается вся
- * страница — так сбрасывают кэш после перестановки каталога: порядок общий, и
- * задет он сразу у всех ников на странице.
- */
 export function forgetNickBadges(nickname) {
   if (nickname) nickCache.delete(nickname);
   else nickCache.clear();
 }
 
-/**
- * Дорисовывает бейджи ко всем никам на странице.
- *
- * Разметка помечает ник атрибутом data-nick="ник" — и всё; дальше эта функция
- * сама сходит в базу и добавит иконки. Так «бейдж виден везде» не требует
- * править каждый список по отдельности: списки друзей, поиск, таблицы, шапка.
- *
- * Рисуем от фактического состояния узла, а не от отметки «этот ник уже
- * обработан». Отметка подводила: страницы переписывают ник через textContent
- * (после смены ника, при повторной отрисовке профиля), вставленные иконки при
- * этом стираются, а отметка остаётся — и бейджи больше не возвращались.
- * Повторный вызов ничего не стоит: данные берутся из кэша.
- */
 export async function paintNickBadges(root = document) {
   const nodes = [...root.querySelectorAll('[data-nick]')].filter((n) => n.dataset.nick);
   if (!nodes.length) return;
@@ -229,42 +245,21 @@ export async function paintNickBadges(root = document) {
     const list = map.get(node.dataset.nick) || [];
     const html = list.length ? `<span class="nbdgs">${list.map(badgeChipHtml).join('')}</span>` : '';
     const old = node.querySelector(':scope > .nbdgs');
-    if (old && old.outerHTML === html) return;      // уже нарисовано верно
+    if (old && old.outerHTML === html) return;
     if (old) old.remove();
-    // Пробел, а не отступ в стилях: при переносе строки он схлопывается, и
-    // иконки встают ровно под ником. С margin-left они уезжали вправо на
-    // восемь пикселей — ник длинный, бейджи не влезли, и строка «поехала».
     if (html) node.insertAdjacentHTML('beforeend', ' ' + html);
   });
 }
 
-// Язык меняется без перезагрузки — подсказки у иконок тоже.
 document.addEventListener('pixset:lang', () => { paintNickBadges().catch(() => {}); });
 
-/* ── Разделы длинной страницы ────────────────────────────────────────────
-   И панель управления, и личный кабинет росли лентой: игроки, лицензии,
-   бейджи, блокировки, заявки, сборки — всё подряд на одной странице, и до
-   нужного места приходилось прокручивать пол-экрана.
-
-   Разметку при этом не переписываем. Заголовок раздела помечен атрибутами
-   data-sect="ключ" data-sect-title="Название", а эта функция сама разрезает
-   ленту по таким заголовкам, складывает куски по разделам и рисует
-   переключатель. Соседние заголовки с одним ключом попадают в один раздел —
-   так «Заказы» и «События оплат» живут вместе, а разметка остаётся плоской.
-
-   Английское название — в data-sect-title-en; без него подпись остаётся
-   одинаковой на обоих языках (админку студия читает только по-русски).
-
-   Выбранный раздел живёт в адресе (#players): перезагрузка страницы и
-   закладка возвращают туда же, где человек работал. */
+/* ── Разделы длинной страницы ──────────────────────────────────────────── */
 export function pageSections(root) {
   if (!root || root.dataset.sectioned) return;
   const heads = [...root.querySelectorAll('[data-sect]')];
   if (heads.length < 2) return;
   root.dataset.sectioned = '1';
 
-  // Каждый заголовок забирает себе всё, что идёт следом до заголовка
-  // следующего раздела.
   const order = [];
   const boxes = new Map();
 
@@ -323,8 +318,6 @@ export function pageSections(root) {
     const b = e.target.closest('button[data-go]');
     if (!b) return;
     show(b.dataset.go);
-    // Заменяем запись в истории, а не добавляем: «назад» должно уводить с
-    // админки, а не листать разделы по одному.
     history.replaceState(null, '', '#' + b.dataset.go);
     root.scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
@@ -336,17 +329,7 @@ export function pageSections(root) {
 /** Прежнее имя: админки обеих площадок зовут функцию так. */
 export const adminSections = pageSections;
 
-/* ── Подсказки ника ──────────────────────────────────────────────────────
-   Одно поведение на все поля, куда вводится ник: поиск игроков, друзья,
-   сравнение, а в админке — выдача лицензии, бейджа и блокировка. Раньше
-   подсказки были только у друзей, и в остальных местах ник приходилось
-   вспоминать по буквам — включая точный регистр.
-
-   Запрос уходит не на каждую букву: пауза в 220 мс склеивает быструю печать в
-   один поход на сервер. Ответ на устаревший запрос отбрасывается — иначе
-   список «догоняет» уже стёртый текст.
-
-   Разметка не нужна: список создаётся сам и позиционируется под полем. */
+/* ── Подсказки ника ────────────────────────────────────────────────────── */
 export function attachNickSuggest(input, onPick) {
   if (!input || input.dataset.nickSuggest) return;
   input.dataset.nickSuggest = '1';
@@ -383,7 +366,7 @@ export function attachNickSuggest(input, onPick) {
     place();
     box.style.display = 'block';
     box.querySelectorAll('[data-i]').forEach((el) => {
-      el.onmousedown = (ev) => {            // mousedown, а не click: blur успел бы закрыть список
+      el.onmousedown = (ev) => {
         ev.preventDefault();
         choose(Number(el.dataset.i));
       };
@@ -404,12 +387,8 @@ export function attachNickSuggest(input, onPick) {
     if (q.length < 2) { items = []; close(); return; }
     const mine = ++seq;
     let rows = [];
-    // Импорт статический, вверху файла: динамический `import()` пришлось бы
-    // писать с меткой версии внутри строки, а её проставляет sync-sdk.js — и
-    // адрес с другой меткой браузер считает вторым модулем, то есть ВТОРОЙ
-    // копией SDK на странице.
-    try { rows = await searchPlayers(q, 8); } catch (err) { rows = []; }
-    if (mine !== seq) return;               // пришёл ответ на старый запрос
+    try { rows = await searchPlayers(q, 8); } catch { rows = []; }
+    if (mine !== seq) return;
     items = rows; active = -1; paint();
   };
 
@@ -433,10 +412,7 @@ export function nickSuggestAll(root = document) {
   root.querySelectorAll('[data-nick-input]').forEach((el) => attachNickSuggest(el));
 }
 
-/* ── Сравнение двух игроков ──────────────────────────────────────────────
-   Строит таблицу «показатель — я — он» по тем же полям, что показывает
-   публичный профиль (STAT_GROUPS). Сравниваются только те строки, которые
-   есть хотя бы у одного: пустая половина таблицы ничего не говорит. */
+/* ── Сравнение двух игроков ────────────────────────────────────────────── */
 export function compareTableHtml(mine, theirs, gameSlug) {
   const pick = (prof) => {
     const games = (prof && Array.isArray(prof.games)) ? prof.games : [];
@@ -444,19 +420,29 @@ export function compareTableHtml(mine, theirs, gameSlug) {
     return (g && g.data) || {};
   };
   const a = pick(mine), b = pick(theirs);
-  const fmt = (f, v) => (v == null ? '—'
-    : f.fmt === 'time' ? Math.round(v / 3600) + ' ' + L('ч', 'h')
-    : Number(v).toLocaleString(uiLang() === 'en' ? 'en-US' : 'ru-RU'));
+  const fmt = (f, v) => {
+    if (v == null) return '—';
+    if (f.fmt === 'time') return Math.round(Number(v) / 3600) + ' ' + L('ч', 'h');
+    if (f.fmt === 'minutes') {
+      const m = Number(v) || 0;
+      return m >= 60
+        ? Math.floor(m / 60) + ' ' + L('ч', 'h') + (m % 60 ? ' ' + (m % 60) + ' ' + L('м', 'm') : '')
+        : m + ' ' + L('мин', 'm');
+    }
+    return Number(v).toLocaleString(uiLang() === 'en' ? 'en-US' : 'ru-RU');
+  };
+
+  const groups = gameSlug
+    ? STAT_GROUPS.filter((grp) => !grp.games || grp.games.includes(gameSlug))
+    : STAT_GROUPS;
 
   const rows = [];
-  STAT_GROUPS.forEach((grp) => {
+  (groups.length ? groups : STAT_GROUPS).forEach((grp) => {
     grp.fields.forEach((f) => {
       if (f.ruleOnly) return;
       const va = a[f.key], vb = b[f.key];
       if (va == null && vb == null) return;
       const na = Number(va || 0), nb = Number(vb || 0);
-      // Победа подсвечивается только там, где числа разные: две одинаковые
-      // зелёные строки читаются как «оба выиграли», а это не так.
       const win = na === nb ? '' : (na > nb ? 'a' : 'b');
       rows.push(`<tr>
         <td style="text-align:left;padding:6px 10px;${win === 'a' ? 'color:var(--y,#7fdc7f)' : ''}">${esc(fmt(f, va))}</td>
@@ -481,21 +467,7 @@ export function compareTableHtml(mine, theirs, gameSlug) {
   </table>`;
 }
 
-/* ── Список, который можно переставить ───────────────────────────────────
-   Порядок строк в списке иногда и есть сама настройка: каталог бейджей
-   выстроен от главного к второстепенному, и то же самое видно у ника. Такой
-   порядок задают перетаскиванием: кнопки «выше/ниже» заставляют щёлкать по
-   разу на каждый шаг и не показывают, куда строка в итоге встанет.
-
-   Тянем на Pointer Events, а не на HTML5 drag-and-drop: тот не работает
-   пальцем — на телефоне админка осталась бы без перестановки вовсе.
-
-   Разметка от вызывающего нужна такая:
-     <div data-sort-key="код строки">      — сама строка, прямой ребёнок box
-       <span data-drag>⠿</span>            — за что тянуть
-       <span data-sort-num>1</span>        — номер, если он показан
-   Порядок строк в DOM меняем сразу, чтобы было видно, куда попадёт строка;
-   onOrder зовём один раз в конце — с кодами строк в новом порядке. */
+/* ── Список, который можно переставить ─────────────────────────────────── */
 export function sortableRows(box, onOrder) {
   if (!box) return;
   const rows = () => [...box.children].filter((el) => el.dataset && el.dataset.sortKey);
@@ -505,11 +477,10 @@ export function sortableRows(box, onOrder) {
     if (n) n.textContent = String(i + 1);
   });
 
-  let moving = null;    // строка, которую тянут
-  let before = [];      // порядок до захвата — чтобы не дёргать сервер зря
+  let moving = null;
+  let before = [];
 
   box.querySelectorAll('[data-drag]').forEach((handle) => {
-    // Палец должен тащить строку, а не листать страницу.
     handle.style.touchAction = 'none';
     handle.style.cursor = 'grab';
     handle.style.userSelect = 'none';
@@ -521,9 +492,7 @@ export function sortableRows(box, onOrder) {
       before = keys();
       row.style.opacity = '0.55';
       handle.style.cursor = 'grabbing';
-      // Захват указателя: иначе достаточно чуть обогнать курсором строку, и
-      // события уходят соседу — перетаскивание обрывается на полпути.
-      try { handle.setPointerCapture(ev.pointerId); } catch (err) { /* не поддержано */ }
+      try { handle.setPointerCapture(ev.pointerId); } catch { /* не поддержано */ }
       ev.preventDefault();
     };
 
@@ -533,7 +502,6 @@ export function sortableRows(box, onOrder) {
       const over = under && under.closest ? under.closest('[data-sort-key]') : null;
       if (!over || over === moving || over.parentNode !== box) return;
       const rect = over.getBoundingClientRect();
-      // Ниже середины соседа — встаём после него, выше — перед.
       box.insertBefore(moving, ev.clientY > rect.top + rect.height / 2 ? over.nextSibling : over);
       renumber();
     };
@@ -545,7 +513,7 @@ export function sortableRows(box, onOrder) {
       moving = null;
       renumber();
       const now = keys();
-      if (now.join(' ') !== before.join(' ')) onOrder(now);
+      if (now.join(' ') !== before.join(' ')) onOrder(now);
     };
     handle.onpointerup = drop;
     handle.onpointercancel = drop;
@@ -554,25 +522,16 @@ export function sortableRows(box, onOrder) {
   renumber();
 }
 
-/* ── Иконка игры ─────────────────────────────────────────────────────────
-   Списки лицензий («Мои игры», «Игры в аккаунте», лицензии игрока в админке)
-   были рядами текста. Иконка узнаётся быстрее подписи, поэтому она теперь
-   стоит слева от названия везде, где игра упоминается строкой.
-
-   В каталоге лежит ССЫЛКА на логотип (см. миграцию 0015), но data-URL тоже
-   принимается. Ничего другого в src не попадёт: адрес с чужой схемой
-   (javascript:, http:) отбрасывается — картинку рисует чужой для нас
-   каталог, и доверять ему на слово незачем. */
+/* ── Иконка игры ───────────────────────────────────────────────────────── */
 export function gameIconHtml(url, title, px = 30) {
   const safe = /^(\/[^/]|https:\/\/|data:image\/(png|jpeg|webp);base64,)/.test(url || '');
   const box = `width:${px}px;height:${px}px;flex:0 0 ${px}px;border-radius:6px;`
     + 'overflow:hidden;display:grid;place-items:center;border:1px solid var(--line, rgba(255,255,255,.2));'
-    + `background:rgba(127,127,127,.12);font-size:${Math.round(px * 0.5)}px;line-height:1`;
-  // Картинки может не оказаться на месте (игру перенесли, файл переименовали) —
-  // тогда вместо разбитой рамки остаётся та же заглушка, что и без ссылки.
+    + 'background:rgba(127,127,127,.12);line-height:1';
+  const fallback = `<span class="gico-fb" style="${safe ? 'display:none;' : 'display:grid;'}place-items:center;width:100%;height:100%">${GAME_FALLBACK_SVG}</span>`;
   const inner = safe
     ? `<img alt="" src="${esc(url)}" style="width:100%;height:100%;object-fit:cover;display:block"
-            onerror="this.parentNode.textContent='🎮'">`
-    : '🎮';
+            onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid'">${fallback}`
+    : fallback;
   return `<span class="gico" title="${esc(title || '')}" style="${box}">${inner}</span>`;
 }

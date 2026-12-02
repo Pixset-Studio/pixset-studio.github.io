@@ -52,7 +52,9 @@ function fmt(iso, l) {
  *  тому же соглашению (/<slug>/buy/), которым уже пользуется страница
  *  «Спасибо за покупку» при выборе, куда вести после оплаты. */
 function buyUrl(slug) {
-  return slug === 'byte-blaster' ? '/byte-blaster/buy/' : `/${slug}/buy/`;
+  if (slug === 'byte-blaster') return '/byte-blaster/buy/';
+  if (slug === 'hearthhold') return '/Hearthhold/buy/';
+  return `/${slug}/buy/`;
 }
 
 const DISMISS_KEY = (id) => `pixsetSaleDismissed:${id}`;
@@ -98,8 +100,9 @@ async function boot() {
       #pixSaleBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;
         padding:10px 44px 10px 16px;background:linear-gradient(90deg,#1a0f00,var(--bg,#04040f));
         border-bottom:1px solid var(--orange,#f80);position:relative;font-family:var(--mono,monospace)}
-      #pixSaleBar .pb-text{font-size:13px;color:var(--text,#c8d4e8);line-height:1.5}
+      #pixSaleBar .pb-text{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--text,#c8d4e8);line-height:1.5}
       #pixSaleBar .pb-text b{color:var(--orange,#f80);text-shadow:0 0 6px var(--orange,#f80)}
+      #pixSaleBar .pb-ico{color:var(--orange,#f80);flex:none}
       #pixSaleBar .pb-go{flex:0 0 auto;padding:6px 16px;border-radius:2px;font-size:12px;font-weight:700;
         letter-spacing:.5px;text-decoration:none;color:#1a0f00;background:var(--orange,#f80);white-space:nowrap}
       #pixSaleBar .pb-go:hover{filter:brightness(1.15)}
@@ -108,7 +111,7 @@ async function boot() {
       #pixSaleBar .pb-x:hover{color:var(--text,#c8d4e8)}
       @media (max-width:560px){ #pixSaleBar{padding:10px 40px 10px 12px;font-size:12px} }
     </style>
-    <span class="pb-text">🔥 <b>${esc(sale.title)}</b> — ${l === 'ru' ? 'скидка' : ''} <b>−${pct}%</b>
+    <span class="pb-text"><svg class="pb-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg><b>${esc(sale.title)}</b> — ${l === 'ru' ? 'скидка' : ''} <b>−${pct}%</b>
       ${l === 'ru' ? 'на' : 'off'} ${gameTitle} · ${l === 'ru' ? 'до' : 'until'} ${esc(fmt(sale.ends_at, l))}${more}</span>
     ${onBuyPage ? '' : `<a class="pb-go" href="${esc(buyUrl(sale.game_slug))}">${l === 'ru' ? 'К ПОКУПКЕ →' : 'SHOP NOW →'}</a>`}
     <button class="pb-x" type="button" aria-label="${l === 'ru' ? 'Закрыть' : 'Dismiss'}">×</button>`;

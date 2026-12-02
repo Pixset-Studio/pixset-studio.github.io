@@ -758,13 +758,16 @@ import {
   adminOrderBadges,
   adminListRegionRequests, adminDecideRegionRequest,
   adminBan, adminUnban, adminListBans,
-  adminPromoList, adminPromoSave, adminPromoDelete, adminPromoUses, getGames,
+  adminPromoList, adminPromoSave, adminPromoDelete, adminPromoUses, getGames, adminListGames,
   adminListPaymentEvents,
 } from '/byte-blaster/assets/pixset-auth.js?v=822f1690';
 import {
   paintNickBadges, forgetNickBadges, gameIconHtml, sortableRows,
   countryName, countryFlag, adminSections, STAT_GROUPS, statLabel, nickSuggestAll,
 } from '/byte-blaster/assets/pixset-ui.js?v=822f1690';
+
+const ICO_WARN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+const ICO_CARD = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
 
 const GAME = 'byte-blaster';
 const $ = (id) => document.getElementById(id);
@@ -1058,9 +1061,10 @@ async function loadReleases() {
 let gameIcon = null;
 async function loadGameIcon() {
   try {
-    const { data } = await supabase.from('games').select('icon_url').eq('slug', GAME).single();
-    gameIcon = data && data.icon_url;
-  } catch { gameIcon = null; }
+    const games = await adminListGames();
+    const g = games.find((x) => x.slug === GAME);
+    gameIcon = (g && g.icon_url) || '/byte-blaster/assets/logo.png';
+  } catch { gameIcon = '/byte-blaster/assets/logo.png'; }
 }
 
 // Сроки лицензий. admin_list_players про них не знает, поэтому берём отдельным
@@ -1178,11 +1182,11 @@ async function loadPendingOrders() {
   $('gaPending').innerHTML = rows.map((o) => `
     <div class="rowline" style="align-items:flex-start">
       <div>
-        ${o.duplicate ? '<div class="dim" style="color:#ffa300;font-size:12px;margin-bottom:4px">⚠ ДУБЛЬ — игра уже есть у игрока, верните оплату в кабинете ЮKassa</div>' : ''}
+        ${o.duplicate ? `<div class="dim" style="color:#ffa300;font-size:12px;margin-bottom:4px">${ICO_WARN}ДУБЛЬ — игра уже есть у игрока, верните оплату в кабинете ЮKassa</div>` : ''}
         <b>${esc(o.nickname || o.email)}</b>
         <span class="dim">${esc(o.email)}</span><br>
         <span class="dim" style="font-size:12px">
-          ${o.kind === 'wallet_topup' ? '💳 Пополнение баланса' : 'Byte Blaster'} ·
+          ${o.kind === 'wallet_topup' ? `${ICO_CARD}Пополнение баланса` : 'Byte Blaster'} ·
           ${esc(money(o.amount, o.currency))}${o.promo_code ? ' · промокод ' + esc(o.promo_code) : ''} ·
           ${o.paid_at ? esc(day(o.paid_at)) : '—'}
         </span>
@@ -1589,10 +1593,17 @@ $('badgeSave').onclick = async () => {
 /* ── Правило выдачи ──────────────────────────────────────────────────────
    Список показателей — общий с публичным профилем (STAT_GROUPS), поэтому
    условие можно поставить на любое число, которое игра публикует о себе. */
-function fillBadgeStats() {
-  $('badgeAutoField').innerHTML = STAT_GROUPS.map((g) => `<optgroup label="${esc(g.ru)}">${
+function fillBadgeStats(preserve = true) {
+  const prev = preserve ? $('badgeAutoField').value : '';
+  const game = $('badgeAutoGame').value || GAME;
+  const groups = STAT_GROUPS.filter((g) => !g.games || g.games.includes(game));
+  const list = groups.length ? groups : STAT_GROUPS;
+  $('badgeAutoField').innerHTML = list.map((g) => `<optgroup label="${esc(g.ru)}">${
     g.fields.map((f) => `<option value="${esc(f.key)}">${esc(f.ru)}</option>`).join('')
   }</optgroup>`).join('');
+  if (prev && [...$('badgeAutoField').options].some((o) => o.value === prev)) {
+    $('badgeAutoField').value = prev;
+  }
 }
 
 /** Правило имеет смысл только вместе с игрой — без неё поля прячем. */
@@ -1601,12 +1612,15 @@ function paintBadgeRule() {
   $('badgeAutoField').closest('.field').hidden = !on;
   $('badgeAutoMin').closest('.field').hidden = !on;
 }
-$('badgeAutoGame').onchange = paintBadgeRule;
+$('badgeAutoGame').onchange = () => {
+  fillBadgeStats(true);
+  paintBadgeRule();
+};
 
 /** Человеческое описание правила для списка бейджей. */
 function badgeRuleText(b) {
   if (!b.auto_game) return '';
-  const label = statLabel(b.auto_field, 'ru');
+  const label = statLabel(b.auto_field, 'ru', b.auto_game);
   const value = b.auto_field === 'completion'
     ? Math.round(Number(b.auto_min) * 100) + '%'
     : Number(b.auto_min).toLocaleString('ru-RU');
@@ -1948,9 +1962,9 @@ function promoGives(p) {
 }
 
 async function fillPromoGames() {
-  // Коды общие на все игры студии, поэтому список полный, а не одна эта игра.
-  const { data } = await supabase.from('games').select('slug, title');
-  const games = data && data.length ? data : await getGames();
+  // Коды общие на все игры студии, поэтому список полный (включая неопубликованные).
+  let games = [];
+  try { games = await adminListGames(); } catch { games = await getGames(); }
   promoTitles = new Map(games.map((g) => [g.slug, g.title]));
   $('pcGame').innerHTML = '<option value="">— любая игра —</option>' +
     games.map((g) => `<option value="${esc(g.slug)}">${esc(g.title)}</option>`).join('');

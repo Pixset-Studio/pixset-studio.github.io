@@ -359,6 +359,13 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
         <button class="btn solid" id="grantBtn">Выдать</button>
         <button class="btn quiet" id="revokeBtn">Отозвать</button>
       </div>
+      <div class="grantbox" style="margin-top:12px">
+        <div class="field">
+          <label for="transferTo">Перенести покупку на другую почту (с почты выше)</label>
+          <input type="email" id="transferTo" placeholder="new-player@mail.com">
+        </div>
+        <button class="btn quiet" id="transferBtn">Перенести лицензию</button>
+      </div>
 
       <!-- ── Рассылка ────────────────────────────────────────────────────
            Уходит на все устройства, где игра ОТКРЫТА: .exe, браузер, .apk.
@@ -368,6 +375,10 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
       <p class="dim" style="font-size:14px">
         Придёт туда, где игра открыта и уведомления разрешены. Живёт неделю.
       </p>
+      <div class="field">
+        <label for="annGame">Игра</label>
+        <select id="annGame"><option value="all">Все игры (весь сайт)</option></select>
+      </div>
       <div class="field">
         <label for="annTitle">Заголовок</label>
         <input type="text" id="annTitle" maxlength="80" placeholder="Например: вышло обновление 1.0.3">
@@ -736,7 +747,8 @@ import {
   adminListGames, adminSaveGame, adminDeleteGame,
   adminListGameTabs, adminSaveGameTab, adminDeleteGameTab, adminReorderGameTabs,
   adminListOrders, adminListPlayers, adminListPaymentEvents,
-  adminGrantLicense, adminRevokeLicense, adminMarkPaid,
+  adminGrantLicense, adminRevokeLicense, adminTransferLicense,
+  adminMarkPaid, adminCancelOrder, adminRefundOrder,
   adminListReleases, adminUploadRelease, adminSetExternalRelease, adminDeleteRelease,
   adminEditRelease, SDK_VERSION,
   getSettings, adminSetSetting, humanError,
@@ -772,19 +784,26 @@ const money = (amount, currency) =>
                      : (amount / 100).toLocaleString('ru-RU') + ' ₽';
 const day = (iso) => new Date(iso).toLocaleDateString('ru-RU');
 
+const ICO_WARN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+const ICO_CARD = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
+
 async function loadOrders() {
   const rows = await adminListOrders();
+  const statusLabel = { pending: 'ожидает', paid: 'оплачен', failed: 'отменён', refunded: 'возврат' };
   $('ordersTbl').innerHTML = rows.length
     ? '<tr><th>Дата</th><th>Игрок</th><th>Игра</th><th>Сумма</th><th>Статус</th><th></th></tr>' +
       rows.map((o) => `
         <tr>
           <td>${day(o.created_at)}</td>
           <td>${esc(o.email)}</td>
-          <td>${esc(o.game_slug)}</td>
+          <td>${o.kind === 'wallet_topup' ? `${ICO_CARD}Баланс` : esc(catalog.get(o.game_slug)?.title || o.game_slug)}</td>
           <td>${money(o.amount, o.currency)}</td>
-          <td><span class="st ${o.status}">${o.status}</span></td>
-          <td>${o.status === 'pending'
-            ? `<button class="btn solid" data-paid="${o.id}">Подтвердить оплату</button>` : ''}</td>
+          <td><span class="st ${o.status}">${esc(statusLabel[o.status] || o.status)}</span></td>
+          <td style="white-space:nowrap">${o.status === 'pending'
+            ? `<button class="btn solid" data-paid="${o.id}">Подтвердить оплату</button>
+               <button class="btn quiet" data-cancel="${o.id}">Отменить</button>`
+            : (o.status === 'paid'
+                ? `<button class="btn quiet" data-refund="${o.id}">Возврат</button>` : '')}</td>
         </tr>`).join('')
     : '<tr><td class="empty">Заказов пока нет</td></tr>';
 
@@ -794,6 +813,31 @@ async function loadOrders() {
       try {
         await adminMarkPaid(btn.dataset.paid);
         say('Оплата подтверждена, лицензия выдана.', 'ok');
+        await refresh();
+      } catch (err) { say(humanError(err)); btn.disabled = false; }
+    };
+  });
+
+  $('ordersTbl').querySelectorAll('[data-cancel]').forEach((btn) => {
+    btn.onclick = async () => {
+      if (!confirm('Отменить этот неоплаченный заказ?')) return;
+      btn.disabled = true;
+      try {
+        await adminCancelOrder(btn.dataset.cancel, 'отменён в админке');
+        say('Заказ отменён.', 'ok');
+        await refresh();
+      } catch (err) { say(humanError(err)); btn.disabled = false; }
+    };
+  });
+
+  $('ordersTbl').querySelectorAll('[data-refund]').forEach((btn) => {
+    btn.onclick = async () => {
+      const reason = prompt('Причина возврата (попадёт в журнал):');
+      if (reason === null) return;
+      btn.disabled = true;
+      try {
+        await adminRefundOrder(btn.dataset.refund, reason.trim());
+        say('Возврат оформлен, лицензия снята. Деньги вернуть нужно в кабинете платёжки.', 'ok');
         await refresh();
       } catch (err) { say(humanError(err)); btn.disabled = false; }
     };
@@ -988,11 +1032,11 @@ async function loadPendingOrders() {
   box.innerHTML = rows.map((o) => `
     <div class="row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
       <div style="flex:1;min-width:220px">
-        ${o.duplicate ? '<div class="dim" style="color:var(--y-warm,#ffa300);font-size:13px;margin-bottom:4px">⚠ ДУБЛЬ: игра уже есть у игрока. Верните оплату в кабинете ЮKassa — после возврата запись исчезнет сама. «Скрыть» уберёт её без возврата.</div>' : ''}
+        ${o.duplicate ? `<div class="dim" style="color:var(--y-warm,#ffa300);font-size:13px;margin-bottom:4px">${ICO_WARN}ДУБЛЬ: игра уже есть у игрока. Верните оплату в кабинете ЮKassa — после возврата запись исчезнет сама. «Скрыть» уберёт её без возврата.</div>` : ''}
         <b>${esc(o.nickname || o.email)}</b>
         <span class="dim" style="font-size:13px">${esc(o.email)}</span><br>
         <span class="dim" style="font-size:13px">
-          ${o.kind === 'wallet_topup' ? '💳 Пополнение баланса' : esc(catalog.get(o.game_slug)?.title || o.game_slug)} ·
+          ${o.kind === 'wallet_topup' ? `${ICO_CARD}Пополнение баланса` : esc(catalog.get(o.game_slug)?.title || o.game_slug)} ·
           ${esc(money(o.amount, o.currency))}${o.promo_code ? ' · промокод ' + esc(o.promo_code) : ''} ·
           ${o.paid_at ? esc(day(o.paid_at)) : '—'}
         </span>
@@ -1187,20 +1231,25 @@ async function loadChannels() {
    политика по profiles.is_admin, а не клиент. */
 async function loadAnnouncements() {
   let rows = [];
-  try { rows = await listAnnouncements('byte-blaster'); }
+  try { rows = await listAnnouncements('all'); }
   catch (err) { $('annList').innerHTML = `<p class="dim">${esc(humanError(err))}</p>`; return; }
 
   $('annList').innerHTML = rows.length
-    ? rows.map((a) => `<div class="row" style="display:flex;gap:12px;align-items:center">
+    ? rows.map((a) => {
+        const gTitle = a.game_slug && a.game_slug !== 'all'
+          ? (catalog.get(a.game_slug)?.title || a.game_slug)
+          : 'все игры';
+        return `<div class="row" style="display:flex;gap:12px;align-items:center">
         <div style="flex:1;min-width:0">
-          <b>${esc(a.title)}</b>
+          <b>${esc(a.title)}</b> <span class="badge mute" style="margin-left:6px">${esc(gTitle)}</span>
           <div class="dim" style="font-size:13px">${esc(a.body || '')}</div>
           <div class="dim mono" style="font-size:12px">${
             new Date(a.created_at).toLocaleString('ru-RU')} · до ${
             new Date(a.expires_at).toLocaleDateString('ru-RU')}</div>
         </div>
         <button class="btn quiet" data-ann="${esc(a.id)}" style="width:auto">Убрать</button>
-      </div>`).join('')
+      </div>`;
+      }).join('')
     : '<p class="dim">Активных уведомлений нет.</p>';
 
   $('annList').querySelectorAll('[data-ann]').forEach((b) => {
@@ -1218,7 +1267,12 @@ $('annSend').onclick = async () => {
   if (!title) { $('annMsg').textContent = 'Заголовок обязателен.'; $('annMsg').className = 'msg show err'; return; }
   btn.disabled = true;
   try {
-    await postAnnouncement({ title, body: $('annBody').value, url: $('annUrl').value });
+    await postAnnouncement({
+      title,
+      body: $('annBody').value,
+      url: $('annUrl').value,
+      gameSlug: $('annGame').value || 'all',
+    });
     $('annMsg').textContent = 'Отправлено. Игроки увидят его, когда игра открыта.';
     $('annMsg').className = 'msg show ok';
     $('annTitle').value = ''; $('annBody').value = ''; $('annUrl').value = '';
@@ -1308,10 +1362,19 @@ $('badgeSave').onclick = async () => {
 /* ── Правило выдачи ──────────────────────────────────────────────────────
    Список показателей — общий с публичным профилем (STAT_GROUPS), поэтому
    условие можно поставить на любое число, которое игра публикует о себе. */
-function fillBadgeStats() {
-  $('badgeAutoField').innerHTML = STAT_GROUPS.map((g) => `<optgroup label="${esc(g.ru)}">${
+function fillBadgeStats(preserve = true) {
+  const prev = preserve ? $('badgeAutoField').value : '';
+  const game = $('badgeAutoGame').value || null;
+  const groups = game
+    ? STAT_GROUPS.filter((g) => !g.games || g.games.includes(game))
+    : STAT_GROUPS;
+  const list = groups.length ? groups : STAT_GROUPS;
+  $('badgeAutoField').innerHTML = list.map((g) => `<optgroup label="${esc(g.ru)}">${
     g.fields.map((f) => `<option value="${esc(f.key)}">${esc(f.ru)}</option>`).join('')
   }</optgroup>`).join('');
+  if (prev && [...$('badgeAutoField').options].some((o) => o.value === prev)) {
+    $('badgeAutoField').value = prev;
+  }
 }
 
 /** Правило имеет смысл только вместе с игрой — без неё поля прячем. */
@@ -1320,16 +1383,19 @@ function paintBadgeRule() {
   $('badgeAutoField').closest('.field').hidden = !on;
   $('badgeAutoMin').closest('.field').hidden = !on;
 }
-$('badgeAutoGame').onchange = paintBadgeRule;
+$('badgeAutoGame').onchange = () => {
+  fillBadgeStats(true);
+  paintBadgeRule();
+};
 
 // Показатели общие с профилем и от сервера не зависят — заполняем сразу.
-fillBadgeStats();
+fillBadgeStats(false);
 paintBadgeRule();
 
 /** Человеческое описание правила для списка бейджей. */
 function badgeRuleText(b) {
   if (!b.auto_game) return '';
-  const label = statLabel(b.auto_field, 'ru');
+  const label = statLabel(b.auto_field, 'ru', b.auto_game);
   const value = b.auto_field === 'completion'
     ? Math.round(Number(b.auto_min) * 100) + '%'
     : Number(b.auto_min).toLocaleString('ru-RU');
@@ -1395,6 +1461,7 @@ async function loadBadges() {
       $('badgeNickForced').checked = !!b.nick_forced;
       $('badgeHideProfile').checked = !!b.hide_in_profile;
       $('badgeAutoGame').value = b.auto_game || '';
+      fillBadgeStats(false);
       $('badgeAutoField').value = b.auto_field || '';
       $('badgeAutoMin').value = b.auto_min ?? '';
       paintBadgeRule();
@@ -2407,21 +2474,24 @@ async function refresh() {
 const catalog = new Map();
 
 async function fillGames() {
-  // Берём все игры, включая неопубликованные: лицензию на ещё не вышедшую
-  // игру выдать нужно уметь (пресса, тестеры).
-  const { data } = await supabase.from('games').select('slug, title, icon_url, page_url');
-  const games = data && data.length ? data : await getGames();
+  // Берём полный список игр через adminListGames() (включая неопубликованные и
+  // fallback для byte-blaster / hearthhold), чтобы всегда выдавать лицензии и
+  // настраивать сборки/промокоды/уведомления.
+  let games = [];
+  try { games = await adminListGames(); } catch { games = await getGames(); }
   catalog.clear();
   games.forEach((g) => catalog.set(g.slug, g));
   const options = games
     .map((g) => `<option value="${esc(g.slug)}">${esc(g.title)}</option>`).join('');
   $('grantGame').innerHTML = options;
   $('relGame').innerHTML = options;
+  $('annGame').innerHTML = '<option value="all">Все игры (весь сайт)</option>' + options;
   // В правиле выдачи бейджа игру можно и не указывать — тогда он выдаётся руками.
   $('badgeAutoGame').innerHTML = '<option value="">— только вручную —</option>' + options;
   // Промокод без игры годится для любой — это её и значит пустое значение.
   $('pcGame').innerHTML = '<option value="">— любая игра —</option>' + options;
   $('gtGameSlug').innerHTML = '<option value="">— своя ссылка —</option>' + options;
+  fillBadgeStats(true);
   paintBadgeRule();
   paintPromoKind();
   paintSaleGames();
@@ -2431,6 +2501,7 @@ async function withGrant(fn, okText) {
   const email = $('grantEmail').value.trim();
   const game = $('grantGame').value;
   if (!email) { say('Укажите почту игрока.'); return; }
+  if (!game) { say('Выберите игру.'); return; }
   try {
     await fn(email, game);
     say(okText, 'ok');
@@ -2441,6 +2512,21 @@ async function withGrant(fn, okText) {
 
 $('grantBtn').onclick  = () => withGrant(adminGrantLicense,  'Лицензия выдана.');
 $('revokeBtn').onclick = () => withGrant(adminRevokeLicense, 'Лицензия отозвана.');
+$('transferBtn').onclick = async () => {
+  const from = $('grantEmail').value.trim();
+  const to = $('transferTo').value.trim();
+  const game = $('grantGame').value;
+  if (!from || !to) { say('Заполните обе почты: с какой переносим и на какую.'); return; }
+  if (!game) { say('Выберите игру.'); return; }
+  $('transferBtn').disabled = true;
+  try {
+    await adminTransferLicense(from, to, game);
+    say(`Лицензия «${catalog.get(game)?.title || game}» перенесена на ${to}.`, 'ok');
+    $('transferTo').value = '';
+    await refresh();
+  } catch (err) { say(humanError(err)); }
+  finally { $('transferBtn').disabled = false; }
+};
 $('reloadBtn').onclick = () => refresh();
 
 const { data: { session } } = await supabase.auth.getSession();
