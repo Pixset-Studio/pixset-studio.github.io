@@ -23,6 +23,7 @@ const ITEMS = [
   { href: H + 'archive/',      ru: 'АРХИВ',      en: 'ARCHIVE' },
   { href: H + 'about/',        ru: 'О ПРОЕКТЕ',  en: 'ABOUT' },
   { href: H + 'buy/',          ru: 'КУПИТЬ',     en: 'BUY' },
+  { href: H + 'admin/',        ru: 'АДМИНКА',    en: 'ADMIN', only: 'admin/index.html' },
   { href: H + 'account/',      ru: 'АККАУНТ',    en: 'ACCOUNT' },
 ];
 
@@ -42,6 +43,7 @@ function navHtml(rel, indent) {
   const pad = ' '.repeat(indent);
   const rows = [];
   for (const it of ITEMS) {
+    if (it.only && it.only !== rel) continue;
     const cur = isCurrent(it, rel) ? ' aria-current="page"' : '';
     rows.push(`${pad}<a href="${it.href}"${cur}>`
       + `<span data-l="ru">${it.ru}</span><span data-l="en">${it.en}</span></a>`);

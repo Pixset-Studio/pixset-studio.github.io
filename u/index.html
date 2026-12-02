@@ -197,9 +197,10 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
       </div>
 
       <!-- Блокировка. Без этой строки непонятно, почему у игрока всё замерло. -->
-      <p class="note" id="banned" hidden style="margin-top:18px;border-left-color:var(--y-warm);background:rgba(255,163,0,.07)">
-        <span data-l="ru">⛔ Аккаунт заблокирован студией.</span>
-        <span data-l="en">⛔ This account is blocked by the studio.</span>
+      <p class="note" id="banned" hidden style="margin-top:18px;border-left-color:var(--y-warm);background:rgba(255,163,0,.07);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--y-warm)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span data-l="ru">Аккаунт заблокирован студией.</span>
+        <span data-l="en">This account is blocked by the studio.</span>
         <span id="bannedUntil"></span>
       </p>
 
@@ -299,10 +300,19 @@ function fmtTime(sec) {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   return h ? L(`${h} ч ${m} мин`, `${h} h ${m} min`) : L(`${m} мин`, `${m} min`);
 }
+function fmtMinutes(min) {
+  const m = Number(min) || 0;
+  const h = Math.floor(m / 60), rem = m % 60;
+  return h ? L(`${h} ч ${rem} мин`, `${h} h ${rem} min`) : L(`${m} мин`, `${m} min`);
+}
 const fmtDate = (iso) => new Date(iso).toLocaleDateString(isEn() ? 'en-GB' : 'ru-RU');
 
 function statCard(f, d) {
-  const value = f.fmt === 'time' ? fmtTime(d[f.key]) : fmtNum(d[f.key]);
+  const value = f.fmt === 'time'
+    ? fmtTime(d[f.key])
+    : f.fmt === 'minutes'
+      ? fmtMinutes(d[f.key])
+      : fmtNum(d[f.key]);
   const total = (f.max != null && d[f.max] != null) ? Number(d[f.max]) || 0 : null;
   const pct = total ? Math.max(0, Math.min(100,
     Math.round((Number(d[f.key]) || 0) / total * 100))) : null;
@@ -317,8 +327,12 @@ function statCard(f, d) {
 
 function gameCard(g) {
   const d = (g && g.data) || {};
+  const slug = g && g.game_slug;
+  const matchedGroups = slug
+    ? GROUPS.filter((grp) => !grp.games || grp.games.includes(slug))
+    : GROUPS;
 
-  const groups = GROUPS.map((grp) => {
+  const groups = (matchedGroups.length ? matchedGroups : GROUPS).map((grp) => {
     // ruleOnly — поля, которые нужны только правилам выдачи бейджей
     // (общая доля прохождения уже показана строкой выше).
     const cards = grp.fields
@@ -550,14 +564,32 @@ async function showCompare() {
   paintCompare();
 }
 
+let selectedCompareGame = '';
+
 function paintCompare() {
   if (!myProfile || !loaded) return;
-  // Сравниваем по игре, которая есть у обоих; если общей нет — по первой из
-  // моих, чтобы таблица не была пустой без объяснения.
-  const mineGames = (myProfile.games || []).map((g) => g.game_slug);
-  const theirs = (loaded.games || []).map((g) => g.game_slug);
-  const common = mineGames.filter((s) => theirs.indexOf(s) >= 0)[0] || mineGames[0] || theirs[0];
-  $('cmpTable').innerHTML = compareTableHtml(myProfile, loaded, common);
+  const mineGames = (myProfile.games || []);
+  const theirGames = (loaded.games || []);
+  const bySlug = new Map();
+  [...mineGames, ...theirGames].forEach((g) => {
+    if (g && g.game_slug && !bySlug.has(g.game_slug)) bySlug.set(g.game_slug, g.title || g.game_slug);
+  });
+  const mineSlugs = mineGames.map((g) => g.game_slug);
+  const theirSlugs = theirGames.map((g) => g.game_slug);
+  const common = mineSlugs.filter((s) => theirSlugs.indexOf(s) >= 0)[0] || mineSlugs[0] || theirSlugs[0] || '';
+  if (!selectedCompareGame || !bySlug.has(selectedCompareGame)) selectedCompareGame = common;
+
+  const switcher = bySlug.size > 1
+    ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">${
+        [...bySlug.entries()].map(([slug, title]) =>
+          `<button type="button" class="btn ${slug === selectedCompareGame ? 'solid' : 'quiet'}" style="width:auto;padding:7px 14px;font-size:12px" data-cmp-game="${esc(slug)}">${esc(title)}</button>`).join('')
+      }</div>`
+    : '';
+
+  $('cmpTable').innerHTML = switcher + compareTableHtml(myProfile, loaded, selectedCompareGame);
+  $('cmpTable').querySelectorAll('[data-cmp-game]').forEach((b) => {
+    b.onclick = () => { selectedCompareGame = b.dataset.cmpGame; paintCompare(); };
+  });
 }
 
 // Язык меняется без перезагрузки — таблицу пересобираем на месте.

@@ -1487,3 +1487,129 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
   }
 }
 
+/* ── Вкладки разделов (.sectnav) и списки строк (аккаунт и админка) ─────── */
+.sectnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.sectnav button {
+  cursor: pointer;
+  padding: 9px 14px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #252a35 0%, #171a22 100%);
+  border: 1px solid var(--line);
+  color: var(--dim);
+  font-family: var(--pixel);
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: color .18s ease, border-color .18s ease, background .18s ease, transform .15s ease;
+}
+.sectnav button:hover {
+  color: var(--gold-soft);
+  border-color: rgba(235, 191, 99, 0.55);
+  transform: translateY(-1px);
+}
+.sectnav button[aria-pressed="true"] {
+  color: #17120a;
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, #cfa14a 0%, #9e7529 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.sect > :first-child { margin-top: 0 !important; }
+
+.rows { display: grid; gap: 10px; }
+.rows .row,
+.rowline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: linear-gradient(180deg, #1d212b 0%, #13161d 100%);
+  transition: border-color .18s ease, background .18s ease;
+}
+.rows .row:hover,
+.rowline:hover { border-color: rgba(207, 161, 74, 0.4); }
+.rows .row .btn,
+.rowline .btn { width: auto; min-width: 0; padding: 9px 15px; font-size: 12.5px; }
+
+.btn.solid {
+  display: inline-block;
+  width: auto;
+  min-width: 0;
+  padding: 11px 18px;
+  font-size: 13px;
+  background: linear-gradient(180deg, #cfa14a 0%, #9e7529 100%);
+  border-color: #ebbf63;
+  border-top-color: #f8dfa5;
+  color: #17120a;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.btn.solid:hover { color: #120e07; border-color: var(--gold-soft); }
+.btn.quiet {
+  display: inline-block;
+  width: auto;
+  min-width: 0;
+  padding: 10px 16px;
+  font-size: 12.5px;
+  border-color: var(--line);
+  background: rgba(22, 25, 33, 0.9);
+  color: var(--text-soft);
+}
+.btn.quiet:hover { border-color: var(--gold-bright); color: var(--gold-soft); }
+
+.badge.mute {
+  background: rgba(146, 155, 169, 0.14);
+  color: var(--dim);
+  border-color: rgba(146, 155, 169, 0.35);
+}
+.st {
+  display: inline-block;
+  font-family: var(--pixel);
+  font-weight: 700;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border: 1px solid;
+  border-radius: 99px;
+}
+.st.paid { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.12); }
+.st.pending { color: var(--gold-soft); border-color: rgba(207, 161, 74, 0.55); background: rgba(207, 161, 74, 0.12); }
+.st.failed, .st.refunded { color: var(--dim); border-color: var(--line); background: rgba(20, 23, 31, 0.65); }
+
+.tblwrap {
+  overflow-x: auto;
+  margin: 0 0 22px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold);
+  border-radius: 12px;
+  max-width: 100%;
+  background: linear-gradient(180deg, #1b1f28 0%, #13161c 100%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.tblwrap td .btn { width: auto; min-width: 0; padding: 7px 12px; font-size: 11.5px; }
+
+.grantbox { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.grantbox[hidden], .field[hidden] { display: none !important; }
+.grantbox > .field { flex: 1; min-width: 195px; margin-bottom: 0; }
+.grantbox .btn { width: auto; min-width: 0; padding: 11px 18px; font-size: 13px; }
+
+.theme-lock-ico {
+  width: 14px; height: 14px;
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 6px;
+  color: var(--gold-bright);
+}
+
+

@@ -46,7 +46,9 @@ function returnUrl(gameSlug: string | null, orderId: string) {
   if (custom) return custom;
   const base = gameSlug === 'byte-blaster'
     ? 'https://pixset-studio.github.io/byte-blaster/thank-you/'
-    : 'https://pixset-studio.github.io/thank-you/';
+    : gameSlug === 'hearthhold'
+      ? 'https://pixset-studio.github.io/Hearthhold/thank-you/'
+      : 'https://pixset-studio.github.io/thank-you/';
   return `${base}?order=${encodeURIComponent(orderId)}`;
 }
 

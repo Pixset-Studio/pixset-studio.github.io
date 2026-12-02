@@ -2,25 +2,64 @@
 <html lang="ru"
       data-title-ru="Аккаунт — HEARTHHOLD"
       data-title-en="Account — HEARTHHOLD"
-      data-desc-ru="Единый аккаунт Pixset Studio в Hearthhold: вход, регистрация по коду, статус лицензий, облачные сохранения и JSON-экспорт."
-      data-desc-en="Pixset Studio account in Hearthhold: sign in, OTP registration, game licences, Supabase cloud saves sync, and local JSON backup.">
+      data-desc-ru="Единый кабинет Pixset Studio в Hearthhold: вход, лицензии, облачные сохранения поселений, баланс, бейджи, друзья и темы сайта."
+      data-desc-en="Pixset Studio account in Hearthhold: sign in, licences, settlement cloud saves, wallet, badges, friends, and site themes.">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Аккаунт — HEARTHHOLD</title>
-  <meta name="description" content="Единый аккаунт Pixset Studio в Hearthhold: вход, регистрация по коду, статус лицензий, облачные сохранения и JSON-экспорт.">
+  <meta name="description" content="Единый кабинет Pixset Studio в Hearthhold: вход, лицензии, облачные сохранения поселений, баланс, бейджи, друзья и темы сайта.">
+  <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0c0e13">
   <link rel="icon" type="image/png" href="../assets/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/site.css">
-  <script>(function(){try{var s=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('hhSiteLang');if(s!=='ru'&&s!=='en'){var L=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';s=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(L)?'ru':'en';}document.documentElement.setAttribute('data-site-lang',s);document.documentElement.setAttribute('lang',s);}catch(e){document.documentElement.setAttribute('data-site-lang','ru');}})();</script>
+  <style>
+    [hidden] { display: none !important; }
+    .panel.wide .btn, .grantbox .btn { width: auto; min-width: 0; }
+    .panel.wide h3 { margin-top: 22px; }
+    .sect > h3:first-child { margin-top: 0; }
+    .acct-kicker {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      margin-bottom: 6px;
+    }
+    .wallet-stats { display: flex; gap: 24px; flex-wrap: wrap; margin: 12px 0; }
+    .wallet-val {
+      font-family: var(--pixel);
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+    }
+    .promo-row select {
+      flex: 0 1 180px;
+      box-sizing: border-box;
+      padding: 11px 12px;
+      background: #111319;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+    }
+    .rowline-sub { margin-top: 10px; }
+  </style>
+  <script>
+    (function(){try{var s=localStorage.getItem('pixsetSiteLang')||localStorage.getItem('hhSiteLang');if(s!=='ru'&&s!=='en'){var L=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';s=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(L)?'ru':'en';}document.documentElement.setAttribute('data-site-lang',s);document.documentElement.setAttribute('lang',s);}catch(e){document.documentElement.setAttribute('data-site-lang','ru');}})();
+    window.PIXSET_ACCOUNT_URL = '/Hearthhold/account/';
+  </script>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="../"><img class="brand-ico" src="../assets/logo.png" alt="">HEARTHHOLD</a>
+    <a class="brand" href="/Hearthhold/"><img class="brand-ico" src="../assets/logo.png" alt="">HEARTHHOLD</a>
     <a class="tostudio" href="/" title="Pixset Studio"><img src="../assets/pixset-mark.png" alt="" width="18" height="18"><span data-l="ru">СТУДИЯ</span><span data-l="en">STUDIO</span></a>
     <nav class="main">
       <a href="/Hearthhold/"><span data-l="ru">ГЛАВНАЯ</span><span data-l="en">HOME</span></a>
@@ -44,12 +83,16 @@
 <main>
   <section>
     <div class="wrap">
-      <!-- Гостевой вход и регистрация Pixset Studio -->
-      <div id="guestBox">
+      <div id="loading" style="text-align:center;padding:30px 0">
+        <p class="dim"><span data-l="ru">Проверяем сессию…</span><span data-l="en">Checking your session…</span></p>
+      </div>
+
+      <!-- ── Гость ──────────────────────────────────────────────────────── -->
+      <div id="guest" hidden>
         <h1 style="text-align:center"><span data-l="ru">АККАУНТ</span><span data-l="en">ACCOUNT</span></h1>
         <p class="lead dim" style="text-align:center;max-width:580px;margin:0 auto 30px">
           <span data-l="ru">Единый профиль Pixset Studio для Hearthhold и Byte Blaster. Одна лицензия и одно облачное хранилище на всех устройствах.</span>
-          <span data-l="en">Unified Pixset Studio account across Hearthhold and Byte Blaster. Shared licences and cloud saves across all your devices.</span>
+          <span data-l="en">Unified Pixset Studio account across Hearthhold and Byte Blaster. Shared licences and cloud saves across all devices.</span>
         </p>
 
         <div class="panel">
@@ -61,26 +104,23 @@
 
           <form id="formLogin">
             <div class="field">
-              <label for="loginEmail"><span data-l="ru">ПОЧТА ИЛИ НИК PIXSET STUDIO</span><span data-l="en">PIXSET STUDIO EMAIL OR NICKNAME</span></label>
+              <label for="loginEmail"><span data-l="ru">ПОЧТА ИЛИ НИК</span><span data-l="en">EMAIL OR NICKNAME</span></label>
               <input type="text" id="loginEmail" autocomplete="username" required placeholder="player@example.com / Nord_Builder">
             </div>
             <div class="field">
               <label for="loginPass"><span data-l="ru">ПАРОЛЬ</span><span data-l="en">PASSWORD</span></label>
               <input type="password" id="loginPass" autocomplete="current-password" required>
             </div>
-            <button type="submit" class="btn primary" id="loginBtn"><span data-l="ru">ВОЙТИ В СТУДИЮ</span><span data-l="en">SIGN IN TO STUDIO</span></button>
-            <p class="dim" style="font-size:13px;margin:14px 0 0">
-              <a href="/account/" target="_blank" rel="noopener">
-                <span data-l="ru">Забыли пароль? Восстановить в кабинете студии</span>
-                <span data-l="en">Forgot password? Reset in studio portal</span>
-              </a>
+            <button type="submit" class="btn primary"><span data-l="ru">ВОЙТИ В СТУДИЮ</span><span data-l="en">SIGN IN TO STUDIO</span></button>
+            <p style="text-align:center;margin:14px 0 0;font-size:13.5px">
+              <a href="#" id="forgot"><span data-l="ru">Забыли пароль?</span><span data-l="en">Forgot your password?</span></a>
             </p>
           </form>
 
           <form id="formReg" hidden>
             <div class="field">
               <label for="regNick"><span data-l="ru">НИК (3–20 СИМВОЛОВ)</span><span data-l="en">NICKNAME (3–20 CHARS)</span></label>
-              <input type="text" id="regNick" minlength="3" maxlength="20" pattern="[A-Za-z0-9_-]{3,20}" required placeholder="Nord_Builder">
+              <input type="text" id="regNick" minlength="3" maxlength="20" required placeholder="Nord_Builder">
             </div>
             <div class="field">
               <label for="regEmail"><span data-l="ru">ПОЧТА</span><span data-l="en">EMAIL</span></label>
@@ -90,121 +130,380 @@
               <label for="regPass"><span data-l="ru">ПАРОЛЬ (ОТ 6 СИМВОЛОВ)</span><span data-l="en">PASSWORD (MIN 6)</span></label>
               <input type="password" id="regPass" autocomplete="new-password" minlength="6" required>
             </div>
-            <button type="submit" class="btn primary" id="regBtn"><span data-l="ru">СОЗДАТЬ АККАУНТ</span><span data-l="en">CREATE ACCOUNT</span></button>
-            <p class="dim" style="font-size:13px;margin:14px 0 0">
-              <a href="/account/" target="_blank" rel="noopener">
-                <span data-l="ru">Восстановить пароль или открыть полный кабинет студии</span>
-                <span data-l="en">Reset password or open full studio portal</span>
-              </a>
-            </p>
+            <button type="submit" class="btn primary"><span data-l="ru">СОЗДАТЬ АККАУНТ</span><span data-l="en">CREATE ACCOUNT</span></button>
           </form>
+        </div>
 
-          <form id="formOtp" hidden>
-            <p class="dim" style="font-size:14px;margin-bottom:14px" id="otpLead"></p>
+        <div id="guestBackupSlot" style="margin-top:26px"></div>
+      </div>
+
+      <!-- ── Подтверждение кодом из письма ──────────────────────────────── -->
+      <div id="confirm" hidden>
+        <h1 style="text-align:center" id="confirmTitle"></h1>
+        <div class="panel">
+          <p class="dim" style="text-align:center;margin-bottom:20px">
+            <span data-l="ru">Мы отправили код на</span> <span data-l="en">We sent a code to</span>
+            <b id="confirmMail"></b>
+          </p>
+          <div class="msg" id="confirmMsg"></div>
+          <form id="formConfirm">
             <div class="field">
-              <label for="otpCode"><span data-l="ru">КОД ИЗ ПИСЬМА (6 ЦИФР)</span><span data-l="en">EMAIL CODE (6 DIGITS)</span></label>
-              <input type="text" id="otpCode" inputmode="numeric" maxlength="10" required placeholder="123456">
+              <label for="confirmCode"><span data-l="ru">КОД ИЗ ПИСЬМА</span><span data-l="en">CODE FROM THE EMAIL</span></label>
+              <input type="text" id="confirmCode" inputmode="numeric" autocomplete="one-time-code"
+                     maxlength="8" required placeholder="000000" style="letter-spacing:6px;text-align:center">
             </div>
-            <button type="submit" class="btn primary" id="otpBtn"><span data-l="ru">ПОДТВЕРДИТЬ ПОЧТУ</span><span data-l="en">VERIFY EMAIL</span></button>
-            <p class="dim" style="font-size:13px;margin:12px 0 0;text-align:center">
-              <a href="#" id="otpBack"><span data-l="ru">Назад ко входу</span><span data-l="en">Back to sign-in</span></a>
+            <button type="submit" class="btn primary"><span data-l="ru">ПОДТВЕРДИТЬ</span><span data-l="en">CONFIRM</span></button>
+            <p style="text-align:center;margin:14px 0 0;font-size:13.5px">
+              <a href="#" id="resendCode"><span data-l="ru">Отправить код ещё раз</span><span data-l="en">Send the code again</span></a>
+              ·
+              <a href="#" id="confirmBack"><span data-l="ru">Назад ко входу</span><span data-l="en">Back to sign-in</span></a>
             </p>
           </form>
         </div>
       </div>
 
-      <!-- Профиль вошедшего игрока -->
-      <div id="profileBox" hidden>
-        <h1 style="text-align:center"><span data-l="ru">МОЙ АККАУНТ</span><span data-l="en">MY ACCOUNT</span></h1>
+      <!-- ── Новый пароль после письма ──────────────────────────────────── -->
+      <div id="recovery" hidden>
+        <h1 style="text-align:center"><span data-l="ru">НОВЫЙ ПАРОЛЬ</span><span data-l="en">NEW PASSWORD</span></h1>
+        <div class="panel">
+          <div class="msg" id="recMsg"></div>
+          <form id="formRec">
+            <div class="field">
+              <label for="newPass"><span data-l="ru">ПАРОЛЬ</span><span data-l="en">PASSWORD</span></label>
+              <input type="password" id="newPass" autocomplete="new-password" required minlength="6">
+            </div>
+            <button type="submit" class="btn primary"><span data-l="ru">СОХРАНИТЬ</span><span data-l="en">SAVE</span></button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ── Профиль вошедшего игрока ───────────────────────────────────── -->
+      <div id="profile" hidden>
+        <div style="text-align:center;margin-bottom:22px">
+          <div class="acct-kicker"><span data-l="ru">Единый профиль Pixset Studio</span><span data-l="en">Unified Pixset Studio Account</span></div>
+          <h1 style="margin-bottom:0"><span data-l="ru">МОЙ АККАУНТ</span><span data-l="en">MY ACCOUNT</span></h1>
+        </div>
+
         <div class="panel wide">
           <div class="who">
-            <div class="ava" id="profAva">?</div>
-            <div style="min-width:0">
-              <div class="nick" id="profNick">Player</div>
-              <div class="mail" id="profMail"></div>
+            <button type="button" class="ava" id="ava" title="Сменить фото">?</button>
+            <div style="min-width:0;flex:1">
+              <div class="nick" id="nick" data-nick="">…</div>
+              <div class="mail" id="mail"></div>
               <div class="avaActions">
-                <a id="pubProfileLink" href="/account/"><span data-l="ru">Мой профиль</span><span data-l="en">My profile</span></a>
-                <a href="/Hearthhold/buy/"><span data-l="ru">Купить Hearthhold</span><span data-l="en">Buy Hearthhold</span></a>
-                <button type="button" id="logoutBtn"><span data-l="ru">Выйти</span><span data-l="en">Sign out</span></button>
+                <button type="button" id="avaPick"><span data-l="ru">Сменить фото</span><span data-l="en">Change photo</span></button>
+                <button type="button" id="avaClear" hidden><span data-l="ru">Убрать</span><span data-l="en">Remove</span></button>
+                <a id="myPublic" href="#"><span data-l="ru">Публичный профиль</span><span data-l="en">Public profile</span></a>
+                <a href="/Hearthhold/game/"><span data-l="ru">Играть</span><span data-l="en">Play</span></a>
               </div>
             </div>
+            <input type="file" id="avaFile" accept="image/*" hidden>
+            <button type="button" class="btn quiet" id="logout"><span data-l="ru">Выйти</span><span data-l="en">Sign out</span></button>
           </div>
 
-          <div class="bdgs" id="badgesBox" hidden></div>
+          <div class="msg" id="profMsg"></div>
 
-          <h3 style="margin-top:8px"><span data-l="ru">ЛИЦЕНЗИИ PIXSET STUDIO</span><span data-l="en">PIXSET STUDIO LICENCES</span></h3>
-          <div class="lib" id="libBox">
-            <div class="item">
+          <div id="acctSections">
+
+            <!-- 1. Профиль -->
+            <h3 data-sect="me" data-sect-title="ПРОФИЛЬ" data-sect-title-en="PROFILE">
+              <span data-l="ru">Ник и описание</span><span data-l="en">Nickname and bio</span>
+            </h3>
+            <div class="grantbox" style="margin-bottom:10px">
+              <div class="field">
+                <label for="newNick"><span data-l="ru">НИК</span><span data-l="en">NICKNAME</span></label>
+                <input type="text" id="newNick" minlength="3" maxlength="20" placeholder="3-20, a-z 0-9 _ -">
+              </div>
+              <button type="button" class="btn quiet" id="saveNick"><span data-l="ru">Сохранить ник</span><span data-l="en">Save nickname</span></button>
+            </div>
+            <p class="dim" style="font-size:13px;margin-bottom:18px">
+              <span data-l="ru">Ник виден в таблицах рекордов и в профиле студии. Менять можно раз в сутки.</span>
+              <span data-l="en">Your nickname appears in leaderboards and studio profiles. Can be changed once a day.</span>
+            </p>
+
+            <div class="field">
+              <label for="bio"><span data-l="ru">О СЕБЕ</span><span data-l="en">ABOUT ME</span></label>
+              <textarea id="bio" rows="3" maxlength="300" placeholder="Пара слов — их увидят в вашем профиле"></textarea>
+              <div class="dim mono" style="font-size:12px;margin-top:6px" id="bioCount">0 / 300</div>
+            </div>
+            <button type="button" class="btn quiet" id="saveBio">
+              <span data-l="ru">Сохранить описание</span><span data-l="en">Save description</span>
+            </button>
+
+            <!-- 2. Сохранения Hearthhold (облако + витрина + JSON-копия) -->
+            <h3 data-sect="saves" data-sect-title="СОХРАНЕНИЯ" data-sect-title-en="SAVES">
+              <span data-l="ru">Облачное сохранение</span><span data-l="en">Cloud save</span>
+            </h3>
+            <p class="dim" style="font-size:14px;margin-bottom:12px" id="cloudMeta">
+              <span data-l="ru">Проверка облачного снимка деревень…</span>
+              <span data-l="en">Checking cloud saves snapshot…</span>
+            </p>
+            <div class="msg" id="cloudMsg"></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px">
+              <button type="button" class="btn primary small" id="cloudPushBtn">
+                <span data-l="ru">ОТПРАВИТЬ В ОБЛАКО</span><span data-l="en">UPLOAD TO CLOUD</span>
+              </button>
+              <button type="button" class="btn quiet" id="cloudPullBtn">
+                <span data-l="ru">ЗАГРУЗИТЬ ИЗ ОБЛАКА</span><span data-l="en">RESTORE FROM CLOUD</span>
+              </button>
+            </div>
+
+            <h3 data-sect="saves"><span data-l="ru">Витрина прогресса в профиле</span><span data-l="en">Profile stats showcase</span></h3>
+            <p class="dim" style="font-size:14px;margin-bottom:12px" id="statsMeta">
+              <span data-l="ru">Подсчёт прогресса поселений…</span>
+              <span data-l="en">Reading settlement progress…</span>
+            </p>
+            <div class="msg" id="statsMsg"></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px">
+              <button type="button" class="btn quiet" id="statsPublishBtn">
+                <span data-l="ru">ОПУБЛИКОВАТЬ В ПРОФИЛЕ</span><span data-l="en">PUBLISH TO PROFILE</span>
+              </button>
+              <a class="btn quiet" href="../leaderboard/">
+                <span data-l="ru">ТАБЛИЦА РЕКОРДОВ</span><span data-l="en">LEADERBOARD</span>
+              </a>
+            </div>
+
+            <div id="savesDiskSlot"></div>
+
+            <!-- 3. Игры, баланс, промокоды и покупки -->
+            <h3 data-sect="games" data-sect-title="ИГРЫ" data-sect-title-en="GAMES">
+              <span data-l="ru">Лицензии Pixset Studio</span><span data-l="en">Pixset Studio licences</span>
+            </h3>
+            <div class="rows" id="lib"></div>
+
+            <h3 data-sect="games" id="wallet"><span data-l="ru">Баланс и баллы</span><span data-l="en">Balance and points</span></h3>
+            <div class="wallet-stats">
               <div>
-                <b>HEARTHHOLD</b>
-                <div class="dim" style="font-size:13px" id="hhLicStatus">...</div>
+                <div class="dim" style="font-size:12px"><span data-l="ru">БАЛАНС</span><span data-l="en">BALANCE</span></div>
+                <div class="wallet-val" id="walletBalance">—</div>
               </div>
-              <a class="btn primary small" href="../game/"><span data-l="ru">ИГРАТЬ</span><span data-l="en">PLAY</span></a>
+              <div>
+                <div class="dim" style="font-size:12px"><span data-l="ru">БАЛЛЫ</span><span data-l="en">POINTS</span></div>
+                <div class="wallet-val" id="pointsBalance">—</div>
+              </div>
             </div>
-          </div>
+            <p class="dim" style="font-size:13px;margin-bottom:12px">
+              <span data-l="ru">Баланс тратится только на игры каталога Pixset Studio. Баллы — бонус 10% с каждой покупки игры (начислить или списать скидкой можно на <a href="/Hearthhold/buy/">странице покупки</a>).</span>
+              <span data-l="en">Balance can be spent on any game in Pixset Studio’s catalog. Points earn 10% cashback on game purchases and apply as a discount at <a href="/Hearthhold/buy/">checkout</a>.</span>
+            </p>
+            <div id="topupBox" hidden>
+              <div class="field" style="max-width:240px">
+                <label for="topupAmount"><span data-l="ru">ПОПОЛНИТЬ, ₽</span><span data-l="en">TOP UP, ₽</span></label>
+                <input type="number" id="topupAmount" min="100" step="50" value="500" inputmode="numeric">
+              </div>
+              <button type="button" class="btn primary small" id="topupBtn">
+                <span data-l="ru">ПОПОЛНИТЬ БАЛАНС</span><span data-l="en">TOP UP BALANCE</span>
+              </button>
+              <p class="dim" style="font-size:13px;margin-top:8px">
+                <span data-l="ru">Минимум 100 ₽. Оплата — через ЮKassa, как при покупке игры.</span>
+                <span data-l="en">Minimum 100 ₽ via YooKassa checkout.</span>
+              </p>
+            </div>
+            <p class="dim" style="font-size:13px" id="topupCurrencyNote" hidden>
+              <span data-l="ru">Пополнение баланса сейчас доступно только для рублёвых аккаунтов.</span>
+              <span data-l="en">Balance top-ups are currently available for RUB accounts only.</span>
+            </p>
+            <div class="msg" id="walletMsg" style="margin-top:10px"></div>
 
-          <h3 style="margin-top:24px"><span data-l="ru">ОБЛАЧНОЕ СОХРАНЕНИЕ</span><span data-l="en">CLOUD SAVE</span></h3>
-          <p class="dim" style="font-size:14px;margin-bottom:12px" id="cloudMeta">
-            <span data-l="ru">Проверка облачного снимка деревень…</span>
-            <span data-l="en">Checking cloud saves snapshot…</span>
-          </p>
-          <div class="msg" id="cloudMsg"></div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap">
-            <button type="button" class="btn primary small" id="cloudPushBtn">
-              <span data-l="ru">ОТПРАВИТЬ В ОБЛАКО</span><span data-l="en">UPLOAD TO CLOUD</span>
-            </button>
-            <button type="button" class="btn small" id="cloudPullBtn">
-              <span data-l="ru">ЗАГРУЗИТЬ ИЗ ОБЛАКА</span><span data-l="en">RESTORE FROM CLOUD</span>
-            </button>
-          </div>
+            <h3 data-sect="games"><span data-l="ru">Промокод</span><span data-l="en">Promo code</span></h3>
+            <p class="dim" style="font-size:13px;margin-bottom:12px">
+              <span data-l="ru">Код, открывающий игру, активируется здесь. Код со скидкой вводится при оплате.</span>
+              <span data-l="en">Redeem a game-unlock promo code here. Discount codes are entered on the purchase page.</span>
+            </p>
+            <div class="promo-row">
+              <select id="promoGame" hidden aria-label="Игра"></select>
+              <input id="promoInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="PROMOCODE">
+              <button type="button" class="btn primary small" id="promoBtn">
+                <span data-l="ru">АКТИВИРОВАТЬ</span><span data-l="en">REDEEM</span>
+              </button>
+            </div>
+            <div class="msg" id="promoMsg"></div>
 
-          <h3 style="margin-top:24px"><span data-l="ru">ВИТРИНА ПРОГРЕССА В ПРОФИЛЕ</span><span data-l="en">PROFILE STATS SHOWCASE</span></h3>
-          <p class="dim" style="font-size:14px;margin-bottom:12px" id="statsMeta">
-            <span data-l="ru">Подсчёт прогресса поселений…</span>
-            <span data-l="en">Reading settlement progress…</span>
+            <h3 data-sect="games"><span data-l="ru">Покупки</span><span data-l="en">Purchases</span></h3>
+            <div class="rows" id="orders"></div>
+
+            <!-- 4. Бейджи -->
+            <h3 data-sect="badges" data-sect-title="БЕЙДЖИ" data-sect-title-en="BADGES">
+              <span data-l="ru">Мои бейджи</span><span data-l="en">My badges</span>
+            </h3>
+            <p class="dim" style="font-size:13px;margin-bottom:12px">
+              <span data-l="ru">Рядом с ником помещается один бейдж на выбор. Студийные бейджи и их порядок закреплены всегда.</span>
+              <span data-l="en">You can pin one chosen badge beside your nickname. Studio badges always stay pinned in order.</span>
+            </p>
+            <div class="rows" id="nickPreview" style="margin-bottom:12px"></div>
+            <div class="rows" id="myBadges"></div>
+
+            <!-- 5. Друзья -->
+            <h3 data-sect="friends" data-sect-title="ДРУЗЬЯ" data-sect-title-en="FRIENDS">
+              <span data-l="ru">Друзья</span><span data-l="en">Friends</span>
+            </h3>
+            <div class="field" style="max-width:460px">
+              <label for="friendNick"><span data-l="ru">Добавить по нику</span><span data-l="en">Add by nickname</span></label>
+              <div style="display:flex;gap:8px">
+                <input type="text" id="friendNick" data-nick-input placeholder="ник игрока" autocomplete="off" style="flex:1">
+                <button type="button" class="btn primary small" id="friendAdd">
+                  <span data-l="ru">ПОЗВАТЬ</span><span data-l="en">INVITE</span>
+                </button>
+              </div>
+            </div>
+            <div class="msg" id="friendMsg"></div>
+            <div class="rows" id="friendSearch" style="margin-bottom:12px"></div>
+            <div class="rows" id="friendList"></div>
+
+            <!-- 6. Устройства -->
+            <h3 data-sect="devices" data-sect-title="УСТРОЙСТВА" data-sect-title-en="DEVICES">
+              <span data-l="ru">Устройства</span><span data-l="en">Devices</span>
+            </h3>
+            <p class="dim" style="font-size:13px;margin-bottom:12px">
+              <span data-l="ru">Устройства, с которых выполнялся вход в игры студии. Отвязка не мешает войти снова.</span>
+              <span data-l="en">Devices signed in to studio games. Unlinking doesn’t prevent signing back in.</span>
+            </p>
+            <div class="rows" id="devices"></div>
+
+            <!-- 7. Настройки -->
+            <h3 data-sect="settings" data-sect-title="НАСТРОЙКИ" data-sect-title-en="SETTINGS">
+              <span data-l="ru">Почта и пароль</span><span data-l="en">Email and password</span>
+            </h3>
+            <div class="grantbox" style="margin-bottom:10px">
+              <div class="field">
+                <label for="newEmail"><span data-l="ru">Почта для входа</span><span data-l="en">Sign-in email</span></label>
+                <input type="email" id="newEmail" placeholder="new@mail.com">
+              </div>
+              <button type="button" class="btn quiet" id="saveEmail"><span data-l="ru">Изменить</span><span data-l="en">Change</span></button>
+            </div>
+            <div class="grantbox" id="emailCodeBox" hidden style="margin-bottom:10px">
+              <div class="field">
+                <label for="emailCode" id="emailCodeLabel"></label>
+                <input type="text" id="emailCode" inputmode="numeric" autocomplete="one-time-code"
+                       maxlength="8" placeholder="000000" style="letter-spacing:4px;text-align:center">
+              </div>
+              <button type="button" class="btn primary small" id="emailCodeBtn">
+                <span data-l="ru">Подтвердить</span><span data-l="en">Confirm</span>
+              </button>
+            </div>
+            <p class="dim" style="font-size:13px;margin-bottom:18px">
+              <span data-l="ru">На новый адрес придёт код подтверждения. Пока он не введён, действует старая почта.</span>
+              <span data-l="en">We’ll send a code to the new address. Your current email stays active until confirmed.</span>
+            </p>
+
+            <form id="formPass" class="grantbox" style="margin-bottom:18px" autocomplete="on" onsubmit="return false">
+              <input type="email" id="passUser" autocomplete="username" hidden>
+              <div class="field">
+                <label for="newPass2"><span data-l="ru">Новый пароль</span><span data-l="en">New password</span></label>
+                <input type="password" id="newPass2" minlength="6" autocomplete="new-password">
+              </div>
+              <div class="field" id="passCodeBox" hidden>
+                <label for="passCode"><span data-l="ru">Код с почты</span><span data-l="en">Code from email</span></label>
+                <input type="text" id="passCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="000000">
+              </div>
+              <button type="submit" class="btn quiet" id="savePass"><span data-l="ru">Сменить</span><span data-l="en">Change</span></button>
+            </form>
+
+            <h3 data-sect="settings"><span data-l="ru">Регион и страна</span><span data-l="en">Region and country</span></h3>
+            <div class="rows" style="margin-top:10px">
+              <div class="row">
+                <div>
+                  <b><span data-l="ru">Регион и валюта</span><span data-l="en">Region and currency</span></b>
+                  <div class="dim" style="font-size:14px" id="regionInfo">—</div>
+                </div>
+                <button type="button" class="btn quiet" id="regionToggle">
+                  <span data-l="ru">Сменить регион</span><span data-l="en">Change region</span>
+                </button>
+              </div>
+              <div class="row">
+                <div>
+                  <b><span data-l="ru">Кто видит мою страну</span><span data-l="en">Who sees my country</span></b>
+                  <div class="dim" style="font-size:14px">
+                    <span data-l="ru">В публичном профиле рядом с датой регистрации.</span>
+                    <span data-l="en">Displayed on your public profile next to join date.</span>
+                  </div>
+                </div>
+                <select id="countryVis" style="width:auto;min-width:190px;padding:9px 12px;background:#111319;border:1px solid var(--line);border-radius:9px;color:var(--text)">
+                  <option value="friends"></option>
+                  <option value="public"></option>
+                  <option value="none"></option>
+                </select>
+              </div>
+            </div>
+
+            <div id="regionBox" hidden style="margin-top:12px">
+              <div class="msg" id="regionMsg"></div>
+              <div id="regionForm">
+                <div class="field" style="max-width:420px">
+                  <label for="regionPick"><span data-l="ru">Новый регион</span><span data-l="en">New region</span></label>
+                  <select id="regionPick"></select>
+                </div>
+                <div class="field">
+                  <label for="regionReason">
+                    <span data-l="ru">Причина смены — подробно, не меньше 30 символов</span>
+                    <span data-l="en">Reason for change — at least 30 characters</span>
+                  </label>
+                  <textarea id="regionReason" rows="4" maxlength="1000" placeholder="Например: переехал в другую страну…"></textarea>
+                  <div class="dim mono" style="font-size:12px;margin-top:6px" id="regionCount">0 / 1000</div>
+                </div>
+                <button type="button" class="btn primary small" id="regionSend">
+                  <span data-l="ru">ОТПРАВИТЬ ЗАЯВКУ</span><span data-l="en">SEND REQUEST</span>
+                </button>
+              </div>
+              <div class="rows" id="regionStatus" style="margin-top:10px"></div>
+            </div>
+
+            <h3 data-sect="settings"><span data-l="ru">Оформление сайта студии</span><span data-l="en">Studio website theme</span></h3>
+            <p class="dim" style="font-size:14px;margin-bottom:12px">
+              <span data-l="ru">Лицензия Hearthhold открывает тему «Hearthhold» на основном сайте Pixset Studio.</span>
+              <span data-l="en">Your Hearthhold licence unlocks the Hearthhold theme across the main Pixset Studio site.</span>
+            </p>
+            <div class="rows" id="themes"></div>
+
+            <h3 data-sect="settings"><span data-l="ru">Удаление аккаунта</span><span data-l="en">Delete account</span></h3>
+            <div class="rows">
+              <div class="row">
+                <div>
+                  <b><span data-l="ru">Удалить аккаунт навсегда</span><span data-l="en">Delete account forever</span></b>
+                  <div class="dim" style="font-size:14px">
+                    <span data-l="ru">Лицензии и история покупок будут удалены без возможности восстановления.</span>
+                    <span data-l="en">Licences and purchase history will be permanently erased.</span>
+                  </div>
+                </div>
+                <button type="button" class="btn quiet" id="deleteAcc"><span data-l="ru">Удалить</span><span data-l="en">Delete</span></button>
+              </div>
+            </div>
+
+          </div><!-- /acctSections -->
+        </div>
+      </div>
+
+      <!-- Единый блок локального бэкапа (переносится в гостя или во вкладку «Сохранения») -->
+      <div id="localBackupWrap" hidden>
+        <div class="panel wide" id="localBackupCard">
+          <h3><span data-l="ru">РЕЗЕРВНАЯ КОПИЯ НА ДИСКЕ</span><span data-l="en">LOCAL JSON BACKUP</span></h3>
+          <p class="dim" style="font-size:14px">
+            <span data-l="ru">Экспортируйте локальные слоты поселений <code>hearthhold:slot:*</code> в JSON-файл или восстановите резервную копию с другого устройства — работает даже без интернета.</span>
+            <span data-l="en">Export local settlement slots (<code>hearthhold:slot:*</code>) to a JSON file or restore a backup from another device — works even offline.</span>
           </p>
-          <div class="msg" id="statsMsg"></div>
-          <div style="display:flex;gap:12px;flex-wrap:wrap">
-            <button type="button" class="btn small" id="statsPublishBtn">
-              <span data-l="ru">ОПУБЛИКОВАТЬ В ПРОФИЛЕ</span><span data-l="en">PUBLISH TO PROFILE</span>
+          <div class="msg" id="saveMsg"></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">
+            <button type="button" class="btn quiet" id="exportSaveBtn">
+              <svg class="ico-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-l="ru">ЭКСПОРТ JSON</span><span data-l="en">EXPORT JSON</span>
             </button>
-            <a class="btn ghost small" href="../leaderboard/">
-              <span data-l="ru">ТАБЛИЦА РЕКОРДОВ</span><span data-l="en">LEADERBOARD</span>
-            </a>
+            <button type="button" class="btn quiet" id="importSaveBtn">
+              <svg class="ico-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span data-l="ru">ИМПОРТ JSON</span><span data-l="en">IMPORT JSON</span>
+            </button>
+            <input type="file" id="importSaveFile" accept="application/json,.json" hidden>
+            <a class="btn primary small" href="../game/"><span data-l="ru">ПРОДОЛЖИТЬ ИГРУ</span><span data-l="en">RESUME GAME</span></a>
           </div>
         </div>
       </div>
 
-      <!-- Локальные сохранения мира (работают всегда, в т.ч. без входа) -->
-      <div class="panel wide" style="margin-top:26px">
-        <h3><span data-l="ru">РЕЗЕРВНАЯ КОПИЯ НА ДИСКЕ</span><span data-l="en">LOCAL JSON BACKUP</span></h3>
-        <p class="dim" style="font-size:14px">
-          <span data-l="ru">Экспортируйте локальные слоты поселений <code>hearthhold:slot:*</code> в JSON-файл или восстановите резервную копию с другого устройства — работает даже без интернета.</span>
-          <span data-l="en">Export local settlement slots (<code>hearthhold:slot:*</code>) to a JSON file or restore a backup from another device — works even offline.</span>
-        </p>
-
-        <div class="msg" id="saveMsg"></div>
-
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">
-          <button type="button" class="btn small" id="exportSaveBtn">
-            <svg class="ico-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span data-l="ru">ЭКСПОРТ JSON</span><span data-l="en">EXPORT JSON</span>
-          </button>
-          <button type="button" class="btn small" id="importSaveBtn">
-            <svg class="ico-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span data-l="ru">ИМПОРТ JSON</span><span data-l="en">IMPORT JSON</span>
-          </button>
-          <input type="file" id="importSaveFile" accept="application/json,.json" hidden>
-          <a class="btn primary small" href="../game/"><span data-l="ru">ПРОДОЛЖИТЬ ИГРУ</span><span data-l="en">RESUME GAME</span></a>
-        </div>
-      </div>
     </div>
   </section>
 </main>
 
 <footer class="site">
   <div class="wrap">
-    <div>© 2022–2026 <a href="/">Pixset Studio</a> · HEARTHHOLD</div>
+    <div>© 2022–2026 <a href="/">Pixset Studio</a> · HEARTHHOLD v0.1.0</div>
     <div>
       <a href="../"><span data-l="ru">Главная</span><span data-l="en">Home</span></a> ·
       <a href="../wiki/"><span data-l="ru">Вики</span><span data-l="en">Wiki</span></a> ·
@@ -221,674 +520,1268 @@
 </footer>
 
 <script src="../assets/site.js"></script>
-<script>
-  (function () {
-    var API = 'https://zyjhvuhovimorpokiwty.supabase.co';
-    var PUBKEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
-    var SESSION_KEY = 'sb-zyjhvuhovimorpokiwty-auth-token';
-    var GAME_SLUG = 'hearthhold';
-    var NICK_RE = /^[A-Za-z0-9_-]{3,20}$/;
+<script src="/assets/pixset-me.js?v=822f1690"></script>
+<script type="module">
+import {
+  supabase, SUPABASE_URL, SUPABASE_KEY,
+  register, login, logout, resetPassword,
+  verifyEmailCode, resendSignupCode, getMyBan,
+  getMyBadges, pinBadge, setCountryVisibility,
+  requestRegionChange, cancelRegionRequest, getMyRegionRequest,
+  getProfile, getGames, adminListGames, getEntitlements, getDevices, revokeDevice,
+  updateNickname, updateBio, BIO_MAX, changeEmail, changePassword, requestPasswordCode,
+  deleteAccount, getMyOrders, promoPreview, promoRedeem,
+  getWallet, getPoints, startWalletTopup,
+  searchPlayers, sendFriendRequest, acceptFriend, removeFriend, getFriends,
+  updateAvatar, removeAvatar, avatarFromFile,
+  formatReleaseWindow, humanError, NICKNAME_RE,
+} from '/assets/pixset-auth.js?v=822f1690';
+import {
+  badgeRowHtml, badgeChipHtml, paintNickBadges, forgetNickBadges,
+  gameIconHtml, pageSections, countryName, countryFlag, countryOptions, nickSuggestAll,
+} from '/assets/pixset-ui.js?v=822f1690';
+import { isThemeUnlocked } from '/assets/pixset-store-utils.js';
 
-    var guestBox = document.getElementById('guestBox');
-    var profileBox = document.getElementById('profileBox');
-    var tabLogin = document.getElementById('tabLogin');
-    var tabReg = document.getElementById('tabReg');
-    var formLogin = document.getElementById('formLogin');
-    var formReg = document.getElementById('formReg');
-    var formOtp = document.getElementById('formOtp');
-    var otpLead = document.getElementById('otpLead');
-    var otpBack = document.getElementById('otpBack');
-    var guestMsg = document.getElementById('guestMsg');
-    var loginBtn = document.getElementById('loginBtn');
-    var regBtn = document.getElementById('regBtn');
-    var otpBtn = document.getElementById('otpBtn');
-    var logoutBtn = document.getElementById('logoutBtn');
-    var saveMsg = document.getElementById('saveMsg');
-    var cloudMsg = document.getElementById('cloudMsg');
-    var cloudMeta = document.getElementById('cloudMeta');
-    var cloudPushBtn = document.getElementById('cloudPushBtn');
-    var cloudPullBtn = document.getElementById('cloudPullBtn');
-    var statsMeta = document.getElementById('statsMeta');
-    var statsMsg = document.getElementById('statsMsg');
-    var statsPublishBtn = document.getElementById('statsPublishBtn');
-    var pendingEmail = '';
+const GAME_SLUG = 'hearthhold';
+const $ = (id) => document.getElementById(id);
+const show = (el) => { if (el) el.hidden = false; };
+const hide = (el) => { if (el) el.hidden = true; };
+const isEn = () => document.documentElement.getAttribute('data-site-lang') === 'en';
+const L = (ru, en) => (isEn() ? en : ru);
+const locale = () => (isEn() ? 'en-GB' : 'ru-RU');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    function lang() {
-      return document.documentElement.getAttribute('data-site-lang') === 'en' ? 'en' : 'ru';
+// Мост события языка Hearthhold -> pixset:lang для UI-модулей.
+window.addEventListener('hearthhold:lang', (ev) => {
+  document.dispatchEvent(new CustomEvent('pixset:lang', { detail: ev?.detail?.lang }));
+});
+
+function say(box, text, kind = 'err') {
+  if (!box) return;
+  box.textContent = text;
+  box.className = `msg show ${kind}`;
+}
+const clear = (box) => { if (box) box.className = 'msg'; };
+
+async function busy(btn, fn) {
+  if (btn) btn.disabled = true;
+  try { await fn(); } finally { if (btn) btn.disabled = false; }
+}
+
+const THEME_LOCK_SVG = '<svg class="theme-lock-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+const CARD_ICO_SVG = '<span aria-hidden="true" style="width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:rgba(207,161,74,.1);display:grid;place-items:center;flex-shrink:0;color:var(--gold-bright)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>';
+
+/* ── Локальные сохранения Hearthhold и статистика ─────────────────────── */
+const PORTABLE_PREF_KEYS = [
+  'language', 'musicEnabled', 'sfxEnabled', 'musicVolume', 'sfxVolume',
+  'cutscenesEnabled', 'autosave', 'dayNightCycle', 'showGrid',
+  'showIconLabels', 'autoFootpaths', 'enableManualSelection', 'cameraSpeed', 'edgeSnap',
+];
+const KEY_PORTABLE_PREFS = 'hearthhold:cloud_prefs';
+const KEY_CLOUD_SEEN = 'hhCloudSeen';
+const KEY_PLAYTIME_SEC = 'hh_playtime_sec';
+
+function isHearthholdCloudKey(k) {
+  if (!k || k === 'hearthhold:settings' || k === KEY_CLOUD_SEEN) return false;
+  return k.startsWith('hearthhold:') || k.startsWith('hearthhold_') || k.startsWith('hh_');
+}
+
+function extractPortableSettings() {
+  try {
+    const raw = localStorage.getItem('hearthhold:settings');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    const out = {};
+    let count = 0;
+    for (const k of PORTABLE_PREF_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(parsed, k) && parsed[k] !== undefined) {
+        out[k] = parsed[k];
+        count++;
+      }
     }
-    function L(ru, en) { return lang() === 'en' ? en : ru; }
-    function esc(s) {
-      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    return count > 0 ? out : null;
+  } catch { return null; }
+}
+
+function mergePortableSettings(rawJson) {
+  try {
+    const incoming = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+    if (!incoming || typeof incoming !== 'object') return;
+    let current = {};
+    try {
+      const prev = JSON.parse(localStorage.getItem('hearthhold:settings') || '{}');
+      if (prev && typeof prev === 'object') current = prev;
+    } catch {}
+    let changed = false;
+    for (const k of PORTABLE_PREF_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(incoming, k) && incoming[k] !== undefined) {
+        current[k] = incoming[k];
+        changed = true;
+      }
+    }
+    if (changed) localStorage.setItem('hearthhold:settings', JSON.stringify(current));
+  } catch {}
+}
+
+function collectHearthholdSaves() {
+  const out = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (isHearthholdCloudKey(k) && k !== KEY_PORTABLE_PREFS) {
+      out[k] = localStorage.getItem(k);
+    }
+  }
+  const portable = extractPortableSettings();
+  if (portable) out[KEY_PORTABLE_PREFS] = JSON.stringify(portable);
+  return out;
+}
+
+function collectAllBackups() {
+  const out = collectHearthholdSaves();
+  const st = localStorage.getItem('hearthhold:settings');
+  if (st != null) out['hearthhold:settings'] = st;
+  return out;
+}
+
+function applyCloudSaves(data) {
+  if (!data || typeof data !== 'object') return 0;
+  const entries = Object.keys(data).filter((k) => isHearthholdCloudKey(k) && typeof data[k] === 'string');
+  if (!entries.length) return 0;
+  const toRemove = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const ek = localStorage.key(i);
+    if (isHearthholdCloudKey(ek)) toRemove.push(ek);
+  }
+  toRemove.forEach((k) => localStorage.removeItem(k));
+  let restored = 0;
+  entries.forEach((k) => {
+    if (k === KEY_PORTABLE_PREFS) { mergePortableSettings(data[k]); return; }
+    localStorage.setItem(k, data[k]);
+    restored++;
+  });
+  return restored;
+}
+
+function buildLocalStatsSnapshot() {
+  let slots = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem('hearthhold:slots') || '[]');
+    if (Array.isArray(raw)) slots = raw;
+  } catch {}
+  let bestPop = 0, bestDay = 0, bestScore = 0;
+  const worldsMap = {};
+  let latest = slots[0] || null;
+  let latestAt = (latest && latest.savedAt) || 0;
+  slots.forEach((s) => {
+    if (!s || typeof s !== 'object') return;
+    const pop = Number(s.population || 0);
+    const d = Number(s.day || 0);
+    if (pop > bestPop) bestPop = pop;
+    if (d > bestDay) bestDay = d;
+    if (s.worldType) worldsMap[s.worldType] = true;
+    const mult = s.difficulty === 'hardcore' ? 1.5
+      : s.difficulty === 'hard' ? 1.25
+      : s.difficulty === 'peaceful' ? 0.75
+      : s.difficulty === 'easy' ? 0.9 : 1;
+    const sc = (d || pop) ? Math.round((d * 40 + pop * 120) * mult) : 0;
+    if (sc > bestScore) bestScore = sc;
+    if ((s.savedAt || 0) >= latestAt) { latest = s; latestAt = s.savedAt || 0; }
+  });
+  const sec = Number(localStorage.getItem(KEY_PLAYTIME_SEC) || 0);
+  const playtimeMin = Number.isFinite(sec) && sec > 0 ? Math.floor(sec / 60) : 0;
+  return {
+    saves: slots.length,
+    bestPopulation: bestPop,
+    bestDay: bestDay,
+    bestYear: bestDay > 0 ? Math.floor((bestDay - 1) / 365) + 1 : 0,
+    worlds: Object.keys(worldsMap).length,
+    playtime: playtimeMin,
+    score: bestScore,
+    latestVillage: (latest && latest.name) || '',
+    latestWorldType: (latest && latest.worldType) || '',
+  };
+}
+
+function paintStatsSummary() {
+  const st = buildLocalStatsSnapshot();
+  if (!st.saves && !st.playtime) {
+    $('statsMeta').textContent = L(
+      'Создайте поселение в игре, чтобы на устройстве появилась статистика для профиля.',
+      'Found a settlement in-game to populate profile statistics.');
+    return;
+  }
+  $('statsMeta').textContent = L(
+    `Поселений: ${st.saves} · Лучший день: ${st.bestDay} · Макс. жителей: ${st.bestPopulation} · Очки: ${st.score}${st.playtime ? ` · В игре: ${st.playtime} мин` : ''}`,
+    `Settlements: ${st.saves} · Best day: ${st.bestDay} · Max pop: ${st.bestPopulation} · Score: ${st.score}${st.playtime ? ` · Playtime: ${st.playtime}m` : ''}`);
+}
+
+function placeLocalBackupCard(signedIn) {
+  const card = $('localBackupCard');
+  const target = signedIn ? $('savesDiskSlot') : $('guestBackupSlot');
+  if (card && target) {
+    target.appendChild(card);
+    // Внутри профиля дополнительная внешняя .panel не нужна: выравниваем как вложенный блок
+    card.style.marginTop = signedIn ? '0' : '26px';
+  }
+}
+
+$('exportSaveBtn').onclick = () => {
+  const saves = collectAllBackups();
+  const count = Object.keys(saves).length;
+  const blob = new Blob([JSON.stringify(saves, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'hearthhold-saves-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  say($('saveMsg'), L(`Экспортировано ключей сохранений: ${count}.`, `Exported ${count} save keys to JSON.`), 'ok');
+};
+
+$('importSaveBtn').onclick = () => $('importSaveFile').click();
+$('importSaveFile').onchange = () => {
+  const file = $('importSaveFile').files && $('importSaveFile').files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result || '{}'));
+      let restored = 0;
+      Object.keys(data).forEach((k) => {
+        if ((k.startsWith('hearthhold:') || k.startsWith('hearthhold_') || k.startsWith('hh_')) && typeof data[k] === 'string') {
+          localStorage.setItem(k, data[k]);
+          restored++;
+        }
       });
-    }
-    function say(el, text, ok) {
-      if (!el) return;
-      el.className = 'msg show ' + (ok ? 'ok' : 'err');
-      el.textContent = text;
-    }
-
-    function detectCountry() {
-      try {
-        var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-        if (/Moscow|Kirov|Samara|Saratov|Volgograd|Kaliningrad|Yekaterinburg|Omsk|Novosibirsk|Tomsk|Krasnoyarsk|Irkutsk|Yakutsk|Vladivostok|Magadan|Kamchatka/i.test(tz)) return 'RU';
-      } catch (e) {}
-      var nav = (navigator.language || '').split('-')[1];
-      return nav ? nav.toUpperCase() : null;
-    }
-
-    var PIXSET_SESSION_KEY = 'pixset.session';
-
-    function decodeJwtClaims(token) {
-      try {
-        if (!token || typeof token !== 'string') return null;
-        var parts = token.split('.');
-        if (parts.length < 2) return null;
-        var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-        while (b64.length % 4) b64 += '=';
-        return JSON.parse(decodeURIComponent(escape(atob(b64))));
-      } catch (e) { return null; }
-    }
-
-    function hydrateUser(s) {
-      if (!s || !s.access_token) return null;
-      if (!s.user || !s.user.id) {
-        var claims = decodeJwtClaims(s.access_token);
-        if (claims && claims.sub) {
-          s.user = Object.assign({}, s.user || {}, {
-            id: claims.sub,
-            email: (s.user && s.user.email) || claims.email || s.email || '',
-            user_metadata: (s.user && s.user.user_metadata) || claims.user_metadata || {}
-          });
-        }
-      }
-      return (s.user && s.user.id) ? s : null;
-    }
-
-    function readSession() {
-      var keys = [SESSION_KEY, PIXSET_SESSION_KEY];
-      for (var i = 0; i < keys.length; i++) {
-        try {
-          var raw = localStorage.getItem(keys[i]);
-          if (!raw) continue;
-          if (raw.indexOf('base64-') === 0) raw = decodeURIComponent(escape(atob(raw.slice(7))));
-          var s = JSON.parse(raw);
-          if (s && s.expires_at && s.expires_at * 1000 < Date.now()) continue;
-          var hydrated = hydrateUser(s);
-          if (hydrated) return hydrated;
-        } catch (e) {}
-      }
-      return null;
-    }
-
-    function saveSession(d) {
-      if (!d || !d.access_token) return;
-      hydrateUser(d);
-      if (!d.expires_at && d.expires_in) d.expires_at = Math.floor(Date.now() / 1000) + Number(d.expires_in);
-      var serialized = JSON.stringify(d);
-      try {
-        localStorage.setItem(SESSION_KEY, serialized);
-        localStorage.setItem(PIXSET_SESSION_KEY, serialized);
-      } catch (e) {}
-    }
-
-    function humanLoginError(d) {
-      var raw = String((d && (d.error_description || d.msg || d.message || d.error_code || d.error)) || '').toLowerCase();
-      if (raw.indexOf('invalid') !== -1 || raw.indexOf('credentials') !== -1 || raw.indexOf('bad_request') !== -1 || raw.indexOf('user_not_found') !== -1) {
-        return L('Неверная почта/ник или пароль', 'Wrong email/nickname or password');
-      }
-      if (raw.indexOf('email not confirmed') !== -1) {
-        return L('Почта не подтверждена — проверьте входящие', 'Email not confirmed — check your inbox');
-      }
-      if (raw.indexOf('rate limit') !== -1 || raw.indexOf('too many') !== -1) {
-        return L('Слишком много попыток — подождите минуту', 'Too many attempts — wait a minute');
-      }
-      return (d && (d.error_description || d.msg || d.message)) || L('Неверный логин или пароль', 'Sign-in failed');
-    }
-
-    var PORTABLE_PREF_KEYS = [
-      'language', 'musicEnabled', 'sfxEnabled', 'musicVolume', 'sfxVolume',
-      'cutscenesEnabled', 'autosave', 'dayNightCycle', 'showGrid',
-      'showIconLabels', 'autoFootpaths', 'enableManualSelection', 'cameraSpeed', 'edgeSnap'
-    ];
-    var KEY_PORTABLE_PREFS = 'hearthhold:cloud_prefs';
-    var KEY_CLOUD_SEEN = 'hhCloudSeen';
-    var KEY_PLAYTIME_SEC = 'hh_playtime_sec';
-
-    function isHearthholdCloudKey(k) {
-      if (!k || k === 'hearthhold:settings' || k === KEY_CLOUD_SEEN) return false;
-      return k.indexOf('hearthhold:') === 0 || k.indexOf('hearthhold_') === 0 || k.indexOf('hh_') === 0;
-    }
-
-    function extractPortableSettings() {
-      try {
-        var raw = localStorage.getItem('hearthhold:settings');
-        if (!raw) return null;
-        var parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object') return null;
-        var out = {};
-        var count = 0;
-        PORTABLE_PREF_KEYS.forEach(function (k) {
-          if (Object.prototype.hasOwnProperty.call(parsed, k) && parsed[k] !== undefined) {
-            out[k] = parsed[k];
-            count++;
-          }
-        });
-        return count > 0 ? out : null;
-      } catch (e) { return null; }
-    }
-
-    function mergePortableSettings(rawJson) {
-      try {
-        var incoming = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
-        if (!incoming || typeof incoming !== 'object') return;
-        var current = {};
-        try {
-          var prev = JSON.parse(localStorage.getItem('hearthhold:settings') || '{}');
-          if (prev && typeof prev === 'object') current = prev;
-        } catch (e) {}
-        var changed = false;
-        PORTABLE_PREF_KEYS.forEach(function (k) {
-          if (Object.prototype.hasOwnProperty.call(incoming, k) && incoming[k] !== undefined) {
-            current[k] = incoming[k];
-            changed = true;
-          }
-        });
-        if (changed) localStorage.setItem('hearthhold:settings', JSON.stringify(current));
-      } catch (e) {}
-    }
-
-    function collectHearthholdSaves() {
-      var out = {};
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i);
-        if (isHearthholdCloudKey(k) && k !== KEY_PORTABLE_PREFS) {
-          out[k] = localStorage.getItem(k);
-        }
-      }
-      var portable = extractPortableSettings();
-      if (portable) out[KEY_PORTABLE_PREFS] = JSON.stringify(portable);
-      return out;
-    }
-
-    function collectAllBackups() {
-      var out = collectHearthholdSaves();
-      var st = localStorage.getItem('hearthhold:settings');
-      if (st != null) out['hearthhold:settings'] = st;
-      return out;
-    }
-
-    function applyCloudSaves(data) {
-      if (!data || typeof data !== 'object') return 0;
-      var entries = Object.keys(data).filter(function (k) {
-        return isHearthholdCloudKey(k) && typeof data[k] === 'string';
-      });
-      if (!entries.length) return 0;
-      var toRemove = [];
-      for (var i = 0; i < localStorage.length; i++) {
-        var ek = localStorage.key(i);
-        if (isHearthholdCloudKey(ek)) toRemove.push(ek);
-      }
-      toRemove.forEach(function (k) { localStorage.removeItem(k); });
-      var restored = 0;
-      entries.forEach(function (k) {
-        if (k === KEY_PORTABLE_PREFS) {
-          mergePortableSettings(data[k]);
-          return;
-        }
-        localStorage.setItem(k, data[k]);
-        restored++;
-      });
-      return restored;
-    }
-
-    function buildLocalStatsSnapshot() {
-      var slots = [];
-      try {
-        var raw = JSON.parse(localStorage.getItem('hearthhold:slots') || '[]');
-        if (Array.isArray(raw)) slots = raw;
-      } catch (e) {}
-      var bestPop = 0, bestDay = 0, bestScore = 0, worldsMap = {};
-      var latest = slots[0] || null, latestAt = (latest && latest.savedAt) || 0;
-      slots.forEach(function (s) {
-        if (!s || typeof s !== 'object') return;
-        var pop = Number(s.population || 0);
-        var day = Number(s.day || 0);
-        if (pop > bestPop) bestPop = pop;
-        if (day > bestDay) bestDay = day;
-        if (s.worldType) worldsMap[s.worldType] = true;
-        var mult = s.difficulty === 'hardcore' ? 1.5 : s.difficulty === 'hard' ? 1.25 : s.difficulty === 'peaceful' ? 0.75 : s.difficulty === 'easy' ? 0.9 : 1;
-        var sc = (day || pop) ? Math.round((day * 40 + pop * 120) * mult) : 0;
-        if (sc > bestScore) bestScore = sc;
-        if ((s.savedAt || 0) >= latestAt) { latest = s; latestAt = s.savedAt || 0; }
-      });
-      var sec = Number(localStorage.getItem(KEY_PLAYTIME_SEC) || 0);
-      var playtimeMin = Number.isFinite(sec) && sec > 0 ? Math.floor(sec / 60) : 0;
-      return {
-        saves: slots.length,
-        bestPopulation: bestPop,
-        bestDay: bestDay,
-        bestYear: bestDay > 0 ? Math.floor((bestDay - 1) / 365) + 1 : 0,
-        worlds: Object.keys(worldsMap).length,
-        playtime: playtimeMin,
-        score: bestScore,
-        latestVillage: (latest && latest.name) || '',
-        latestWorldType: (latest && latest.worldType) || ''
-      };
-    }
-
-    function paintStatsSummary() {
-      if (!statsMeta) return;
-      var st = buildLocalStatsSnapshot();
-      if (!st.saves && !st.playtime) {
-        statsMeta.textContent = L('Создайте поселение в игре, чтобы на устройстве появилась статистика для профиля.', 'Found a settlement in-game to populate profile statistics.');
-        return;
-      }
-      statsMeta.textContent = L(
-        'Поселений: ' + st.saves + ' · Лучший день: ' + st.bestDay + ' · Макс. жителей: ' + st.bestPopulation + ' · Очки: ' + st.score + (st.playtime ? ' · В игре: ' + st.playtime + ' мин' : ''),
-        'Settlements: ' + st.saves + ' · Best day: ' + st.bestDay + ' · Max pop: ' + st.bestPopulation + ' · Score: ' + st.score + (st.playtime ? ' · Playtime: ' + st.playtime + 'm' : '')
-      );
-    }
-
-    function headers(token) {
-      var h = { apikey: PUBKEY, 'Content-Type': 'application/json' };
-      if (token) h.Authorization = 'Bearer ' + token;
-      return h;
-    }
-
-    function loadProfileData(ses) {
-      var uid = ses.user.id;
-      var tk = ses.access_token;
-
-      // 1. Профиль и бейджи
-      fetch(API + '/rest/v1/profiles?id=eq.' + encodeURIComponent(uid) + '&select=nickname,avatar_url', {
-        headers: headers(tk)
-      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
-        var p = rows && rows[0];
-        if (!p) return;
-        var nickEl = document.getElementById('profNick');
-        nickEl.textContent = p.nickname || nickEl.textContent;
-        document.getElementById('pubProfileLink').href = '/u/?n=' + encodeURIComponent(p.nickname);
-        if (/^data:image\/(png|jpeg|webp);base64,/.test(p.avatar_url || '')) {
-          document.getElementById('profAva').innerHTML = '<img alt="" src="' + esc(p.avatar_url) + '">';
-        }
-      }).catch(function () {});
-
-      // 2. Лицензии (my_entitlements)
-      fetch(API + '/rest/v1/my_entitlements?select=game_slug,granted_at', {
-        headers: headers(tk)
-      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (ents) {
-        var list = Array.isArray(ents) ? ents : [];
-        var hh = list.find(function (e) { return e.game_slug === GAME_SLUG; });
-        var stEl = document.getElementById('hhLicStatus');
-        if (hh) {
-          var d = new Date(hh.granted_at).toLocaleDateString(lang() === 'en' ? 'en-US' : 'ru-RU');
-          stEl.innerHTML = '<span style="color:var(--green)">' + esc(L('Полная лицензия активна (с ' + d + ')', 'Full licence active (since ' + d + ')')) + '</span>';
-        } else {
-          stEl.textContent = L('Бесплатная / веб-версия. Лицензия в профиле не найдена.', 'Free / Web access. No paid licence entry in profile yet.');
-        }
-        var bb = list.find(function (e) { return e.game_slug === 'byte-blaster'; });
-        if (bb) {
-          var libBox = document.getElementById('libBox');
-          var item = document.createElement('div');
-          item.className = 'item';
-          item.innerHTML =
-            '<div><b>BYTE BLASTER</b><div class="dim" style="font-size:13px">' +
-            esc(L('Лицензия активна', 'Licence active')) +
-            '</div></div><a class="btn small" href="/byte-blaster/game/">' +
-            esc(L('ОТКРЫТЬ', 'LAUNCH')) + '</a>';
-          libBox.appendChild(item);
-        }
-      }).catch(function () {});
-
-      // 3. Облачное сохранение (cloud_saves)
       paintStatsSummary();
-      fetch(API + '/rest/v1/cloud_saves?game_slug=eq.' + GAME_SLUG + '&select=updated_at,device', {
-        headers: headers(tk)
-      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
-        var row = rows && rows[0];
-        if (!row) {
-          cloudMeta.textContent = L('В облаке ещё нет сохранения для Hearthhold. Нажмите «Отправить в облако», чтобы сохранить текущие деревни.', 'No cloud save found for Hearthhold yet. Click Upload to store your settlements.');
-          if (cloudPullBtn) cloudPullBtn.disabled = true;
-        } else {
-          try { if (row.updated_at) localStorage.setItem(KEY_CLOUD_SEEN, row.updated_at); } catch (e) {}
-          var dt = new Date(row.updated_at).toLocaleString(lang() === 'en' ? 'en-US' : 'ru-RU');
-          cloudMeta.textContent = L('Последний снимок в облаке: ', 'Latest cloud snapshot: ') + dt + (row.device ? ' · ' + row.device : '');
-          if (cloudPullBtn) cloudPullBtn.disabled = false;
-        }
-      }).catch(function () {
-        cloudMeta.textContent = L('Облако временно недоступно — локальный экспорт JSON работает всегда.', 'Cloud storage unreachable right now — local JSON backup works anytime.');
-      });
+      say($('saveMsg'), L(`Восстановлено ключей сохранений: ${restored}.`, `Restored ${restored} save keys.`), 'ok');
+    } catch {
+      say($('saveMsg'), L('Некорректный файл резервной копии JSON.', 'Invalid JSON backup file.'));
     }
+  };
+  reader.readAsText(file);
+  $('importSaveFile').value = '';
+};
 
-    function renderSession() {
-      var s = readSession();
-      if (!s) {
-        guestBox.hidden = false;
-        profileBox.hidden = true;
-        return;
+async function loadCloudInfo(userId) {
+  paintStatsSummary();
+  try {
+    const { data: rows, error } = await supabase
+      .from('cloud_saves')
+      .select('updated_at, device')
+      .eq('game_slug', GAME_SLUG)
+      .eq('user_id', userId);
+    if (error) throw error;
+    const row = rows && rows[0];
+    if (!row) {
+      $('cloudMeta').textContent = L(
+        'В облаке ещё нет сохранения для Hearthhold. Нажмите «Отправить в облако», чтобы сохранить текущие деревни.',
+        'No cloud save found for Hearthhold yet. Click Upload to store your settlements.');
+      $('cloudPullBtn').disabled = true;
+    } else {
+      try { if (row.updated_at) localStorage.setItem(KEY_CLOUD_SEEN, row.updated_at); } catch {}
+      const dt = new Date(row.updated_at).toLocaleString(locale());
+      $('cloudMeta').textContent = L('Последний снимок в облаке: ', 'Latest cloud snapshot: ')
+        + dt + (row.device ? ' · ' + row.device : '');
+      $('cloudPullBtn').disabled = false;
+    }
+  } catch {
+    $('cloudMeta').textContent = L(
+      'Облако временно недоступно — локальный экспорт JSON работает всегда.',
+      'Cloud storage unreachable right now — local JSON backup works anytime.');
+  }
+}
+
+$('cloudPushBtn').onclick = () => busy($('cloudPushBtn'), async () => {
+  clear($('cloudMsg'));
+  if (!currentUser) return;
+  const payload = collectHearthholdSaves();
+  if (!Object.keys(payload).length) {
+    say($('cloudMsg'), L('В браузере пока нет сохранённых поселений.', 'No local settlement saves found in browser yet.'));
+    return;
+  }
+  if (JSON.stringify(payload).length > 2 * 1024 * 1024) {
+    say($('cloudMsg'), L('Сохранение превышает лимит облака 2 МБ. Удалите лишние слоты.', 'Save exceeds the 2 MB cloud limit. Remove unused slots.'));
+    return;
+  }
+  const nowIso = new Date().toISOString();
+  try {
+    const { data: sesData } = await supabase.auth.getSession();
+    const token = sesData?.session?.access_token;
+    const r = await fetch(SUPABASE_URL + '/rest/v1/cloud_saves?on_conflict=user_id,game_slug', {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + token,
+        Prefer: 'resolution=merge-duplicates,return=representation',
+      },
+      body: JSON.stringify({
+        user_id: currentUser.id,
+        game_slug: GAME_SLUG,
+        data: payload,
+        device: 'Браузер',
+        updated_at: nowIso,
+      }),
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(res.message || res.hint || L('Не удалось записать в cloud_saves', 'Failed to upload to cloud_saves'));
+    try {
+      const updated = (Array.isArray(res) && res[0] && res[0].updated_at) || nowIso;
+      localStorage.setItem(KEY_CLOUD_SEEN, updated);
+    } catch {}
+    say($('cloudMsg'), L('Сохранения Hearthhold записаны в облако Pixset Studio.', 'Hearthhold saves uploaded to Pixset Cloud.'), 'ok');
+    await loadCloudInfo(currentUser.id);
+  } catch (err) {
+    say($('cloudMsg'), humanError(err));
+  }
+});
+
+$('cloudPullBtn').onclick = () => busy($('cloudPullBtn'), async () => {
+  clear($('cloudMsg'));
+  if (!currentUser) return;
+  try {
+    const { data: rows, error } = await supabase
+      .from('cloud_saves')
+      .select('data, updated_at')
+      .eq('game_slug', GAME_SLUG)
+      .eq('user_id', currentUser.id);
+    if (error) throw error;
+    const row = rows && rows[0];
+    if (!row || !row.data) {
+      say($('cloudMsg'), L('Облачное сохранение не найдено.', 'No cloud save found.'));
+      return;
+    }
+    const count = applyCloudSaves(row.data);
+    try { if (row.updated_at) localStorage.setItem(KEY_CLOUD_SEEN, row.updated_at); } catch {}
+    paintStatsSummary();
+    say($('cloudMsg'), L(`Восстановлено ключей из облака: ${count}. Можно продолжать игру.`, `Restored ${count} save keys from cloud.`), 'ok');
+  } catch (err) {
+    say($('cloudMsg'), humanError(err));
+  }
+});
+
+$('statsPublishBtn').onclick = () => busy($('statsPublishBtn'), async () => {
+  clear($('statsMsg'));
+  const st = buildLocalStatsSnapshot();
+  try {
+    const { error: pubErr } = await supabase.rpc('publish_game_stats', { p_game_slug: GAME_SLUG, p_data: st });
+    if (pubErr) throw pubErr;
+    if (st.score > 0) {
+      const { error: scErr } = await supabase.rpc('submit_score', {
+        p_game_slug: GAME_SLUG, p_mode: 'adventure', p_score: st.score,
+      });
+      if (scErr) throw scErr;
+    }
+    say($('statsMsg'), L('Статистика Hearthhold опубликована в профиле Pixset Studio.', 'Hearthhold stats published to your Pixset Studio profile.'), 'ok');
+  } catch (err) {
+    say($('statsMsg'), humanError(err));
+  }
+});
+
+/* ── Аватар ───────────────────────────────────────────────────────────── */
+let ownAvatarUrl = null;
+let ownNick = '';
+
+function paintOwnAvatar(url, nickname) {
+  ownNick = nickname || ownNick;
+  ownAvatarUrl = /^data:image\/(png|jpeg|webp);base64,/.test(url || '') ? url : null;
+  const box = $('ava');
+  if (ownAvatarUrl) {
+    box.innerHTML = `<img alt="" src="${esc(ownAvatarUrl)}" style="width:100%;height:100%;object-fit:cover;display:block">`;
+  } else {
+    box.textContent = (ownNick || '?').charAt(0).toUpperCase();
+  }
+  $('avaClear').hidden = !ownAvatarUrl;
+  $('avaPick').textContent = ownAvatarUrl ? L('Сменить фото', 'Change photo') : L('Загрузить фото', 'Upload photo');
+  if (ownNick) $('myPublic').href = '/u/?n=' + encodeURIComponent(ownNick);
+}
+
+$('ava').onclick = () => $('avaFile').click();
+$('avaPick').onclick = () => $('avaFile').click();
+
+$('avaFile').onchange = async () => {
+  const file = $('avaFile').files && $('avaFile').files[0];
+  $('avaFile').value = '';
+  if (!file) return;
+  clear($('profMsg'));
+  $('avaPick').disabled = true;
+  try {
+    const dataUrl = await avatarFromFile(file);
+    await updateAvatar(dataUrl);
+    paintOwnAvatar(dataUrl, ownNick);
+    say($('profMsg'), L('Аватар обновлён.', 'Avatar updated.'), 'ok');
+  } catch (err) { say($('profMsg'), humanError(err)); }
+  finally { $('avaPick').disabled = false; }
+};
+
+$('avaClear').onclick = (e) => busy(e.currentTarget, async () => {
+  clear($('profMsg'));
+  try {
+    await removeAvatar();
+    paintOwnAvatar(null, ownNick);
+    say($('profMsg'), L('Аватар убран.', 'Avatar removed.'), 'ok');
+  } catch (err) { say($('profMsg'), humanError(err)); }
+});
+
+/* ── Друзья ───────────────────────────────────────────────────────────── */
+function avaHtml(url, nickname, px = 34) {
+  const box = `width:${px}px;height:${px}px;flex:0 0 ${px}px;border:1px solid var(--gold);`
+    + 'border-radius:8px;overflow:hidden;display:grid;place-items:center;'
+    + 'background:#14171f;font-family:var(--pixel);font-weight:700;'
+    + `font-size:${Math.round(px * 0.42)}px;color:var(--gold-bright);line-height:1`;
+  const ok = /^data:image\/(png|jpeg|webp);base64,/.test(url || '');
+  const inner = ok
+    ? `<img alt="" src="${esc(url)}" style="width:100%;height:100%;object-fit:cover;display:block">`
+    : esc((nickname || '?').charAt(0).toUpperCase());
+  return `<div style="${box}">${inner}</div>`;
+}
+
+const FRIEND_GROUPS = [
+  { kind: 'incoming', ru: 'Зовут в друзья', en: 'Friend requests' },
+  { kind: 'friend',   ru: 'Друзья',         en: 'Friends' },
+  { kind: 'outgoing', ru: 'Отправлено',     en: 'Sent' },
+];
+
+async function renderFriends() {
+  let list = [];
+  try { list = await getFriends(); } catch { list = []; }
+
+  const row = (f) => {
+    const link = `<a href="/u/?n=${encodeURIComponent(f.nickname)}" data-nick="${esc(f.nickname)}">${esc(f.nickname)}</a>`;
+    const buttons = f.kind === 'incoming'
+      ? `<button type="button" class="btn primary small" data-accept="${esc(f.id)}">${esc(L('Принять', 'Accept'))}</button>
+         <button type="button" class="btn quiet" data-remove="${esc(f.id)}">${esc(L('Отклонить', 'Decline'))}</button>`
+      : f.kind === 'outgoing'
+        ? `<button type="button" class="btn quiet" data-remove="${esc(f.id)}">${esc(L('Отменить', 'Cancel'))}</button>`
+        : `<a class="btn quiet" href="/u/?n=${encodeURIComponent(f.nickname)}&compare=1">${esc(L('Сравнить', 'Compare'))}</a>
+           <button type="button" class="btn quiet" data-remove="${esc(f.id)}">${esc(L('Удалить', 'Remove'))}</button>`;
+    return `<div class="row" style="display:flex;align-items:center;gap:12px">
+      ${avaHtml(f.avatar_url, f.nickname)}
+      <b style="flex:1;min-width:0">${link}</b>${buttons}</div>`;
+  };
+
+  const html = FRIEND_GROUPS.map((g) => {
+    const items = list.filter((f) => f.kind === g.kind);
+    if (!items.length) return '';
+    return `<div class="dim" style="margin:10px 0 4px">${esc(L(g.ru, g.en))}</div>` + items.map(row).join('');
+  }).join('');
+
+  $('friendList').innerHTML = html
+    || `<div class="row"><span class="dim">${esc(L(
+         'Пока никого. Найдите игрока по нику выше.',
+         'Nobody yet. Find a player by nickname above.'))}</span></div>`;
+
+  paintNickBadges($('friendList')).catch(() => {});
+
+  $('friendList').querySelectorAll('[data-accept]').forEach((b) => {
+    b.onclick = () => busy(b, async () => {
+      clear($('friendMsg'));
+      try { await acceptFriend(b.dataset.accept); await renderFriends(); }
+      catch (err) { say($('friendMsg'), humanError(err)); }
+    });
+  });
+
+  $('friendList').querySelectorAll('[data-remove]').forEach((b) => {
+    b.onclick = () => busy(b, async () => {
+      clear($('friendMsg'));
+      try { await removeFriend(b.dataset.remove); await renderFriends(); }
+      catch (err) { say($('friendMsg'), humanError(err)); }
+    });
+  });
+}
+
+async function addByNick(nickname, btn) {
+  clear($('friendMsg'));
+  try {
+    const res = await sendFriendRequest(nickname);
+    $('friendNick').value = '';
+    $('friendSearch').innerHTML = '';
+    say($('friendMsg'), res === 'accepted'
+      ? L('Вы теперь друзья!', 'You are now friends!')
+      : L('Заявка отправлена.', 'Request sent.'), 'ok');
+    await renderFriends();
+  } catch (err) { say($('friendMsg'), humanError(err)); }
+  finally { if (btn) btn.disabled = false; }
+}
+
+$('friendAdd').onclick = async () => {
+  const nick = $('friendNick').value.trim();
+  if (!nick) { say($('friendMsg'), L('Введите ник игрока.', 'Enter a nickname.')); return; }
+  $('friendAdd').disabled = true;
+  await addByNick(nick, $('friendAdd'));
+};
+
+let lookTimer;
+$('friendNick').oninput = () => {
+  clearTimeout(lookTimer);
+  const q = $('friendNick').value.trim();
+  if (q.length < 2) { $('friendSearch').innerHTML = ''; return; }
+  lookTimer = setTimeout(async () => {
+    let found = [];
+    try { found = await searchPlayers(q, 6); } catch { found = []; }
+    $('friendSearch').innerHTML = found
+      .filter((p) => p.nickname !== ownNick)
+      .map((p) => `<div class="row" style="display:flex;align-items:center;gap:12px">
+        ${avaHtml(p.avatar_url, p.nickname)}
+        <a style="flex:1;min-width:0" data-nick="${esc(p.nickname)}" href="/u/?n=${encodeURIComponent(p.nickname)}"><b>${esc(p.nickname)}</b></a>
+        <button type="button" class="btn primary small" data-invite="${esc(p.nickname)}">${esc(L('Позвать', 'Invite'))}</button>
+      </div>`).join('');
+    paintNickBadges($('friendSearch')).catch(() => {});
+    $('friendSearch').querySelectorAll('[data-invite]').forEach((b) => {
+      b.onclick = () => { b.disabled = true; addByNick(b.dataset.invite, b); };
+    });
+  }, 280);
+};
+
+/* ── Гостевые формы: вход, регистрация, код, сброс пароля ────────────── */
+function setTab(mode) {
+  const reg = mode === 'reg';
+  $('tabLogin').classList.toggle('on', !reg);
+  $('tabReg').classList.toggle('on', reg);
+  $('formLogin').hidden = reg;
+  $('formReg').hidden = !reg;
+  clear($('guestMsg'));
+}
+$('tabLogin').onclick = () => setTab('login');
+$('tabReg').onclick  = () => setTab('reg');
+
+$('formLogin').onsubmit = (e) => {
+  e.preventDefault();
+  clear($('guestMsg'));
+  return busy(e.submitter, async () => {
+    try { await login({ email: $('loginEmail').value.trim(), password: $('loginPass').value }); }
+    catch (err) { say($('guestMsg'), humanError(err)); }
+  });
+};
+
+$('formReg').onsubmit = (e) => {
+  e.preventDefault();
+  clear($('guestMsg'));
+  return busy(e.submitter, async () => {
+    const nickname = $('regNick').value.trim();
+    if (!NICKNAME_RE.test(nickname)) {
+      say($('guestMsg'), L('Ник: 3-20 символов, латиница, цифры, _ и -',
+                          'Nickname: 3-20 characters, Latin letters, digits, _ and -'));
+      return;
+    }
+    try {
+      const email = $('regEmail').value.trim();
+      const { needsConfirmation } = await register({ email, password: $('regPass').value, nickname });
+      $('formReg').reset();
+      if (needsConfirmation) askCode('signup', email);
+    } catch (err) { say($('guestMsg'), humanError(err)); }
+  });
+};
+
+$('forgot').onclick = async (e) => {
+  e.preventDefault();
+  const email = $('loginEmail').value.trim();
+  if (!email || !email.includes('@')) {
+    say($('guestMsg'), L('Введите почту в поле выше — пришлём код для сброса.',
+                         'Enter your email above and we will send a reset code.'));
+    return;
+  }
+  try {
+    await resetPassword(email);
+    askCode('recovery', email);
+  } catch (err) { say($('guestMsg'), humanError(err)); }
+};
+
+let confirmMode = 'signup';
+let confirmEmail = '';
+
+function askCode(mode, email) {
+  confirmMode = mode;
+  confirmEmail = email;
+  clear($('guestMsg')); clear($('confirmMsg'));
+  $('confirmCode').value = '';
+  $('confirmMail').textContent = email;
+  $('confirmTitle').textContent = mode === 'recovery'
+    ? L('Сброс пароля', 'Password reset')
+    : L('Подтверждение почты', 'Confirm your email');
+  $('resendCode').hidden = mode !== 'signup';
+  hide($('guest')); hide($('recovery')); hide($('profile'));
+  show($('confirm'));
+  $('confirmCode').focus();
+}
+
+$('formConfirm').onsubmit = (e) => {
+  e.preventDefault();
+  clear($('confirmMsg'));
+  return busy(e.submitter, async () => {
+    if (confirmMode === 'recovery') recovery = true;
+    try {
+      await verifyEmailCode({ email: confirmEmail, code: $('confirmCode').value, type: confirmMode });
+      if (confirmMode === 'recovery') {
+        hide($('confirm')); show($('recovery'));
+        say($('recMsg'), L('Код принят. Задайте новый пароль.', 'Code accepted. Set a new password.'), 'ok');
       }
-      guestBox.hidden = true;
-      profileBox.hidden = false;
-      var nick = (s.user.user_metadata && s.user.user_metadata.nickname) || s.user.email || 'Player';
-      document.getElementById('profNick').textContent = nick;
-      document.getElementById('profMail').textContent = s.user.email || '';
-      var avaEl = document.getElementById('profAva');
-      avaEl.textContent = nick.charAt(0).toUpperCase();
+    } catch (err) {
+      if (confirmMode === 'recovery') recovery = false;
+      say($('confirmMsg'), humanError(err));
+    }
+  });
+};
+
+$('resendCode').onclick = (e) => {
+  e.preventDefault();
+  clear($('confirmMsg'));
+  return busy(e.currentTarget, async () => {
+    try {
+      await resendSignupCode(confirmEmail);
+      say($('confirmMsg'), L('Отправили новый код.', 'A new code is on its way.'), 'ok');
+    } catch (err) { say($('confirmMsg'), humanError(err)); }
+  });
+};
+
+$('confirmBack').onclick = (e) => {
+  e.preventDefault();
+  hide($('confirm')); show($('guest'));
+};
+
+$('formRec').onsubmit = (e) => {
+  e.preventDefault();
+  clear($('recMsg'));
+  return busy(e.submitter, async () => {
+    const { error } = await supabase.auth.updateUser({ password: $('newPass').value });
+    if (error) { say($('recMsg'), humanError(error)); return; }
+    say($('recMsg'), L('Пароль обновлён.', 'Password updated.'), 'ok');
+    setTimeout(() => location.replace(location.pathname), 900);
+  });
+};
+
+$('logout').onclick = async () => {
+  await logout();
+  try {
+    localStorage.removeItem('pixsetOwnsBB');
+    localStorage.removeItem('pixsetOwnedGames');
+    localStorage.removeItem('pixsetMe');
+  } catch {}
+  location.reload();
+};
+
+/* ── Бейджи, регион и темы ────────────────────────────────────────────── */
+let myCountry = '';
+const inNick = (b) => b.nick_forced || (b.nick_allowed && b.pinned);
+
+async function renderMyBadges() {
+  let rows = [];
+  try { rows = await getMyBadges(); } catch { rows = []; }
+
+  const nickRow = rows.filter(inNick);
+  const rest = rows.filter((b) => !inNick(b));
+
+  $('nickPreview').innerHTML = nickRow.length
+    ? `<div class="row" style="display:flex;align-items:center;gap:10px">
+         <span class="dim" style="font-size:13px">${esc(L('У ника:', 'Next to nickname:'))}</span>
+         <b>${esc(ownNick)}</b><span class="nbdgs">${nickRow.map(badgeChipHtml).join('')}</span>
+       </div>`
+    : '';
+
+  $('myBadges').innerHTML = rows.length
+    ? [...nickRow, ...rest].map((b) => {
+        const control = (!b.nick_forced && b.nick_allowed)
+          ? `<label style="display:flex;align-items:center;gap:8px;white-space:nowrap">
+               <input type="checkbox" data-pin="${esc(b.slug)}"${b.pinned ? ' checked' : ''}>
+               <span class="dim" style="font-size:13px">${esc(L('рядом с ником', 'next to nickname'))}</span>
+             </label>`
+          : '';
+        return `<div class="row" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div style="flex:1;min-width:180px">${badgeRowHtml(b)}</div>${control}
+        </div>`;
+      }).join('')
+    : `<div class="row"><span class="dim">${esc(L(
+        'Бейджей пока нет. Их выдаёт студия.',
+        'No badges yet. The studio grants them.'))}</span></div>`;
+
+  $('myBadges').querySelectorAll('[data-pin]').forEach((box) => {
+    box.onchange = async () => {
+      box.disabled = true;
       try {
-        var cached = JSON.parse(localStorage.getItem('pixsetMe') || 'null');
-        if (cached && cached.avatar && /^data:image\/(png|jpeg|webp);base64,/.test(cached.avatar)) {
-          avaEl.innerHTML = '<img alt="" src="' + esc(cached.avatar) + '">';
-        }
-      } catch (e) {}
-      loadProfileData(s);
-    }
+        await pinBadge(box.dataset.pin, box.checked);
+        await renderMyBadges();
+        await repaintNick();
+      } catch (err) {
+        box.checked = !box.checked;
+        say($('profMsg'), humanError(err));
+      } finally { box.disabled = false; }
+    };
+  });
+}
 
-    function showGuestView(mode) {
-      formLogin.hidden = mode !== 'login';
-      formReg.hidden = mode !== 'reg';
-      formOtp.hidden = mode !== 'otp';
-      tabLogin.classList.toggle('on', mode === 'login');
-      tabReg.classList.toggle('on', mode === 'reg' || mode === 'otp');
-      guestMsg.className = 'msg';
-    }
+async function repaintNick() {
+  forgetNickBadges(ownNick);
+  try { await paintNickBadges($('profile')); } catch {}
+}
 
-    tabLogin.addEventListener('click', function () { showGuestView('login'); });
-    tabReg.addEventListener('click', function () { showGuestView('reg'); });
-    otpBack.addEventListener('click', function (e) { e.preventDefault(); showGuestView('login'); });
+const VISIBILITY = [
+  ['friends', 'Только друзьям', 'Friends only'],
+  ['public',  'Всем',           'Everyone'],
+  ['none',    'Никому',         'Nobody'],
+];
 
-    formLogin.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var loginId = document.getElementById('loginEmail').value.trim();
-      var password = document.getElementById('loginPass').value;
-      if (!loginId || !password) return;
-      var isEmail = loginId.indexOf('@') !== -1;
-      var url = isEmail
-        ? (API + '/auth/v1/token?grant_type=password')
-        : (API + '/functions/v1/login-nick');
-      var body = isEmail
-        ? { email: loginId, password: password }
-        : { login: loginId, password: password };
+function paintVisibilityOptions(current) {
+  [...$('countryVis').options].forEach((opt) => {
+    const row = VISIBILITY.find((v) => v[0] === opt.value);
+    if (row) opt.textContent = L(row[1], row[2]);
+  });
+  if (current) $('countryVis').value = current;
+}
 
-      loginBtn.disabled = true;
-      fetch(url, {
-        method: 'POST',
-        headers: headers(null),
-        body: JSON.stringify(body)
-      })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (res) {
-        if (!res.ok || !res.d || !res.d.access_token) {
-          loginBtn.disabled = false;
-          say(guestMsg, humanLoginError(res.d), false);
-          return null;
-        }
-        if (res.d.user && res.d.user.id) return res.d;
-        return fetch(API + '/auth/v1/user', {
-          method: 'GET',
-          headers: headers(res.d.access_token)
-        })
-        .then(function (ur) { return ur.ok ? ur.json() : null; })
-        .catch(function () { return null; })
-        .then(function (u) {
-          if (u && u.id) res.d.user = u;
-          return res.d;
-        });
-      })
-      .then(function (sessionObj) {
-        if (!sessionObj) return;
-        loginBtn.disabled = false;
-        saveSession(sessionObj);
-        location.reload();
-      })
-      .catch(function () {
-        loginBtn.disabled = false;
-        say(guestMsg, L('Ошибка сети при подключении к Pixset Studio', 'Network error reaching Pixset Studio'), false);
-      });
+$('countryVis').onchange = async () => {
+  const mode = $('countryVis').value;
+  $('countryVis').disabled = true;
+  try {
+    await setCountryVisibility(mode);
+    say($('profMsg'), L('Видимость страны обновлена.', 'Country visibility updated.'), 'ok');
+  } catch (err) { say($('profMsg'), humanError(err)); }
+  finally { $('countryVis').disabled = false; }
+};
+
+const REGION_STATUS = {
+  pending:  ['на рассмотрении', 'under review'],
+  approved: ['одобрена', 'approved'],
+  rejected: ['отклонена', 'declined'],
+};
+
+async function renderRegion() {
+  let req = null;
+  try { req = await getMyRegionRequest(); } catch { req = null; }
+
+  $('regionPick').innerHTML = countryOptions()
+    .filter((c) => c.code !== myCountry)
+    .map((c) => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
+
+  const open = req && req.status === 'pending';
+  $('regionForm').hidden = !!open;
+  if (req) $('regionBox').hidden = false;
+
+  $('regionStatus').innerHTML = req
+    ? `<div class="row">
+         <div>
+           <b>${esc(L('Заявка на ', 'Request for '))}${esc(countryName(req.to_country))}</b>
+           <div class="dim" style="font-size:14px">${esc(
+             new Date(req.created_at).toLocaleDateString(locale()))}${
+             req.admin_comment ? ' · ' + esc(req.admin_comment) : ''}</div>
+         </div>
+         <span class="badge ${req.status === 'approved' ? '' : 'mute'}">${
+           esc(L(REGION_STATUS[req.status][0], REGION_STATUS[req.status][1]))}</span>
+         ${open ? `<button type="button" class="btn quiet" id="regionCancel">${
+           esc(L('Отозвать', 'Withdraw'))}</button>` : ''}
+       </div>`
+    : '';
+
+  if (open) {
+    $('regionCancel').onclick = () => busy($('regionCancel'), async () => {
+      try { await cancelRegionRequest(); await renderRegion(); }
+      catch (err) { sayRegion(humanError(err)); }
     });
+  }
+}
 
-    formReg.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var nick = document.getElementById('regNick').value.trim();
-      var email = document.getElementById('regEmail').value.trim();
-      var password = document.getElementById('regPass').value;
-      if (!NICK_RE.test(nick)) {
-        say(guestMsg, L('Ник: 3–20 символов, только латиница, цифры, _ и -', 'Nickname: 3–20 chars, Latin letters, digits, _ and -'), false);
-        return;
-      }
-      regBtn.disabled = true;
-      fetch(API + '/auth/v1/signup', {
-        method: 'POST',
-        headers: headers(null),
-        body: JSON.stringify({
-          email: email,
-          password: password,
-          data: { nickname: nick, country: detectCountry() }
-        })
-      })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (res) {
-        regBtn.disabled = false;
-        if (!res.ok) {
-          say(guestMsg, (res.d && (res.d.msg || res.d.error_description || res.d.message)) || L('Не удалось зарегистрироваться', 'Registration failed'), false);
-          return;
-        }
-        if (res.d && res.d.access_token) {
-          saveSession(res.d);
-          location.reload();
-          return;
-        }
-        pendingEmail = email;
-        otpLead.textContent = L('Мы отправили код на ' + email + '. Введите 6 цифр из письма:', 'We sent a 6-digit verification code to ' + email + ':');
-        showGuestView('otp');
-      })
-      .catch(function () {
-        regBtn.disabled = false;
-        say(guestMsg, L('Ошибка сети при регистрации', 'Network error during registration'), false);
-      });
+function sayRegion(text, kind = 'err') {
+  $('regionMsg').textContent = text;
+  $('regionMsg').className = `msg show ${kind}`;
+}
+$('regionToggle').onclick = () => {
+  const box = $('regionBox');
+  box.hidden = !box.hidden;
+  if (!box.hidden) renderRegion();
+};
+$('regionReason').oninput = () => {
+  $('regionCount').textContent = `${$('regionReason').value.trim().length} / 1000`;
+};
+$('regionSend').onclick = () => busy($('regionSend'), async () => {
+  clear($('regionMsg'));
+  const reason = $('regionReason').value.trim();
+  if (reason.length < 30) {
+    sayRegion(L('Опишите причину подробнее — не меньше 30 символов.', 'Please provide at least 30 characters.'));
+    return;
+  }
+  try {
+    await requestRegionChange($('regionPick').value, reason);
+    $('regionReason').value = '';
+    $('regionCount').textContent = '0 / 1000';
+    sayRegion(L('Заявка отправлена. Решение появится здесь же.', 'Request sent. The decision will appear here.'), 'ok');
+    await renderRegion();
+  } catch (err) { sayRegion(humanError(err)); }
+});
+
+/* Темы основного сайта студии */
+const STUDIO_THEMES = [
+  { id: 'industrial', ru: 'Индустриальная', en: 'Industrial',
+    hintRu: 'жёлтая лента, крупный шрифт', hintEn: 'hazard tape, big type' },
+  { id: 'arcade', ru: 'Аркадная', en: 'Arcade',
+    hintRu: 'пиксельный терминал', hintEn: 'pixel terminal' },
+  { id: 'minimal', ru: 'Минимализм', en: 'Minimal',
+    hintRu: 'чёрный лист и золотая линия', hintEn: 'black sheet, gold line' },
+  { id: 'byteblaster', ru: 'Byte Blaster', en: 'Byte Blaster',
+    hintRu: 'неон игры — для владельцев', hintEn: 'the game’s neon — for owners',
+    needsTitle: 'Byte Blaster', buy: '/byte-blaster/buy/' },
+  { id: 'hearthhold', ru: 'Hearthhold', en: 'Hearthhold',
+    hintRu: 'кованый сланец и золото — для владельцев', hintEn: 'forged slate & gold — for owners',
+    needsTitle: 'Hearthhold', buy: '/Hearthhold/buy/' },
+];
+
+function renderThemes(ownedSlugs = []) {
+  let savedTheme = 'industrial';
+  try { savedTheme = localStorage.getItem('pixsetTheme') || 'industrial'; } catch {}
+  $('themes').innerHTML = STUDIO_THEMES.map((t) => {
+    const open = isThemeUnlocked(t.id, ownedSlugs);
+    const active = open && savedTheme === t.id;
+    const action = active
+      ? `<span class="badge">${esc(L('Выбрана', 'Selected'))}</span>`
+      : open
+        ? `<button type="button" class="btn quiet" data-theme-set="${t.id}">${esc(L('Включить', 'Use'))}</button>`
+        : `<a class="btn quiet" href="${esc(t.buy || '/store/')}">${esc(L('К игре', 'View game'))}</a>`;
+    return `<div class="row">
+      <div>
+        <b>${open ? '' : THEME_LOCK_SVG}${esc(L(t.ru, t.en))}</b>
+        <div class="dim" style="font-size:14px">${esc(open
+          ? L(t.hintRu, t.hintEn)
+          : L('нужна лицензия ' + t.needsTitle, 'requires a ' + t.needsTitle + ' licence'))}</div>
+      </div>
+      ${action}
+    </div>`;
+  }).join('');
+
+  $('themes').querySelectorAll('[data-theme-set]').forEach((btn) => {
+    btn.onclick = () => {
+      try { localStorage.setItem('pixsetTheme', btn.dataset.themeSet); } catch {}
+      renderThemes(ownedSlugs);
+    };
+  });
+}
+
+/* ── Игры, кошелёк, промокоды, заказы, устройства ──────────────────────── */
+let currentUser = null;
+let catalog = new Map();
+let lastOwnedSlugs = [];
+
+async function renderOrders() {
+  try {
+    const orders = await getMyOrders();
+    const money = (a, c) => c === 'USD' ? '$' + (a / 100).toFixed(2)
+                                        : (a / 100).toLocaleString(locale()) + ' ₽';
+    const status = {
+      pending:  L('ожидает оплаты', 'awaiting payment'),
+      paid:     L('оплачен', 'paid'),
+      failed:   L('не прошёл', 'failed'),
+      refunded: L('возврат', 'refunded'),
+    };
+    $('orders').innerHTML = orders.length
+      ? orders.map((o) => {
+          if (o.kind === 'wallet_topup') {
+            return `<div class="row" style="display:flex;align-items:center;gap:12px">
+              ${CARD_ICO_SVG}
+              <div style="flex:1;min-width:0">
+                <b>${esc(L('Пополнение баланса', 'Balance top-up'))}</b>
+                <div class="dim" style="font-size:13px">${new Date(o.created_at).toLocaleDateString(locale())} · ${money(o.amount, o.currency)}</div>
+              </div>
+              <span class="badge ${o.status === 'paid' ? '' : 'mute'}">${esc(status[o.status] || o.status)}</span>
+            </div>`;
+          }
+          const g = catalog.get(o.game_slug) || { title: o.game_slug };
+          const ptsBits = [];
+          if (o.points_used > 0) ptsBits.push('−' + money(o.points_used, o.currency) + ' ' + L('баллами', 'in points'));
+          if (o.points_earned > 0) ptsBits.push('+' + money(o.points_earned, o.currency) + ' ' + L('баллов', 'points earned'));
+          return `<div class="row" style="display:flex;align-items:center;gap:12px">
+            ${gameIconHtml(g.icon_url, g.title)}
+            <div style="flex:1;min-width:0">
+              <b>${esc(g.title)}</b>
+              <div class="dim" style="font-size:13px">${new Date(o.created_at).toLocaleDateString(locale())} · ${money(o.amount, o.currency)}</div>
+              ${ptsBits.length ? `<div class="dim" style="font-size:12px">${esc(ptsBits.join(' · '))}</div>` : ''}
+            </div>
+            <span class="badge ${o.status === 'paid' ? '' : 'mute'}">${esc(status[o.status] || o.status)}</span>
+          </div>`;
+        }).join('')
+      : `<div class="row"><span class="dim">${esc(L('Покупок пока не было.', 'No purchases yet.'))}</span></div>`;
+  } catch {
+    $('orders').innerHTML = `<div class="row"><span class="dim">${esc(L('Не удалось загрузить покупки.', 'Could not load purchases.'))}</span></div>`;
+  }
+}
+
+async function renderWallet() {
+  const money = (a, c) => c === 'USD' ? '$' + (a / 100).toFixed(2)
+                                      : (a / 100).toLocaleString(locale()) + ' ₽';
+  let currency = 'RUB';
+  try {
+    const profile = await getProfile(currentUser.id);
+    if (profile.currency) currency = profile.currency;
+  } catch {}
+  try {
+    const [wallet, points] = await Promise.all([getWallet(), getPoints()]);
+    $('walletBalance').textContent = money(wallet.balance, currency);
+    $('pointsBalance').textContent = money(points.balance, currency);
+  } catch {
+    $('walletBalance').textContent = '—';
+    $('pointsBalance').textContent = '—';
+  }
+  if (currency === 'RUB') { show($('topupBox')); hide($('topupCurrencyNote')); }
+  else { hide($('topupBox')); show($('topupCurrencyNote')); }
+}
+
+async function renderLibrary() {
+  let games = [];
+  try { games = await adminListGames(); } catch { games = await getGames(); }
+  const owned = await getEntitlements();
+  const byslug = new Map(games.map((g) => [g.slug, g]));
+  catalog = byslug;
+  lastOwnedSlugs = owned.map((e) => e.game_slug).filter(Boolean);
+
+  try {
+    localStorage.setItem('pixsetOwnedGames', JSON.stringify({ slugs: lastOwnedSlugs, at: Date.now() }));
+    localStorage.setItem('pixsetOwnsBB', JSON.stringify({ own: lastOwnedSlugs.includes('byte-blaster'), at: Date.now() }));
+  } catch {}
+
+  renderOrders();
+  renderWallet();
+  renderThemes(lastOwnedSlugs);
+
+  const ownedRows = owned.map((e) => {
+    const g = byslug.get(e.game_slug) || { slug: e.game_slug, title: e.game_slug };
+    const till = e.expires_at
+      ? new Date(e.expires_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
+      : null;
+    const isPre = !!g.is_preorder && !till;
+    const rel = isPre ? formatReleaseWindow(g, isEn() ? 'en' : 'ru') : null;
+    const playUrl = g.slug === 'hearthhold' ? '/Hearthhold/game/' : g.slug === 'byte-blaster' ? '/byte-blaster/game/' : (g.page_url || '/store/');
+    return `<div class="row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      ${gameIconHtml(g.icon_url, g.title)}
+      <div style="flex:1;min-width:160px">
+        <b>${esc(g.title)}</b>
+        ${rel ? `<div class="dim mono" style="font-size:12px">${esc(L('Выход: ', 'Release: ') + rel)}</div>` : ''}
+      </div>
+      <span class="badge">${esc(till
+        ? L('Доступ до ', 'Access until ') + till
+        : isPre
+          ? L('Предзаказ оформлен', 'Pre-ordered')
+          : L('Лицензия активна', 'Licence active'))}</span>
+      <a class="btn primary small" href="${esc(playUrl)}">${esc(L('ОТКРЫТЬ', 'OPEN'))}</a>
+    </div>`;
+  });
+
+  if (!lastOwnedSlugs.includes(GAME_SLUG)) {
+    const hh = byslug.get(GAME_SLUG) || { slug: GAME_SLUG, title: 'Hearthhold', icon_url: '/Hearthhold/assets/logo.png' };
+    ownedRows.unshift(`<div class="row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      ${gameIconHtml(hh.icon_url, hh.title)}
+      <div style="flex:1;min-width:160px">
+        <b>HEARTHHOLD</b>
+        <div class="dim" style="font-size:13px">${esc(L('Бесплатная / веб-версия. Лицензия в профиле не найдена.', 'Free / Web edition. Paid licence not yet active.'))}</div>
+      </div>
+      <a class="btn primary small" href="/Hearthhold/buy/">${esc(L('КУПИТЬ HEARTHHOLD', 'GET HEARTHHOLD'))}</a>
+    </div>`);
+  }
+
+  $('lib').innerHTML = ownedRows.join('');
+  fillPromoGames(games);
+}
+
+const PROMO_REASONS = {
+  not_found:     ['Такого промокода нет', 'No such promo code'],
+  inactive:      ['Промокод отключён', 'This code is switched off'],
+  not_started:   ['Промокод ещё не действует', 'This code is not active yet'],
+  expired:       ['Срок действия промокода истёк', 'This code has expired'],
+  used_up:       ['Промокод уже разобрали', 'This code has run out'],
+  already_used:  ['Вы уже пользовались этим промокодом', 'You have already used this code'],
+  wrong_game:    ['Промокод для другой игры', 'This code is for another game'],
+  already_owned: ['Эта игра уже открыта на вашем аккаунте', 'This game is already on your account'],
+};
+
+function fillPromoGames(games) {
+  const sel = $('promoGame');
+  sel.innerHTML = games.map((g) =>
+    `<option value="${esc(g.slug)}"${g.slug === GAME_SLUG ? ' selected' : ''}>${esc(g.title)}</option>`).join('');
+  sel.hidden = games.length < 2;
+}
+
+async function redeemPromo() {
+  const code = $('promoInput').value.trim().toUpperCase();
+  const game = $('promoGame').value;
+  if (!code) { say($('promoMsg'), L('Введите промокод.', 'Enter a promo code.')); return; }
+  if (!game) { say($('promoMsg'), L('Каталог игр ещё загружается.', 'Catalog is loading.')); return; }
+
+  const res = await promoPreview(code, game);
+  if (!res || !res.ok) {
+    const r = PROMO_REASONS[res?.reason];
+    say($('promoMsg'), r ? L(r[0], r[1]) : L('Промокод не подошёл', 'This code did not work'));
+    return;
+  }
+  if (res.kind !== 'license') {
+    say($('promoMsg'), L('Это код со скидкой — введите его на странице покупки.', 'This is a discount code — apply it at checkout.'));
+    return;
+  }
+  const done = await promoRedeem(code, game);
+  if (!done || !done.ok) {
+    const r = PROMO_REASONS[done?.reason];
+    say($('promoMsg'), r ? L(r[0], r[1]) : L('Промокод не подошёл', 'This code did not work'));
+    return;
+  }
+  const till = done.expires_at
+    ? new Date(done.expires_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
+    : null;
+  say($('promoMsg'), till
+    ? L('Готово — доступ открыт до ' + till, 'Done — access is open until ' + till)
+    : L('Готово — игра открыта на вашем аккаунте навсегда.', 'Done — the game is on your account forever.'), 'ok');
+  $('promoInput').value = '';
+  await renderLibrary();
+}
+
+$('promoBtn').onclick = () => busy($('promoBtn'), async () => {
+  clear($('promoMsg'));
+  try { await redeemPromo(); }
+  catch (err) { say($('promoMsg'), humanError(err)); }
+});
+$('promoInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); $('promoBtn').click(); }
+});
+
+$('topupBtn').onclick = () => busy($('topupBtn'), async () => {
+  clear($('walletMsg'));
+  const rub = Number($('topupAmount').value);
+  if (!rub || rub < 100) {
+    say($('walletMsg'), L('Минимум пополнения — 100 ₽.', 'The minimum top-up is 100 ₽.'));
+    return;
+  }
+  try {
+    const { payment_url } = await startWalletTopup(Math.round(rub * 100));
+    location.href = payment_url;
+  } catch (err) { say($('walletMsg'), humanError(err)); }
+});
+
+async function renderDevices() {
+  const devices = await getDevices();
+  $('devices').innerHTML = devices.length
+    ? devices.map((d) => `
+        <div class="row">
+          <b>${esc(d.label || d.platform || L('Устройство', 'Device'))}</b>
+          <span class="dim">${new Date(d.last_seen).toLocaleDateString(locale())}</span>
+          <button type="button" class="btn quiet" data-dev="${esc(d.id)}">${esc(L('Отвязать', 'Unlink'))}</button>
+        </div>`).join('')
+    : `<div class="row"><span class="dim">${esc(L('Входов из игры пока не было.', 'No sign-ins from a game yet.'))}</span></div>`;
+
+  $('devices').querySelectorAll('[data-dev]').forEach((btn) => {
+    btn.onclick = () => busy(btn, async () => {
+      try { await revokeDevice(btn.dataset.dev); await renderDevices(); }
+      catch (err) { say($('profMsg'), humanError(err)); }
     });
+  });
+}
 
-    formOtp.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var code = document.getElementById('otpCode').value.replace(/\D/g, '');
-      if (!code || !pendingEmail) return;
-      otpBtn.disabled = true;
-      fetch(API + '/auth/v1/verify', {
-        method: 'POST',
-        headers: headers(null),
-        body: JSON.stringify({ type: 'signup', email: pendingEmail, token: code })
-      })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (res) {
-        otpBtn.disabled = false;
-        if (!res.ok) {
-          say(guestMsg, (res.d && (res.d.msg || res.d.error_description)) || L('Неверный код подтверждения', 'Invalid verification code'), false);
-          return;
-        }
-        if (res.d && res.d.access_token) {
-          saveSession(res.d);
-          location.reload();
-        } else {
-          showGuestView('login');
-          say(guestMsg, L('Почта подтверждена — теперь войдите с паролем.', 'Email verified — please sign in now.'), true);
-        }
-      })
-      .catch(function () {
-        otpBtn.disabled = false;
-        say(guestMsg, L('Ошибка сети при проверке кода', 'Network error verifying code'), false);
-      });
-    });
+/* ── Настройки профиля (ник, био, почта, пароль, удаление) ───────────── */
+$('saveNick').onclick = () => busy($('saveNick'), async () => {
+  const nickname = $('newNick').value.trim();
+  if (!NICKNAME_RE.test(nickname)) {
+    say($('profMsg'), L('Ник: 3-20 символов, латиница, цифры, _ и -', 'Nickname: 3-20 characters, Latin letters, digits, _ and -'));
+    return;
+  }
+  try {
+    await updateNickname(nickname);
+    say($('profMsg'), L('Ник изменён.', 'Nickname changed.'), 'ok');
+    $('nick').textContent = nickname;
+    $('nick').dataset.nick = nickname;
+    paintOwnAvatar(ownAvatarUrl, nickname);
+    repaintNick();
+  } catch (err) { say($('profMsg'), humanError(err)); }
+});
 
-    if (cloudPushBtn) {
-      cloudPushBtn.addEventListener('click', function () {
-        var s = readSession();
-        if (!s || !s.user || !s.user.id) return;
-        var payload = collectHearthholdSaves();
-        if (!Object.keys(payload).length) {
-          say(cloudMsg, L('В браузере пока нет сохранённых поселений.', 'No local settlement saves found in browser yet.'), false);
-          return;
-        }
-        if (JSON.stringify(payload).length > 2 * 1024 * 1024) {
-          say(cloudMsg, L('Сохранение слишком большое для облака (лимит 2 МБ). Удалите лишние слоты.', 'Save exceeds the 2 MB cloud limit. Remove unused slots.'), false);
-          return;
-        }
-        var nowIso = new Date().toISOString();
-        cloudPushBtn.disabled = true;
-        fetch(API + '/rest/v1/cloud_saves?on_conflict=user_id,game_slug', {
-          method: 'POST',
-          headers: Object.assign(headers(s.access_token), { Prefer: 'resolution=merge-duplicates,return=representation' }),
-          body: JSON.stringify({
-            user_id: s.user.id,
-            game_slug: GAME_SLUG,
-            data: payload,
-            device: 'Браузер',
-            updated_at: nowIso
-          })
-        })
-        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-        .then(function (res) {
-          cloudPushBtn.disabled = false;
-          if (!res.ok) {
-            say(cloudMsg, (res.d && (res.d.message || res.d.hint)) || L('Не удалось записать в cloud_saves', 'Failed to upload to cloud_saves'), false);
-            return;
-          }
-          try {
-            var updated = (Array.isArray(res.d) && res.d[0] && res.d[0].updated_at) || nowIso;
-            localStorage.setItem(KEY_CLOUD_SEEN, updated);
-          } catch (e) {}
-          say(cloudMsg, L('Сохранения Hearthhold записаны в облако Pixset Studio.', 'Hearthhold saves uploaded to Pixset Cloud.'), true);
-          loadProfileData(s);
-        })
-        .catch(function () {
-          cloudPushBtn.disabled = false;
-          say(cloudMsg, L('Ошибка сети при отправке сохранения', 'Network error uploading cloud save'), false);
-        });
-      });
+function countBio() {
+  $('bioCount').textContent = `${$('bio').value.trim().length} / ${BIO_MAX}`;
+}
+$('bio').oninput = countBio;
+$('saveBio').onclick = () => busy($('saveBio'), async () => {
+  try {
+    await updateBio($('bio').value);
+    countBio();
+    say($('profMsg'), L('Описание сохранено.', 'Description saved.'), 'ok');
+  } catch (err) { say($('profMsg'), humanError(err)); }
+});
+
+let pendingNewEmail = '';
+function askEmailCode(target) {
+  pendingNewEmail = target;
+  $('emailCode').value = '';
+  $('emailCodeLabel').textContent = L('Код с нового адреса', 'Code from new address');
+  $('emailCodeBox').hidden = false;
+  $('emailCode').focus();
+}
+
+$('saveEmail').onclick = () => busy($('saveEmail'), async () => {
+  const email = $('newEmail').value.trim();
+  if (!email.includes('@')) { say($('profMsg'), L('Проверьте адрес почты.', 'Check the email address.')); return; }
+  try {
+    await changeEmail(email);
+    askEmailCode(email);
+    say($('profMsg'), L('Код отправлен на новый адрес — введите его ниже.', 'A verification code was sent to the new address.'), 'ok');
+  } catch (err) { say($('profMsg'), humanError(err)); }
+});
+
+$('emailCodeBtn').onclick = () => busy($('emailCodeBtn'), async () => {
+  clear($('profMsg'));
+  try {
+    await verifyEmailCode({ email: pendingNewEmail, code: $('emailCode').value, type: 'email_change' });
+    const { data } = await supabase.auth.getUser();
+    const done = data?.user?.email === pendingNewEmail;
+    if (done) {
+      $('emailCodeBox').hidden = true;
+      $('mail').textContent = pendingNewEmail;
+      say($('profMsg'), L('Почта изменена.', 'Email changed.'), 'ok');
+    } else {
+      $('emailCode').value = '';
+      $('emailCodeLabel').textContent = L('Код со старого адреса', 'Code from old address');
+      say($('profMsg'), L('Принято. Теперь введите код с прежнего адреса.', 'Accepted. Now enter the code sent to your previous email.'), 'ok');
     }
+  } catch (err) { say($('profMsg'), humanError(err)); }
+});
 
-    if (cloudPullBtn) {
-      cloudPullBtn.addEventListener('click', function () {
-        var s = readSession();
-        if (!s) return;
-        cloudPullBtn.disabled = true;
-        fetch(API + '/rest/v1/cloud_saves?game_slug=eq.' + GAME_SLUG + '&select=data,updated_at', {
-          headers: headers(s.access_token)
-        })
-        .then(function (r) { return r.ok ? r.json() : []; })
-        .then(function (rows) {
-          cloudPullBtn.disabled = false;
-          var row = rows && rows[0];
-          if (!row || !row.data) {
-            say(cloudMsg, L('Облачное сохранение не найдено.', 'No cloud save found.'), false);
-            return;
-          }
-          var count = applyCloudSaves(row.data);
-          try { if (row.updated_at) localStorage.setItem(KEY_CLOUD_SEEN, row.updated_at); } catch (e) {}
-          paintStatsSummary();
-          say(cloudMsg, L('Восстановлено ключей из облака: ' + count + '. Можно продолжать игру.', 'Restored ' + count + ' save keys from cloud.'), true);
-        })
-        .catch(function () {
-          cloudPullBtn.disabled = false;
-          say(cloudMsg, L('Ошибка сети при загрузке из облака', 'Network error restoring cloud save'), false);
-        });
-      });
-    }
+$('savePass').onclick = () => busy($('savePass'), async () => {
+  const pass = $('newPass2').value;
+  if (pass.length < 6) {
+    say($('profMsg'), L('Пароль должен быть не короче 6 символов.', 'Password must be at least 6 characters.'));
+    return;
+  }
+  if ($('passCodeBox').hidden) {
+    try {
+      await requestPasswordCode();
+      $('passCodeBox').hidden = false;
+      $('passCode').value = '';
+      $('passCode').focus();
+      say($('profMsg'), L('Отправили код на почту. Введите его и нажмите «Сменить» ещё раз.', 'Verification code emailed. Enter it and press Change again.'), 'ok');
+    } catch (err) { say($('profMsg'), humanError(err)); }
+    return;
+  }
+  try {
+    await changePassword(pass, $('passCode').value);
+    $('newPass2').value = '';
+    $('passCode').value = '';
+    $('passCodeBox').hidden = true;
+    say($('profMsg'), L('Пароль изменён.', 'Password changed.'), 'ok');
+  } catch (err) { say($('profMsg'), humanError(err)); }
+});
 
-    if (statsPublishBtn) {
-      statsPublishBtn.addEventListener('click', function () {
-        var s = readSession();
-        if (!s) return;
-        var st = buildLocalStatsSnapshot();
-        statsPublishBtn.disabled = true;
-        Promise.all([
-          fetch(API + '/rest/v1/rpc/publish_game_stats', {
-            method: 'POST',
-            headers: headers(s.access_token),
-            body: JSON.stringify({ p_game_slug: GAME_SLUG, p_data: st })
-          }),
-          st.score > 0
-            ? fetch(API + '/rest/v1/rpc/submit_score', {
-                method: 'POST',
-                headers: headers(s.access_token),
-                body: JSON.stringify({ p_game_slug: GAME_SLUG, p_mode: 'adventure', p_score: st.score })
-              })
-            : Promise.resolve({ ok: true })
-        ])
-        .then(function (results) {
-          statsPublishBtn.disabled = false;
-          if (!results[0].ok) {
-            say(statsMsg, L('Не удалось опубликовать статистику.', 'Failed to publish stats.'), false);
-            return;
-          }
-          say(statsMsg, L('Статистика Hearthhold опубликована в профиле Pixset Studio.', 'Hearthhold stats published to your Pixset Studio profile.'), true);
-        })
-        .catch(function () {
-          statsPublishBtn.disabled = false;
-          say(statsMsg, L('Ошибка сети при публикации статистики.', 'Network error publishing stats.'), false);
-        });
-      });
-    }
+$('deleteAcc').onclick = async () => {
+  const word = L('УДАЛИТЬ', 'DELETE');
+  const answer = prompt(
+    L('Аккаунт и все лицензии будут удалены навсегда.\nЧтобы подтвердить, введите: ',
+      'The account and all licences will be deleted forever.\nType to confirm: ') + word);
+  if (answer === null) return;
+  if (answer.trim().toUpperCase() !== word) {
+    say($('profMsg'), L('Удаление отменено.', 'Deletion cancelled.'));
+    return;
+  }
+  try {
+    await deleteAccount();
+    location.replace('/Hearthhold/');
+  } catch (err) { say($('profMsg'), humanError(err)); }
+};
 
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', function () {
-        try {
-          localStorage.removeItem(SESSION_KEY);
-          localStorage.removeItem(PIXSET_SESSION_KEY);
-          localStorage.removeItem('pixset.license');
-          localStorage.removeItem('pixset.avatar');
-          localStorage.removeItem('pixsetMe');
-        } catch (e) {}
-        location.reload();
-      });
-    }
+/* ── Отрисовка профиля и маршрутизация ─────────────────────────────────── */
+async function renderProfile(user) {
+  currentUser = user;
+  placeLocalBackupCard(true);
+  $('mail').textContent = user.email;
+  $('newEmail').value = user.email;
+  $('passUser').value = user.email;
 
-    var exportBtn = document.getElementById('exportSaveBtn');
-    var importBtn = document.getElementById('importSaveBtn');
-    var importFile = document.getElementById('importSaveFile');
+  try {
+    const profile = await getProfile(user.id);
+    $('nick').textContent = profile.nickname;
+    $('nick').dataset.nick = profile.nickname;
+    paintOwnAvatar(profile.avatar_url, profile.nickname);
+    $('newNick').value = profile.nickname;
+    $('bio').value = profile.bio || '';
+    countBio();
+    myCountry = (profile.country || '').toUpperCase();
+    $('regionInfo').textContent = `${countryFlag(myCountry)} ${
+      countryName(myCountry) || L('регион не указан', 'region not set')} · ${
+      profile.currency === 'RUB'
+        ? L('цены в рублях', 'prices in roubles')
+        : L('цены в долларах', 'prices in dollars')}`;
+    paintVisibilityOptions(profile.country_visibility || 'friends');
+  } catch {
+    $('nick').textContent = L('Игрок', 'Player');
+  }
 
-    if (exportBtn) {
-      exportBtn.addEventListener('click', function () {
-        var saves = collectAllBackups();
-        var count = Object.keys(saves).length;
-        var blob = new Blob([JSON.stringify(saves, null, 2)], { type: 'application/json' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'hearthhold-saves-' + new Date().toISOString().slice(0, 10) + '.json';
-        a.click();
-        URL.revokeObjectURL(url);
-        say(saveMsg, L('Экспортировано ключей сохранений: ' + count + '.', 'Exported ' + count + ' save keys to JSON.'), true);
-      });
-    }
+  pageSections($('acctSections'));
+  nickSuggestAll(document);
 
-    if (importBtn && importFile) {
-      importBtn.addEventListener('click', function () { importFile.click(); });
-      importFile.addEventListener('change', function () {
-        var file = importFile.files && importFile.files[0];
-        if (!file) return;
-        var reader = new FileReader();
-        reader.onload = function () {
-          try {
-            var data = JSON.parse(String(reader.result || '{}'));
-            var restored = 0;
-            Object.keys(data).forEach(function (k) {
-              if ((k.indexOf('hearthhold:') === 0 || k.indexOf('hearthhold_') === 0 || k.indexOf('hh_') === 0) && typeof data[k] === 'string') {
-                localStorage.setItem(k, data[k]);
-                restored++;
-              }
-            });
-            say(saveMsg, L('Восстановлено ключей сохранений: ' + restored + '.', 'Restored ' + restored + ' save keys.'), true);
-          } catch (err) {
-            say(saveMsg, L('Некорректный файл резервной копии JSON.', 'Invalid JSON backup file.'), false);
-          }
-        };
-        reader.readAsText(file);
-        importFile.value = '';
-      });
-    }
+  await Promise.all([
+    renderLibrary(),
+    loadCloudInfo(user.id),
+    renderFriends(),
+    renderMyBadges(),
+    renderRegion(),
+    renderDevices(),
+  ]);
+  paintNickBadges($('profile')).catch(() => {});
+}
 
-    renderSession();
-  })();
+document.addEventListener('pixset:lang', () => {
+  paintOwnAvatar(ownAvatarUrl, ownNick);
+  paintStatsSummary();
+  if (currentUser) renderProfile(currentUser);
+  if (!$('confirm').hidden) {
+    $('confirmTitle').textContent = confirmMode === 'recovery'
+      ? L('Сброс пароля', 'Password reset')
+      : L('Подтверждение почты', 'Confirm your email');
+  }
+  if (!$('emailCodeBox').hidden) {
+    $('emailCodeLabel').textContent = L('Код с нового адреса', 'Code from new address');
+  }
+});
+
+let recovery = false;
+function returnTo() {
+  const next = new URLSearchParams(location.search).get('next');
+  if (!next || !next.startsWith('/') || next.startsWith('//')) return null;
+  return next;
+}
+
+async function guardBan() {
+  let ban = null;
+  try { ban = await getMyBan(); } catch { ban = null; }
+  if (!ban) return false;
+  location.replace('/Hearthhold/banned/');
+  return true;
+}
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    recovery = true;
+    hide($('loading')); hide($('guest')); hide($('profile')); hide($('confirm'));
+    show($('recovery'));
+    return;
+  }
+  if (recovery) return;
+
+  hide($('loading'));
+  if (session?.user) {
+    guardBan();
+    if (returnTo()) { location.replace(returnTo()); return; }
+    hide($('guest')); hide($('confirm')); show($('profile'));
+    renderProfile(session.user);
+  } else {
+    hide($('profile'));
+    placeLocalBackupCard(false);
+    if ($('confirm').hidden) show($('guest'));
+  }
+});
+
+const { data: { session } } = await supabase.auth.getSession();
+if (!recovery) {
+  hide($('loading'));
+  if (session?.user) {
+    if (await guardBan()) { /* redirected to /Hearthhold/banned/ */ }
+    else if (returnTo()) location.replace(returnTo());
+    else { show($('profile')); await renderProfile(session.user); }
+  } else {
+    placeLocalBackupCard(false);
+    show($('guest'));
+  }
+}
 </script>
 </body>
 </html>
