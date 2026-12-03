@@ -167,6 +167,8 @@ code {
 
 /* ── Иконки (SVG строго вместо эмодзи) ──────────────────────────────────── */
 .ico-svg {
+  width: 16px;
+  height: 16px;
   display: inline-block;
   vertical-align: middle;
   flex-shrink: 0;
@@ -259,20 +261,55 @@ header.top {
 .tostudio img { width: 16px; height: 16px; object-fit: contain; display: block; }
 @media (max-width: 960px) { .tostudio span { display: none !important; } }
 
+.nav-ico {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  margin-right: 5px;
+  opacity: 0.88;
+}
+.h-ico {
+  width: 24px;
+  height: 24px;
+  color: var(--gold-bright);
+  vertical-align: -5px;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+h1 .h-ico {
+  width: 30px;
+  height: 30px;
+  vertical-align: -5px;
+}
+.stat-ico {
+  width: 20px;
+  height: 20px;
+  color: var(--gold-bright);
+  display: block;
+  margin: 0 auto 6px;
+  opacity: 0.92;
+}
+.toc a {
+  display: flex;
+  align-items: center;
+}
+
 nav.main {
   margin-left: auto;
   display: flex;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
   align-items: center;
 }
 nav.main a {
   position: relative;
+  display: inline-flex;
+  align-items: center;
   font-family: var(--pixel);
   font-weight: 700;
-  font-size: 11.5px;
-  letter-spacing: 0.04em;
-  padding: 7px 11px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  padding: 6px 9px;
   border: 1px solid var(--line);
   border-top-color: rgba(255, 255, 255, 0.2);
   border-radius: 9px;
@@ -292,6 +329,12 @@ nav.main a[aria-current="page"] {
   background: linear-gradient(180deg, #cfa14a 0%, #9e7529 100%);
   border-color: #ebbf63;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+nav.main a[aria-current="page"] .nav-ico {
+  opacity: 1;
+}
+@media (max-width: 1220px) {
+  nav.main a .nav-ico { display: none; }
 }
 
 /* ── Переключатель языка ─────────────────────────────────────────────────── */
@@ -1611,5 +1654,145 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
   margin-right: 6px;
   color: var(--gold-bright);
 }
+
+/* ── Статус недоступности игры в браузере и карточки предзаказа / анонса ── */
+[hidden] { display: none !important; }
+.hh-unavail {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  border-radius: 11px;
+  border: 1px solid rgba(222, 136, 51, 0.48);
+  border-left: 3px solid var(--amber);
+  background: linear-gradient(180deg, rgba(42, 27, 20, 0.86) 0%, rgba(20, 17, 22, 0.94) 100%);
+  color: var(--text);
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.45;
+  max-width: 100%;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+}
+.hh-unavail.compact {
+  padding: 9px 13px;
+  font-size: 12.5px;
+  gap: 9px;
+}
+.hh-unavail-ico {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(222, 136, 51, 0.14);
+  border: 1px solid rgba(222, 136, 51, 0.4);
+  color: var(--gold-bright);
+}
+.hh-unavail.compact .hh-unavail-ico {
+  width: 26px;
+  height: 26px;
+  flex-basis: 26px;
+  border-radius: 7px;
+}
+.hh-unavail b {
+  display: block;
+  color: var(--gold-soft);
+  font-family: var(--pixel);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.hh-unavail.compact b {
+  font-size: 11.5px;
+  margin-bottom: 0;
+}
+.hh-status-card {
+  margin-top: 24px;
+  padding: 24px 24px;
+  border-radius: 14px;
+  border: 1px solid rgba(207, 161, 74, 0.45);
+  border-top: 2px solid var(--gold-bright);
+  background: linear-gradient(180deg, #212632 0%, #14171f 100%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.hh-status-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hh-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-family: var(--pixel);
+  font-weight: 800;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ebbf63 0%, #cfa14a 100%);
+  color: #17120a;
+  white-space: nowrap;
+}
+.hh-status-pill svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  margin-right: 0;
+}
+.hh-status-pill.ann {
+  background: rgba(207, 161, 74, 0.14);
+  border: 1px solid rgba(235, 191, 99, 0.55);
+  color: var(--gold-soft);
+}
+.hh-status-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: rgba(12, 14, 19, 0.72);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hh-status-when svg { color: var(--gold-bright); flex: 0 0 auto; }
+.hh-bonus-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  border: 1px solid rgba(207, 161, 74, 0.35);
+  background: rgba(12, 14, 19, 0.58);
+  font-size: 14px;
+  color: var(--text-soft);
+}
+.hh-bonus-box svg { color: var(--gold-bright); flex: 0 0 auto; margin-top: 2px; }
+.hh-bonus-box b {
+  display: block;
+  color: var(--gold-soft);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 2px;
+}
+.hh-hero-status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 auto 18px;
+}
+
 
 

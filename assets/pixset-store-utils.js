@@ -181,3 +181,62 @@ export function normalizeGameTabs(tabs) {
     .map((t) => ({ ...t, href: safeTabHref(t.href) }))
     .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
 }
+
+/** Преобразует строковое/булево значение флага (app_settings / app_config) в boolean. */
+export function parseBoolFlag(raw, defaultValue = true) {
+  if (raw === undefined || raw === null) return defaultValue;
+  if (typeof raw === 'boolean') return raw;
+  const s = String(raw).trim().toLowerCase();
+  if (s === '' || s === 'null' || s === 'undefined') return defaultValue;
+  if (s === '0' || s === 'false' || s === 'closed' || s === 'off' || s === 'no') return false;
+  if (s === '1' || s === 'true' || s === 'open' || s === 'on' || s === 'yes') return true;
+  return defaultValue;
+}
+
+/**
+ * Единая проверка доступности веб-версии Hearthhold:
+ * учитывает одновременно app_settings.channel_web (переключатель каналов в админке),
+ * опциональный channel_web_hearthhold и app_config.hh_web_open (рубильник веб-версии).
+ */
+export function isHearthholdWebOpen(settings = {}, appConfigRows = []) {
+  const s = settings && typeof settings === 'object' ? settings : {};
+  if (!parseBoolFlag(s.channel_web, true)) return false;
+  if (Object.prototype.hasOwnProperty.call(s, 'channel_web_hearthhold')) {
+    if (!parseBoolFlag(s.channel_web_hearthhold, true)) return false;
+  }
+  const rows = Array.isArray(appConfigRows)
+    ? appConfigRows
+    : (appConfigRows && typeof appConfigRows === 'object' ? [appConfigRows] : []);
+  for (const row of rows) {
+    if (!row) continue;
+    if (row.key === undefined || row.key === 'hh_web_open') {
+      if (!parseBoolFlag(row.value, true)) return false;
+    }
+  }
+  return true;
+}
+
+/** Единое вычисленное состояние раздела Hearthhold для согласованного отображения всех страниц. */
+export function resolveHearthholdPageState(game, settings = {}, appConfigRows = [], lang = 'ru') {
+  const status = getGameSaleStatus(game);
+  const webOpen = isHearthholdWebOpen(settings, appConfigRows);
+  const isAnnouncement = status === 'announcement';
+  const isPreorder = status === 'preorder';
+  const isAvailable = status === 'available';
+  const releaseWindow = game ? formatReleaseWindow(game, lang) : (lang === 'en' ? 'Coming soon' : 'Скоро');
+  const preorderBonus = isPreorder && game
+    ? (lang === 'en'
+        ? (game.preorder_bonus_en || game.preorder_bonus_ru || '')
+        : (game.preorder_bonus_ru || game.preorder_bonus_en || ''))
+    : '';
+  return {
+    status,
+    webOpen,
+    isAnnouncement,
+    isPreorder,
+    isAvailable,
+    releaseWindow,
+    preorderBonus,
+  };
+}
+

@@ -38,18 +38,34 @@ const GAMES = [
 
 const CHEV_SVG = '<svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
 
+function navIco(paths) {
+  return `<svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
+const ICONS = {
+  home:    navIco('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/>'),
+  about:   navIco('<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
+  wiki:    navIco('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
+  games:   navIco('<line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="4"/>'),
+  players: navIco('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+  online:  navIco('<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'),
+  store:   navIco('<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>'),
+  admin:   navIco('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'),
+  account: navIco('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+};
+
 // Порядок пунктов шапки. `only` — пункт добавляется лишь на своей странице
 // (админка не нужна остальным). `gamesMenu` — компактный список игр.
 const ITEMS = [
-  { href: '/', ru: 'Главная', en: 'Home' },
-  { href: '/#about', ru: 'О нас', en: 'About us', anchorOnHome: '#about' },
-  { href: '/wikipedia', ru: 'Вики', en: 'Wiki', sub: WIKI },
-  { gamesMenu: true, ru: 'Игры', en: 'Games', games: GAMES },
-  { href: '/players/', ru: 'Игроки', en: 'Players' },
-  { href: '/online/', ru: 'Онлайн', en: 'Online' },
-  { href: '/store', ru: 'Магазин', en: 'Store', cls: 'cta' },
-  { href: '/admin/', ru: 'Админка', en: 'Admin', only: 'admin/index.html' },
-  { href: '/account', ru: 'Аккаунт', en: 'Account', account: true },
+  { href: '/', ru: 'Главная', en: 'Home', ico: ICONS.home },
+  { href: '/#about', ru: 'О нас', en: 'About us', anchorOnHome: '#about', ico: ICONS.about },
+  { href: '/wikipedia', ru: 'Вики', en: 'Wiki', sub: WIKI, ico: ICONS.wiki },
+  { gamesMenu: true, ru: 'Игры', en: 'Games', games: GAMES, ico: ICONS.games },
+  { href: '/players/', ru: 'Игроки', en: 'Players', ico: ICONS.players },
+  { href: '/online/', ru: 'Онлайн', en: 'Online', ico: ICONS.online },
+  { href: '/store', ru: 'Магазин', en: 'Store', cls: 'cta', ico: ICONS.store },
+  { href: '/admin/', ru: 'Админка', en: 'Admin', only: 'admin/index.html', ico: ICONS.admin },
+  { href: '/account', ru: 'Аккаунт', en: 'Account', account: true, ico: ICONS.account },
 ];
 
 function labelHtml(it) {
@@ -75,7 +91,7 @@ function navHtml(rel, indent) {
     if (it.gamesMenu) {
       const links = it.games.map((g) => `${pad}    <a href="${g.href}" data-game-tab="${g.slug}">${g.label}</a>`).join('\n');
       out.push(`${pad}<span class="has-sub" data-games-menu>`
-        + `\n${pad}  <button type="button" class="nav-trigger" aria-haspopup="true" aria-expanded="false">${labelHtml(it)}${CHEV_SVG}</button>`
+        + `\n${pad}  <button type="button" class="nav-trigger" aria-haspopup="true" aria-expanded="false">${it.ico}${labelHtml(it)}${CHEV_SVG}</button>`
         + `\n${pad}  <span class="sub" data-game-tabs-host>\n${links}\n${pad}  </span>`
         + `\n${pad}</span>`);
       continue;
@@ -92,16 +108,16 @@ function navHtml(rel, indent) {
         return `${pad}    <a href="${h}">${inner}</a>`;
       }).join('\n');
       out.push(`${pad}<span class="has-sub">`
-        + `\n${pad}  <a href="${href}"${cur}><span data-l="ru">${it.ru} ▾</span><span data-l="en">${it.en} ▾</span></a>`
+        + `\n${pad}  <a href="${href}"${cur}>${it.ico}<span data-l="ru">${it.ru} ▾</span><span data-l="en">${it.en} ▾</span></a>`
         + `\n${pad}  <span class="sub">\n${subs}\n${pad}  </span>`
         + `\n${pad}</span>`);
       continue;
     }
     if (it.account) {
-      out.push(`${pad}<a href="${href}"${cur}><span data-account-label>${labelHtml(it)}</span></a>`);
+      out.push(`${pad}<a href="${href}"${cur}><span data-account-label>${it.ico}${labelHtml(it)}</span></a>`);
       continue;
     }
-    out.push(`${pad}<a href="${href}"${cls}${gt}${cur}>${labelHtml(it)}</a>`);
+    out.push(`${pad}<a href="${href}"${cls}${gt}${cur}>${it.ico}${labelHtml(it)}</a>`);
   }
   return out.join('\n');
 }
@@ -114,14 +130,18 @@ function mobileHtml(rel) {
     if (it.gamesMenu) {
       const links = it.games.map((g) => `      <a href="${g.href}" data-game-tab="${g.slug}">${g.label}</a>`).join('\n');
       out.push(`  <span class="mob-group" data-games-menu-mobile>`
-        + `\n    <button type="button" class="mob-group-btn" aria-expanded="false"><span>${labelHtml(it)}</span>${CHEV_SVG}</button>`
+        + `\n    <button type="button" class="mob-group-btn" aria-expanded="false"><span class="mob-ico-wrap">${it.ico}${labelHtml(it)}</span>${CHEV_SVG}</button>`
         + `\n    <span class="mob-sub" data-game-tabs-host hidden>\n${links}\n    </span>`
         + `\n  </span>`);
       continue;
     }
     const href = (home && it.anchorOnHome) ? it.anchorOnHome : it.href;
     const gt = it.gameTab ? ` data-game-tab="${it.gameTab}"` : '';
-    out.push(`  <a href="${href}"${gt}>${labelHtml(it)}</a>`);
+    if (it.account) {
+      out.push(`  <a href="${href}"><span class="mob-ico-wrap" data-account-label>${it.ico}${labelHtml(it)}</span></a>`);
+      continue;
+    }
+    out.push(`  <a href="${href}"${gt}><span class="mob-ico-wrap">${it.ico}${labelHtml(it)}</span></a>`);
   }
   return out.join('\n');
 }

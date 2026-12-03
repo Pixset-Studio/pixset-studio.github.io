@@ -7,11 +7,13 @@ import {
   formatPrice, formatAnnouncement, formatReleaseWindow,
   getGameSaleStatus, getGameCheckoutHref,
   STUDIO_GAME_FALLBACKS, mergeStudioGames, getCheckoutReturnPath,
+  parseBoolFlag, isHearthholdWebOpen, resolveHearthholdPageState,
 } from './pixset-store-utils.js';
 export {
   formatPrice, formatAnnouncement, formatReleaseWindow,
   getGameSaleStatus, getGameCheckoutHref,
   STUDIO_GAME_FALLBACKS, mergeStudioGames, getCheckoutReturnPath,
+  parseBoolFlag, isHearthholdWebOpen, resolveHearthholdPageState,
 };
 
 export const SUPABASE_URL = 'https://zyjhvuhovimorpokiwty.supabase.co';
@@ -436,6 +438,21 @@ export async function getSettings() {
 export async function adminSetSetting(key, value) {
   const { error } = await supabase.rpc('admin_set_setting', { p_key: key, p_value: value });
   if (error) throw error;
+}
+
+/** Читает публичные ключи app_config (например hh_web_open). */
+export async function getAppConfig(keys = ['hh_web_open']) {
+  try {
+    const list = Array.isArray(keys) ? keys : [keys];
+    const { data, error } = await supabase
+      .from('app_config')
+      .select('key, value')
+      .in('key', list);
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
 }
 
 /* ── Магазин ───────────────────────────────────────────────────────────── */
