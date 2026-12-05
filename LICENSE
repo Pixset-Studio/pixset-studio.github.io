@@ -33,18 +33,17 @@ Copyright © 2022–2026 Pixset Studio. Все права защищены. All 
    Охрана распространяется на все проекты, размещённые в репозитории, в том
    числе (список не является исчерпывающим):
 
-     PixTool             — набор браузерных инструментов
+     PixTool             — набор браузерных инструментов (см. PixTool/LICENSE.txt)
      Byte Blaster        — компьютерная игра
-     Brawl Legends       — игровой проект
+     Hearthhold          — компьютерная игра
      Pixset AI Studio    — программное обеспечение
-     Smehotvoriki        — проект студии
      Wikipedia (раздел)  — справочные материалы студии
      Сайт студии         — главная страница и связанные разделы
 
    Каждый из перечисленных проектов является самостоятельным объектом
    авторского права. Появление новых проектов в репозитории автоматически
    подчиняет их условиям настоящей лицензии, если в папке проекта не размещён
-   собственный файл LICENSE.
+   собственный файл LICENSE / LICENSE.txt.
 
 3. ПРИОРИТЕТ ЛИЦЕНЗИЙ ОТДЕЛЬНЫХ ПРОЕКТОВ
 
@@ -139,10 +138,10 @@ ENGLISH VERSION
    animations and data structures.
 
    It applies to every project in the repository, including PixTool,
-   Byte Blaster, Brawl Legends, Pixset AI Studio, Smehotvoriki, the Wikipedia
+   Byte Blaster, Hearthhold, Pixset AI Studio, the Wikipedia
    section and the studio website. Each project is a separate copyrighted work.
    Projects added later are covered automatically unless their folder contains
-   its own LICENSE file.
+   its own LICENSE / LICENSE.txt file.
 
 3. PROJECT-SPECIFIC LICENSES
 
@@ -203,5 +202,5 @@ ENGLISH VERSION
 
 ================================================================================
 
-Дата последней редакции: 9 августа 2026 года.
-Last revised: 9 August 2026.
+Дата последней редакции: 5 декабря 2026 года.
+Last revised: 5 December 2026.

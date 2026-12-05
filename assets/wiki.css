@@ -159,6 +159,26 @@ nav.wiki-nav {
 .wiki-body a:hover { border-bottom-color: var(--y); }
 .wiki-body strong { color: #fff; }
 .wiki-body em { color: var(--y); font-style: normal; }
+.wiki-body code {
+  font-family: var(--font-mono); font-size: 0.88em; padding: 2px 6px;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); color: var(--y);
+}
+.wiki-body pre {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; overflow-x: auto; margin: 16px 0;
+}
+.wiki-body pre code { border: 0; padding: 0; background: none; color: var(--text); }
+.wiki-body ol { padding-left: 22px; margin-bottom: 15px; }
+.wiki-body ol li { margin-bottom: 6px; }
+.wiki-body hr.wiki-hr { border: 0; border-top: 1px solid var(--line); margin: 26px 0; }
+.wiki-body .tw { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: var(--radius); }
+.wiki-body table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.wiki-body th, .wiki-body td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+.wiki-body th { color: var(--y); font-family: var(--font-mono); text-transform: uppercase; font-size: 11px; letter-spacing: 1px; }
+.wiki-body .note {
+  background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--y);
+  border-radius: var(--radius); padding: 14px 18px; margin: 18px 0; font-size: 15px;
+}
 
 /* ── Врезка со сведениями ─────────────────────────────────────────────── */
 .info-box {
@@ -189,7 +209,11 @@ nav.wiki-nav {
   border-radius: 0; padding: 20px 0 0;
 }
 :root[data-theme='minimal'] .wiki-card:hover { transform: none; border-top-color: var(--y); }
-.wiki-card-icon { font-size: 25px; margin-bottom: 11px; }
+.wiki-card-icon {
+  width: 42px; height: 42px; display: grid; place-items: center; margin-bottom: 12px;
+  color: var(--y); background: rgba(255,212,0,.08); border: 1px solid var(--line-2); border-radius: var(--radius);
+}
+.wiki-card-icon svg { display: block; }
 .wiki-card-title {
   font-family: var(--font-head); font-weight: var(--head-weight);
   letter-spacing: var(--head-spacing); font-size: 14px; color: var(--y); margin-bottom: 7px;

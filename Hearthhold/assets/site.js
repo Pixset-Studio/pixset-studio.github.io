@@ -322,16 +322,50 @@
   function fmtRelease(game, lang) {
     if (!game) return lang === 'en' ? 'Coming soon' : 'Скоро';
     var mode = game.announcement_mode || 'soon';
-    if (mode === 'date' && game.announcement_date) {
+    var locale = lang === 'en' ? 'en-US' : 'ru-RU';
+    function fmtD(iso, withYear) {
       try {
-        var dt = new Date(game.announcement_date + 'T00:00:00');
-        return dt.toLocaleDateString(lang === 'en' ? 'en-US' : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
-      } catch (e) { return String(game.announcement_date); }
+        var dt = new Date(String(iso).slice(0, 10) + 'T00:00:00');
+        var opts = withYear
+          ? { day: 'numeric', month: 'long', year: 'numeric' }
+          : { day: 'numeric', month: 'long' };
+        var s = dt.toLocaleDateString(locale, opts);
+        return lang === 'en' ? s : s.replace(/\s*г\.?$/, '');
+      } catch (e) { return String(iso); }
+    }
+    if (mode === 'date' && game.announcement_date) {
+      return fmtD(game.announcement_date, true);
+    }
+    if (mode === 'date_range' && game.announcement_date) {
+      var d1 = String(game.announcement_date).slice(0, 10);
+      var d2 = game.announcement_date_end ? String(game.announcement_date_end).slice(0, 10) : '';
+      if (d2 && d2 !== d1) {
+        if (d2 < d1) { var tmp = d1; d1 = d2; d2 = tmp; }
+        var sameY = d1.slice(0, 4) === d2.slice(0, 4);
+        return fmtD(d1, !sameY) + ' – ' + fmtD(d2, true);
+      }
+      return fmtD(d1, true);
     }
     if (mode === 'quarter' && game.announcement_quarter && game.announcement_year) {
       return lang === 'en'
         ? ('Q' + game.announcement_quarter + ' ' + game.announcement_year)
         : (game.announcement_quarter + ' квартал ' + game.announcement_year);
+    }
+    if (mode === 'quarter_range' && game.announcement_quarter && game.announcement_year) {
+      var q1 = Number(game.announcement_quarter) || 1;
+      var y1 = Number(game.announcement_year) || new Date().getFullYear();
+      var q2 = Number(game.announcement_quarter_end || q1) || q1;
+      var y2 = Number(game.announcement_year_end || y1) || y1;
+      if (y2 * 4 + q2 < y1 * 4 + q1) { y2 = y1; q2 = q1; }
+      if (y1 === y2 && q1 === q2) {
+        return lang === 'en' ? ('Q' + q1 + ' ' + y1) : (q1 + ' квартал ' + y1);
+      }
+      if (y1 === y2) {
+        return lang === 'en' ? ('Q' + q1 + '–Q' + q2 + ' ' + y1) : (q1 + '–' + q2 + ' квартал ' + y1);
+      }
+      return lang === 'en'
+        ? ('Q' + q1 + ' ' + y1 + ' – Q' + q2 + ' ' + y2)
+        : (q1 + ' квартал ' + y1 + ' – ' + q2 + ' квартал ' + y2);
     }
     return lang === 'en' ? 'Coming soon' : 'Скоро';
   }
@@ -911,18 +945,33 @@
   (function initWiki() {
     var list = document.getElementById('tocList');
     if (!list) return;
-    var links = [].slice.call(list.querySelectorAll('a'));
     var find = document.getElementById('tocFind');
+    var links = [];
+    var hay = [];
+    var sections = [];
 
-    if (find) {
-      var hay = links.map(function (a) {
-        var sec = document.querySelector(a.getAttribute('href'));
+    function rebuildWikiIndex() {
+      links = [].slice.call(list.querySelectorAll('a'));
+      hay = links.map(function (a) {
+        var href = a.getAttribute('href') || '';
+        var sec = href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
         return (a.textContent + ' ' + (sec ? sec.textContent : '')).toLowerCase();
       });
+      sections = links
+        .map(function (a) {
+          var href = a.getAttribute('href') || '';
+          return href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
+        })
+        .filter(Boolean);
+      if (find && find.value.trim()) find.dispatchEvent(new Event('input'));
+      markActive();
+    }
+
+    if (find) {
       find.addEventListener('input', function () {
         var q = find.value.trim().toLowerCase();
         links.forEach(function (a, i) {
-          a.style.display = (!q || hay[i].indexOf(q) !== -1) ? '' : 'none';
+          a.style.display = (!q || (hay[i] && hay[i].indexOf(q) !== -1)) ? '' : 'none';
         });
       });
       find.addEventListener('keydown', function (e) {
@@ -932,10 +981,6 @@
         }
       });
     }
-
-    var sections = links
-      .map(function (a) { return document.querySelector(a.getAttribute('href')); })
-      .filter(Boolean);
 
     function markActive() {
       var best = null, bestTop = -Infinity, off = barHeight() + 20;
@@ -955,7 +1000,13 @@
       ticking = true;
       requestAnimationFrame(function () { markActive(); ticking = false; });
     }, { passive: true });
-    markActive();
+    rebuildWikiIndex();
+
+    import('/assets/pixset-wiki-cms.js')
+      .then(function (cms) {
+        return cms.bootSectionWikiCms('hearthhold', { afterUpdate: rebuildWikiIndex });
+      })
+      .catch(function () {});
   })();
 
   /* ── Музыкальный плеер (без эмодзи, горячие клавиши) ───────────────────── */

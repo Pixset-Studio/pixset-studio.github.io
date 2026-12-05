@@ -404,7 +404,7 @@ function patchHhGame(g) {
   return copy;
 }
 
-function tile(rawGame, owned, isHero) {
+function tile(rawGame, owned, isHero, titlesMap = null) {
   const game = patchHhGame(rawGame);
   const status = getGameSaleStatus(game);
   const isAnn = status === 'announcement';
@@ -485,7 +485,7 @@ function tile(rawGame, owned, isHero) {
         : ''}
       ${isHero && feats ? `<ul class="feats">${feats}</ul>` : ''}
       <div class="buyline">${actionHtml}</div>
-      ${!owned && !isAnn && sale ? `<div class="note" style="margin-top:4px;font-size:14px"><b>${saleBadgeHtml(sale)}</b></div>` : ''}
+      ${!owned && !isAnn && sale ? `<div class="note" style="margin-top:4px;font-size:14px"><b>${saleBadgeHtml(sale, titlesMap)}</b></div>` : ''}
       ${!owned && !isAnn && !settings.payments_enabled ? offlineNote(isPre) : ''}
     </div>`;
 }
@@ -522,19 +522,18 @@ async function render() {
     return;
   }
 
+  const titlesMap = new Map(games.map((g) => [g.slug, g.title]));
   const [first, ...rest] = games;
-  // Пока игра одна, витрина занимает всю ширину: пустая колонка справа
-  // выглядела бы как незагрузившийся блок.
   if (!rest.length) {
     $('shelf').style.gridTemplateColumns = '1fr';
-    $('shelf').innerHTML = tile(first, owned.has(first.slug), true);
+    $('shelf').innerHTML = tile(first, owned.has(first.slug), true, titlesMap);
     return;
   }
 
   $('shelf').innerHTML =
-    tile(first, owned.has(first.slug), true) +
+    tile(first, owned.has(first.slug), true, titlesMap) +
     `<div style="display:grid;gap:16px;align-content:start">
-      ${rest.map((g) => tile(g, owned.has(g.slug), false)).join('')}
+      ${rest.map((g) => tile(g, owned.has(g.slug), false, titlesMap)).join('')}
     </div>`;
 }
 

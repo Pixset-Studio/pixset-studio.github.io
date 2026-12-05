@@ -114,6 +114,7 @@
 
     <p style="margin-top:26px">
       <button class="btn ghost" id="refresh" type="button">↻ ОБНОВИТЬ</button>
+      <button class="btn ghost" id="logout" type="button" style="display:none">ВЫЙТИ</button>
       <span class="dim" style="font-size:13px">обновляется само каждые 30 секунд</span>
     </p>
   </section>
@@ -564,9 +565,15 @@
   var timer = null;
 
   function show(authed) {
-    loginView.style.display = authed ? 'none' : '';
-    dashView.style.display  = authed ? '' : 'none';
-    logoutBtn.style.display = authed ? '' : 'none';
+    if (loginView) loginView.style.display = authed ? 'none' : '';
+    if (dashView) dashView.style.display  = authed ? '' : 'none';
+    if (logoutBtn) logoutBtn.style.display = authed ? '' : 'none';
+  }
+
+  function doLogout() {
+    token = null;
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
+    stop(); show(false);
   }
 
   document.getElementById('loginForm').addEventListener('submit', function (e) {
@@ -590,13 +597,10 @@
     });
   });
 
-  logoutBtn.addEventListener('click', function () {
-    token = null;
-    try { sessionStorage.removeItem(KEY); } catch (e) {}
-    stop(); show(false);
-  });
+  if (logoutBtn) logoutBtn.addEventListener('click', doLogout);
 
-  document.getElementById('refresh').addEventListener('click', load);
+  var refreshBtn = document.getElementById('refresh');
+  if (refreshBtn) refreshBtn.addEventListener('click', load);
 
   function n(v) { return (v == null ? '—' : String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')); }
 
@@ -708,7 +712,7 @@
     if (!token) return;
     fetch(api() + '/api/admin/stats?token=' + encodeURIComponent(token))
       .then(function (r) {
-        if (r.status === 401) { logoutBtn.click(); throw new Error('сессия истекла'); }
+        if (r.status === 401) { doLogout(); throw new Error('сессия истекла'); }
         return r.json();
       })
       .then(function (j) {
@@ -759,7 +763,7 @@ import {
   adminListRegionRequests, adminDecideRegionRequest,
   adminBan, adminUnban, adminListBans,
   adminPromoList, adminPromoSave, adminPromoDelete, adminPromoUses, getGames, adminListGames,
-  adminListPaymentEvents,
+  adminListPaymentEvents, formatPromoRewardsList,
 } from '/byte-blaster/assets/pixset-auth.js?v=822f1690';
 import {
   paintNickBadges, forgetNickBadges, gameIconHtml, sortableRows,
@@ -1217,12 +1221,18 @@ function localDay(iso) {
   const p2 = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 }
+let editingSaleGames = null;
 function clearSaleForm() {
   ['gaSlId', 'gaSlTitle', 'gaSlPercent', 'gaSlRub', 'gaSlUsd', 'gaSlStart', 'gaSlEnd']
     .forEach((id) => { $(id).value = ''; });
+  editingSaleGames = null;
 }
 async function loadSalesAdmin() {
-  const { data, error } = await supabase.rpc('admin_sales_list');
+  const [{ data, error }, gamesRes] = await Promise.all([
+    supabase.rpc('admin_sales_list'),
+    adminListGames().catch(() => getGames()).catch(() => []),
+  ]);
+  const titleMap = new Map((gamesRes || []).map((g) => [g.slug, g.title]));
   if (error) {
     $('gaSalesTbl').innerHTML = `<tr><td class="dim">${esc(humanError(error))}</td></tr>`;
     return;
@@ -1230,9 +1240,12 @@ async function loadSalesAdmin() {
   const rows = (data || []).filter((s) => (s.games || []).includes(GAME));
   const status = { live: 'идёт', scheduled: 'запланирована', ended: 'закончилась', off: 'выключена' };
   $('gaSalesTbl').innerHTML = rows.length
-    ? '<tr><th>Название</th><th>Скидка</th><th>Период</th><th>Статус</th><th></th></tr>' +
-      rows.map((s) => `<tr>
+    ? '<tr><th>Название</th><th>Игры</th><th>Скидка</th><th>Период</th><th>Статус</th><th></th></tr>' +
+      rows.map((s) => {
+        const gText = (s.games || []).map((g) => titleMap.get(g) || g).join(', ') || '—';
+        return `<tr>
           <td>${esc(s.title)}</td>
+          <td class="dim">${esc(gText)}</td>
           <td>${esc(saleGives(s))}</td>
           <td>${esc(day(s.starts_at))} — ${esc(day(s.ends_at))}</td>
           <td><span class="chip ${s.status === 'live' ? '' : 'off'}">${esc(status[s.status] || s.status)}</span></td>
@@ -1241,7 +1254,8 @@ async function loadSalesAdmin() {
             <button class="btn ghost" data-sl-toggle="${esc(s.id)}">${s.active ? 'ВЫКЛЮЧИТЬ' : 'ВКЛЮЧИТЬ'}</button>
             <button class="btn ghost" data-sl-del="${esc(s.id)}">УДАЛИТЬ</button>
           </td>
-        </tr>`).join('')
+        </tr>`;
+      }).join('')
     : '<tr><td class="dim">Распродаж пока нет</td></tr>';
 
   const byId = new Map(rows.map((s) => [s.id, s]));
@@ -1256,6 +1270,7 @@ async function loadSalesAdmin() {
       $('gaSlUsd').value = s.amount_off_usd ? s.amount_off_usd / 100 : '';
       $('gaSlStart').value = localDay(s.starts_at);
       $('gaSlEnd').value = localDay(s.ends_at);
+      editingSaleGames = Array.isArray(s.games) && s.games.length ? [...s.games] : [GAME];
       $('gaSlTitle').scrollIntoView({ block: 'center', behavior: 'smooth' });
     };
   });
@@ -1307,7 +1322,7 @@ $('gaSlSave').onclick = async () => {
       p_ends_at: $('gaSlEnd').value
         ? new Date($('gaSlEnd').value + 'T23:59:59').toISOString() : null,
       p_active: true,
-      p_games: [GAME],
+      p_games: editingSaleGames && editingSaleGames.length ? editingSaleGames : [GAME],
     });
     if (error) throw error;
     say('Распродажа сохранена.', 'ok');
@@ -1954,6 +1969,10 @@ function clearPromoForm() {
 
 /** Что именно даёт код — одной строкой для списка. */
 function promoGives(p) {
+  if (Array.isArray(p.rewards) && p.rewards.length) {
+    const txt = formatPromoRewardsList(p.rewards, promoTitles, 'RUB', 'ru');
+    if (txt) return txt;
+  }
   if (p.kind === 'license') {
     return p.license_days ? `игра на ${p.license_days} дн.` : 'игра навсегда';
   }
@@ -2041,7 +2060,7 @@ async function loadPromos() {
         await adminPromoSave({
           code: p.code, kind: p.kind, gameSlug: p.game_slug,
           percentOff: p.percent_off, amountOff: p.amount_off,
-          licenseDays: p.license_days, maxUses: p.max_uses,
+          licenseDays: p.license_days, rewards: p.rewards, maxUses: p.max_uses,
           perUserLimit: p.per_user_limit, startsAt: p.starts_at,
           expiresAt: p.expires_at, active: !p.active, note: p.note,
         });

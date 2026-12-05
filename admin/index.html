@@ -60,6 +60,27 @@
   }
   .icon-btn:hover { border-color: var(--y); color: var(--y); }
   .icon-btn:disabled { opacity: .35; cursor: default; }
+  .pr-list { display: flex; flex-direction: column; gap: 10px; width: 100%; margin: 6px 0 12px; }
+  .pr-row {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;
+    padding: 12px; border: 1px solid var(--line-2); border-radius: var(--radius);
+    background: var(--bg-2);
+  }
+  .pr-row .field { min-width: 140px; flex: 1; margin-bottom: 0; }
+  .pr-row .pr-type-wrap { flex: 0 1 200px; min-width: 170px; }
+  .pr-row .pr-sub { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; flex: 2 1 320px; }
+  .pr-row .pr-sub[hidden], .pr-row .field[hidden] { display: none !important; }
+  .wk-preview {
+    padding: 16px 18px; border: 1px solid var(--line-2); border-radius: var(--radius);
+    background: var(--bg-2); margin-top: 12px; font-size: 14px; line-height: 1.65;
+  }
+  .wk-preview h2, .wk-preview h3 { margin: 14px 0 6px; color: var(--y); }
+  .wk-preview h2:first-child, .wk-preview h3:first-child { margin-top: 0; }
+  .wk-preview ul, .wk-preview ol { margin: 6px 0 10px 20px; }
+  .wk-preview pre { padding: 10px; background: rgba(0,0,0,.35); overflow-x: auto; border-radius: var(--radius); }
+  .wk-preview table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+  .wk-preview th, .wk-preview td { border: 1px solid var(--line-2); padding: 6px 8px; text-align: left; }
+  .wk-preview .note { padding: 8px 12px; border-left: 3px solid var(--y); background: rgba(255,212,0,.06); margin: 8px 0; }
 </style>
 <script>
 /* Тема ставится до первой отрисовки, иначе страница мигнёт чужим оформлением.
@@ -249,16 +270,18 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
         </div>
       </div>
       <div class="grantbox" id="gmAnnRow" style="margin-bottom:12px" hidden>
-        <div class="field">
+        <div class="field" style="flex:0 1 220px">
           <label for="gmAnnMode">Срок выхода</label>
           <select id="gmAnnMode">
             <option value="soon">Скоро</option>
             <option value="quarter">Квартал года</option>
+            <option value="quarter_range">Диапазон кварталов</option>
             <option value="date">Конкретная дата</option>
+            <option value="date_range">Диапазон дат</option>
           </select>
         </div>
         <div class="field" id="gmQuarterWrap" hidden>
-          <label for="gmAnnQuarter">Квартал</label>
+          <label for="gmAnnQuarter" id="gmQuarterLbl">Квартал</label>
           <select id="gmAnnQuarter">
             <option value="1">1 квартал</option>
             <option value="2">2 квартал</option>
@@ -266,13 +289,30 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
             <option value="4">4 квартал</option>
           </select>
         </div>
-        <div class="field" id="gmYearWrap" style="flex:0 0 120px;min-width:100px" hidden>
-          <label for="gmAnnYear">Год</label>
+        <div class="field" id="gmYearWrap" style="flex:0 0 110px;min-width:96px" hidden>
+          <label for="gmAnnYear" id="gmYearLbl">Год</label>
           <input type="number" id="gmAnnYear" min="2025" max="2040" value="2026">
         </div>
+        <div class="field" id="gmQuarterEndWrap" hidden>
+          <label for="gmAnnQuarterEnd">По квартал</label>
+          <select id="gmAnnQuarterEnd">
+            <option value="1">1 квартал</option>
+            <option value="2">2 квартал</option>
+            <option value="3">3 квартал</option>
+            <option value="4">4 квартал</option>
+          </select>
+        </div>
+        <div class="field" id="gmYearEndWrap" style="flex:0 0 110px;min-width:96px" hidden>
+          <label for="gmAnnYearEnd">По год</label>
+          <input type="number" id="gmAnnYearEnd" min="2025" max="2040" value="2026">
+        </div>
         <div class="field" id="gmDateWrap" hidden>
-          <label for="gmAnnDate">Дата выхода</label>
+          <label for="gmAnnDate" id="gmDateLbl">Дата выхода</label>
           <input type="date" id="gmAnnDate">
+        </div>
+        <div class="field" id="gmDateEndWrap" hidden>
+          <label for="gmAnnDateEnd">По дату</label>
+          <input type="date" id="gmAnnDateEnd">
         </div>
         <div class="field" style="flex:0 0 auto;min-width:0">
           <label>В магазине</label>
@@ -646,37 +686,15 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
            выдаёт лицензию сразу, без денег: навсегда или на срок. -->
       <h3 data-sect="sales" style="margin-top:32px">Промокоды</h3>
       <p class="dim" style="font-size:14px">
-        Код со скидкой игрок вводит на странице покупки, код на игру — в своём
-        кабинете. Сохранение существующего кода переписывает его условия;
-        те, кто уже воспользовался, ничего не теряют.
+        В один промокод можно добавить сколько угодно наград: лицензии на игры,
+        скидки на покупку, пополнение баланса, баллы и бейджи. Коды со скидкой
+        применяются при оформлении заказа, а остальные награды выдаются сразу
+        в кабинете (или вместе с оплатой заказа).
       </p>
-      <div class="grantbox">
-        <div class="field">
+      <div class="grantbox" style="margin-bottom:10px">
+        <div class="field" style="flex:0 1 200px">
           <label for="pcCode">Код</label>
           <input type="text" id="pcCode" maxlength="32" placeholder="SUMMER26">
-        </div>
-        <div class="field">
-          <label for="pcKind">Что даёт</label>
-          <select id="pcKind">
-            <option value="discount">Скидку на покупку</option>
-            <option value="license">Саму игру</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="pcGame">Игра</label>
-          <select id="pcGame"></select>
-        </div>
-        <div class="field" data-pk="discount">
-          <label for="pcPercent">Скидка, %</label>
-          <input type="number" id="pcPercent" min="1" max="100" placeholder="20">
-        </div>
-        <div class="field" data-pk="discount">
-          <label for="pcAmount">…или скидка суммой, ₽</label>
-          <input type="number" id="pcAmount" min="1" placeholder="100">
-        </div>
-        <div class="field" data-pk="license">
-          <label for="pcDays">Дней доступа</label>
-          <input type="number" id="pcDays" min="1" placeholder="пусто — навсегда">
         </div>
         <div class="field">
           <label for="pcMax">Всего использований</label>
@@ -698,6 +716,15 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
           <label for="pcNote">Заметка для себя</label>
           <input type="text" id="pcNote" maxlength="120" placeholder="например: код для блогера">
         </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:4px">
+        <span class="dim" style="font-size:13px">Награды промокода (можно добавить сколько угодно)</span>
+        <button type="button" class="btn quiet" id="pcAddReward" style="width:auto;padding:8px 14px">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Добавить награду
+        </button>
+      </div>
+      <div id="pcRewardsList" class="pr-list"></div>
+      <div class="grantbox" style="margin-bottom:12px">
         <button class="btn solid" id="pcSave">Сохранить код</button>
         <button class="btn quiet" id="pcReset">Очистить форму</button>
       </div>
@@ -716,6 +743,105 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
         но заказ по ней не определился — лицензию нужно выдать вручную.
       </p>
       <div class="tblwrap"><table id="eventsTbl"></table></div>
+
+      <h3 data-sect="wiki" data-sect-title="Вики" style="margin-top:32px">Редактор вики</h3>
+      <p class="dim" style="font-size:14px">
+        Редактируйте существующие статьи и создавайте новые для вики студии
+        (<code>/wikipedia/</code>), Byte Blaster (<code>/byte-blaster/wiki/</code>),
+        Hearthhold (<code>/Hearthhold/wiki/</code>) и всех будущих игр.
+        Чтобы заменить встроенный раздел, загрузите его из шаблона с тем же кодом или создайте новую статью со своим кодом.
+      </p>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="wkScope">Раздел вики</label>
+          <select id="wkScope"></select>
+        </div>
+        <div class="field">
+          <label for="wkPreset">Взять встроенную статью для правки</label>
+          <select id="wkPreset"><option value="">— новая статья с нуля —</option></select>
+        </div>
+        <a class="btn quiet" id="wkOpenLive" href="/wikipedia/" target="_blank" rel="noopener noreferrer" style="width:auto">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Открыть вики
+        </a>
+      </div>
+      <input type="hidden" id="wkId">
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="wkSlug">Код статьи (slug)</label>
+          <input type="text" id="wkSlug" maxlength="64" placeholder="new-guide">
+        </div>
+        <div class="field">
+          <label for="wkAnchor">Якорь секции (опц.)</label>
+          <input type="text" id="wkAnchor" maxlength="64" placeholder="mechanics">
+        </div>
+        <div class="field" style="flex:0 0 100px;min-width:90px">
+          <label for="wkOrder">Порядок</label>
+          <input type="number" id="wkOrder" value="100" step="1">
+        </div>
+        <div class="field" style="flex:0 1 180px">
+          <label for="wkIcon">Иконка</label>
+          <select id="wkIcon"></select>
+        </div>
+        <div class="field" style="flex:0 0 auto;min-width:0">
+          <label>Вид</label>
+          <div class="gm-ico" id="wkIconPreview" style="margin-top:2px"></div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;flex:0 0 auto;padding-bottom:10px">
+          <input type="checkbox" id="wkPublished" checked>
+          <span>Опубликована</span>
+        </label>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="wkCatRu">Категория (RU)</label>
+          <input type="text" id="wkCatRu" maxlength="80" placeholder="Руководства">
+        </div>
+        <div class="field">
+          <label for="wkCatEn">Категория (EN)</label>
+          <input type="text" id="wkCatEn" maxlength="80" placeholder="Guides">
+        </div>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="wkTitleRu">Заголовок (RU)</label>
+          <input type="text" id="wkTitleRu" maxlength="140" placeholder="Как устроена торговля">
+        </div>
+        <div class="field">
+          <label for="wkTitleEn">Заголовок (EN)</label>
+          <input type="text" id="wkTitleEn" maxlength="140" placeholder="How Trading Works">
+        </div>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="wkSumRu">Короткое описание для карточки (RU)</label>
+          <input type="text" id="wkSumRu" maxlength="220" placeholder="Две строки для оглавления">
+        </div>
+        <div class="field">
+          <label for="wkSumEn">Короткое описание (EN)</label>
+          <input type="text" id="wkSumEn" maxlength="220" placeholder="Two-line summary for index">
+        </div>
+      </div>
+      <p class="dim" style="font-size:12px;margin-bottom:6px">
+        Поддерживается Markdown: <code>## Заголовок</code>, <code>### Подзаголовок</code>, <code>**жирный**</code>, <code>`код`</code>, списки <code>- пункт</code> и <code>1. пункт</code>, цитаты <code>&gt; примечание</code>, таблицы <code>| А | Б |</code> и безопасные ссылки <code>[текст](/путь)</code> / <code>https://…</code>.
+      </p>
+      <div class="grantbox" style="margin-bottom:12px">
+        <div class="field">
+          <label for="wkBodyRu">Текст статьи (RU)</label>
+          <textarea id="wkBodyRu" rows="8" placeholder="## Заголовок&#10;&#10;Текст статьи…"></textarea>
+        </div>
+        <div class="field">
+          <label for="wkBodyEn">Текст статьи (EN)</label>
+          <textarea id="wkBodyEn" rows="8" placeholder="## Heading&#10;&#10;Article content…"></textarea>
+        </div>
+      </div>
+      <div class="grantbox" style="margin-bottom:12px">
+        <button type="button" class="btn solid" id="wkSave">Сохранить статью</button>
+        <button type="button" class="btn quiet" id="wkPreviewToggle">Предпросмотр</button>
+        <button type="button" class="btn quiet" id="wkReset">Новая статья</button>
+      </div>
+      <div id="wkPreviewBox" class="wk-preview" hidden></div>
+      <div class="msg" id="wkMsg"></div>
+      <div class="rows" id="wkList" style="margin-top:14px"></div>
 
       <p style="margin-top:26px">
         <button class="btn quiet" id="reloadBtn" style="width:auto">Обновить данные</button>
@@ -743,7 +869,8 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
 <script type="module">
 import {
   supabase, getProfile, getGames, formatPrice, formatAnnouncement,
-  formatReleaseWindow, getGameSaleStatus,
+  formatReleaseWindow, getGameSaleStatus, formatPromoRewardsList,
+  renderSafeWikiMarkdown,
   adminListGames, adminSaveGame, adminDeleteGame,
   adminListGameTabs, adminSaveGameTab, adminDeleteGameTab, adminReorderGameTabs,
   adminListOrders, adminListPlayers, adminListPaymentEvents,
@@ -759,11 +886,15 @@ import {
   adminListRegionRequests, adminDecideRegionRequest,
   adminBan, adminUnban, adminListBans,
   adminPromoList, adminPromoSave, adminPromoDelete, adminPromoUses,
+  adminWikiList, adminWikiSave, adminWikiDelete,
 } from '/assets/pixset-auth.js?v=822f1690';
 import {
   paintNickBadges, forgetNickBadges, gameIconHtml, sortableRows, nickSuggestAll,
   countryName, countryFlag, adminSections, STAT_GROUPS, statLabel,
 } from '/assets/pixset-ui.js?v=822f1690';
+import {
+  WIKI_ICON_LABELS, BUILTIN_WIKI_PRESETS, wikiIconSvg,
+} from '/assets/pixset-wiki-cms.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (el) => { el.hidden = false; };
@@ -783,6 +914,10 @@ const money = (amount, currency) =>
   currency === 'USD' ? '$' + (amount / 100).toFixed(2)
                      : (amount / 100).toLocaleString('ru-RU') + ' ₽';
 const day = (iso) => new Date(iso).toLocaleDateString('ru-RU');
+
+/** Каталог игр и бейджей: объявлены в начале модуля, чтобы ими пользовались конструкторы форм. */
+const catalog = new Map();
+let badgesCache = [];
 
 const ICO_WARN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 const ICO_CARD = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>';
@@ -1417,6 +1552,8 @@ async function loadBadges() {
   let rows = [];
   try { rows = await listBadges(); }
   catch (err) { $('badgeList').innerHTML = `<p class="dim">${esc(humanError(err))}</p>`; return; }
+  badgesCache = rows;
+  refreshPromoRewardSelects();
 
   $('badgeList').innerHTML = rows.length
     ? rows.map((b, i) => {
@@ -1682,18 +1819,11 @@ $('banBtn').onclick = async () => {
   finally { $('banBtn').disabled = false; }
 };
 
-/* ── Промокоды ───────────────────────────────────────────────────────────
-   Скидка считается базой при создании заказа и засчитывается только после
-   оплаты. Код на игру выдаёт лицензию сразу. Всё, что здесь делает панель, —
-   заполняет карточку кода: проверки живут в базе. */
+/* ── Промокоды (произвольное число наград) ──────────────────────────────
+   В один код можно добавить сколько угодно наград: лицензии на игры, скидки,
+   пополнение кошелька, баллы магазина и бейджи. */
 
-/** Лишние поля прячем: у скидки нет «дней», у кода на игру — процентов. */
-function paintPromoKind() {
-  const kind = $('pcKind').value;
-  $('panel').querySelectorAll('[data-pk]').forEach((el) => {
-    el.hidden = el.dataset.pk !== kind;
-  });
-}
+const ICO_TRASH = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
 
 /** Дата из поля — в момент времени. Начало дня для старта, конец для финала. */
 function dayEdge(value, end) {
@@ -1709,22 +1839,244 @@ function promoSay(text, kind = 'err') {
   if (kind === 'ok') setTimeout(() => { box.className = 'msg'; }, 4000);
 }
 
+function promoGameOptionsHtml(selectedSlug = '') {
+  const games = [...catalog.values()];
+  const base = `<option value="">— любая игра —</option>`
+    + games.map((g) => `<option value="${esc(g.slug)}">${esc(g.title)}</option>`).join('');
+  return base;
+}
+
+function promoBadgeOptionsHtml() {
+  if (!badgesCache.length) return '<option value="">— сначала создайте бейдж —</option>';
+  return badgesCache.map((b) => `<option value="${esc(b.slug)}">${esc(b.title_ru)} (${esc(b.slug)})</option>`).join('');
+}
+
+function syncPromoRewardRow(row) {
+  const t = row.querySelector('.pr-type').value;
+  row.querySelectorAll('.pr-sub').forEach((el) => {
+    el.hidden = el.dataset.prSub !== t;
+  });
+}
+
+function refreshPromoRewardSelects() {
+  const host = $('pcRewardsList');
+  if (!host) return;
+  const gameOpts = promoGameOptionsHtml();
+  const badgeOpts = promoBadgeOptionsHtml();
+  host.querySelectorAll('[data-pr-game]').forEach((sel) => {
+    const prev = sel.dataset.pendingVal ?? sel.value;
+    sel.innerHTML = gameOpts;
+    if (prev !== undefined && prev !== null) sel.value = prev;
+    delete sel.dataset.pendingVal;
+  });
+  host.querySelectorAll('[data-pr-badge]').forEach((sel) => {
+    const prev = sel.dataset.pendingVal ?? sel.value;
+    sel.innerHTML = badgeOpts;
+    if (prev) sel.value = prev;
+    delete sel.dataset.pendingVal;
+  });
+}
+
+function addPromoRewardRow(preset = {}) {
+  const host = $('pcRewardsList');
+  const row = document.createElement('div');
+  row.className = 'pr-row';
+  const type = preset.type || 'license';
+
+  row.innerHTML = `
+    <div class="field pr-type-wrap">
+      <label>Тип награды</label>
+      <select class="pr-type">
+        <option value="license">Лицензия на игру</option>
+        <option value="discount">Скидка на покупку</option>
+        <option value="wallet">Пополнение баланса</option>
+        <option value="points">Бонусные баллы</option>
+        <option value="badge">Бейдж профиля</option>
+      </select>
+    </div>
+
+    <div class="pr-sub" data-pr-sub="license">
+      <div class="field">
+        <label>Игра</label>
+        <select data-pr-game></select>
+      </div>
+      <div class="field" style="flex:0 1 150px">
+        <label>Дней (пусто — навсегда)</label>
+        <input type="number" data-pr-days min="1" placeholder="навсегда">
+      </div>
+    </div>
+
+    <div class="pr-sub" data-pr-sub="discount" hidden>
+      <div class="field">
+        <label>Игра</label>
+        <select data-pr-game></select>
+      </div>
+      <div class="field" style="flex:0 1 130px">
+        <label>Скидка, %</label>
+        <input type="number" data-pr-pct min="1" max="99" placeholder="25">
+      </div>
+      <div class="field" style="flex:0 1 150px">
+        <label>…или суммой, ₽</label>
+        <input type="number" data-pr-disc-rub min="1" step="1" placeholder="100">
+      </div>
+    </div>
+
+    <div class="pr-sub" data-pr-sub="wallet" hidden>
+      <div class="field">
+        <label>Сумма в рублях (₽)</label>
+        <input type="number" data-pr-wallet-rub min="1" step="1" placeholder="150">
+      </div>
+      <div class="field">
+        <label>Сумма в долларах ($)</label>
+        <input type="number" data-pr-wallet-usd min="0.01" step="0.01" placeholder="2.00">
+      </div>
+    </div>
+
+    <div class="pr-sub" data-pr-sub="points" hidden>
+      <div class="field">
+        <label>Баллы (в ₽ / $, 100 баллов = 100 ₽)</label>
+        <input type="number" data-pr-points min="1" step="1" placeholder="50">
+      </div>
+    </div>
+
+    <div class="pr-sub" data-pr-sub="badge" hidden>
+      <div class="field">
+        <label>Бейдж</label>
+        <select data-pr-badge></select>
+      </div>
+    </div>
+
+    <button type="button" class="icon-btn" data-pr-del title="Убрать награду">${ICO_TRASH}</button>
+  `;
+
+  host.appendChild(row);
+  row.querySelector('.pr-type').value = type;
+  row.querySelectorAll('[data-pr-game]').forEach((s) => {
+    s.dataset.pendingVal = preset.game_slug || '';
+  });
+  const badgeSel = row.querySelector('[data-pr-badge]');
+  if (badgeSel) badgeSel.dataset.pendingVal = preset.badge_slug || '';
+
+  refreshPromoRewardSelects();
+
+  if (type === 'license') {
+    if (preset.days != null && preset.days !== '') row.querySelector('[data-pr-days]').value = String(preset.days);
+  } else if (type === 'discount') {
+    if (preset.percent_off != null) row.querySelector('[data-pr-pct]').value = String(preset.percent_off);
+    if (preset.amount_off != null) row.querySelector('[data-pr-disc-rub]').value = String(preset.amount_off / 100);
+  } else if (type === 'wallet') {
+    if (preset.amount_rub != null) row.querySelector('[data-pr-wallet-rub]').value = String(preset.amount_rub / 100);
+    if (preset.amount_usd != null) row.querySelector('[data-pr-wallet-usd]').value = String((preset.amount_usd / 100).toFixed(2));
+  } else if (type === 'points') {
+    const pts = preset.points ?? preset.amount;
+    if (pts != null) row.querySelector('[data-pr-points]').value = String(pts / 100);
+  }
+
+  syncPromoRewardRow(row);
+  row.querySelector('.pr-type').onchange = () => syncPromoRewardRow(row);
+  row.querySelector('[data-pr-del]').onclick = () => {
+    row.remove();
+    if (!host.querySelector('.pr-row')) addPromoRewardRow({ type: 'license' });
+  };
+}
+
+function collectPromoRewards() {
+  const rows = [...$('pcRewardsList').querySelectorAll('.pr-row')];
+  if (!rows.length) throw new Error('Добавьте хотя бы одну награду в промокод.');
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const type = row.querySelector('.pr-type').value;
+    const sub = row.querySelector(`.pr-sub[data-pr-sub="${type}"]`);
+    const idxLabel = `Награда №${i + 1}: `;
+    if (type === 'license') {
+      const gameSlug = sub.querySelector('[data-pr-game]').value || null;
+      const daysRaw = sub.querySelector('[data-pr-days]').value.trim();
+      const days = daysRaw === '' ? null : Number(daysRaw);
+      if (days !== null && (!Number.isInteger(days) || days < 1)) {
+        throw new Error(idxLabel + 'укажите целое число дней больше нуля.');
+      }
+      out.push({ type: 'license', game_slug: gameSlug, days });
+    } else if (type === 'discount') {
+      const gameSlug = sub.querySelector('[data-pr-game]').value || null;
+      const pctRaw = sub.querySelector('[data-pr-pct]').value.trim();
+      const amtRaw = sub.querySelector('[data-pr-disc-rub]').value.trim();
+      const pct = pctRaw === '' ? null : Number(pctRaw);
+      const amt = amtRaw === '' ? null : Number(amtRaw);
+      if (pct == null && amt == null) throw new Error(idxLabel + 'укажите проценты или сумму скидки.');
+      if (pct != null && amt != null) throw new Error(idxLabel + 'скидка задаётся чем-то одним: процентами или суммой.');
+      if (pct != null && (pct < 1 || pct > 99)) throw new Error(idxLabel + 'проценты скидки — от 1 до 99.');
+      if (amt != null && (!(amt > 0))) throw new Error(idxLabel + 'сумма скидки должна быть больше нуля.');
+      out.push({
+        type: 'discount',
+        game_slug: gameSlug,
+        percent_off: pct != null ? Math.round(pct) : null,
+        amount_off: amt != null ? Math.round(amt * 100) : null,
+      });
+    } else if (type === 'wallet') {
+      const rubRaw = sub.querySelector('[data-pr-wallet-rub]').value.trim();
+      const usdRaw = sub.querySelector('[data-pr-wallet-usd]').value.trim();
+      const rub = rubRaw === '' ? null : Number(rubRaw);
+      const usd = usdRaw === '' ? null : Number(usdRaw);
+      if ((rub == null || rub <= 0) && (usd == null || usd <= 0)) {
+        throw new Error(idxLabel + 'укажите сумму пополнения в ₽ или $.');
+      }
+      out.push({
+        type: 'wallet',
+        amount_rub: rub != null && rub > 0 ? Math.round(rub * 100) : null,
+        amount_usd: usd != null && usd > 0 ? Math.round(usd * 100) : null,
+      });
+    } else if (type === 'points') {
+      const ptsRaw = sub.querySelector('[data-pr-points]').value.trim();
+      const pts = ptsRaw === '' ? 0 : Number(ptsRaw);
+      if (!(pts > 0)) throw new Error(idxLabel + 'укажите положительное количество баллов.');
+      out.push({ type: 'points', amount: Math.round(pts * 100) });
+    } else if (type === 'badge') {
+      const badgeSlug = sub.querySelector('[data-pr-badge]').value;
+      if (!badgeSlug) throw new Error(idxLabel + 'выберите бейдж.');
+      out.push({ type: 'badge', badge_slug: badgeSlug });
+    }
+  }
+  return out;
+}
+
 function clearPromoForm() {
-  ['pcCode', 'pcPercent', 'pcAmount', 'pcDays', 'pcMax', 'pcNote', 'pcStart', 'pcEnd']
+  ['pcCode', 'pcMax', 'pcNote', 'pcStart', 'pcEnd']
     .forEach((id) => { $(id).value = ''; });
   $('pcPer').value = '1';
-  $('pcKind').value = 'discount';
-  $('pcGame').selectedIndex = 0;
-  paintPromoKind();
+  $('pcRewardsList').innerHTML = '';
+  addPromoRewardRow({ type: 'license' });
+}
+
+function promoRewardsFromRow(p) {
+  if (Array.isArray(p.rewards) && p.rewards.length > 0) return p.rewards;
+  if (p.kind === 'license') {
+    return [{ type: 'license', game_slug: p.game_slug || null, days: p.license_days ?? null }];
+  }
+  return [{
+    type: 'discount',
+    game_slug: p.game_slug || null,
+    percent_off: p.percent_off ?? null,
+    amount_off: p.amount_off ?? null,
+  }];
 }
 
 /** Что именно даёт код — одной строкой для списка. */
 function promoGives(p) {
+  const rewards = promoRewardsFromRow(p);
+  const parts = formatPromoRewardsList(rewards, catalogTitlesMap(), 'RUB', 'ru');
+  if (parts.length) return parts.join(' + ');
   if (p.kind === 'license') {
     return p.license_days ? `игра на ${p.license_days} дн.` : 'игра навсегда';
   }
   if (p.percent_off) return `скидка ${p.percent_off}%`;
   return `скидка ${(p.amount_off / 100).toLocaleString('ru-RU')} ₽`;
+}
+
+function catalogTitlesMap() {
+  const m = new Map();
+  for (const [slug, g] of catalog.entries()) m.set(slug, g.title || slug);
+  return m;
 }
 
 async function loadPromos() {
@@ -1739,16 +2091,18 @@ async function loadPromos() {
   }
 
   $('pcList').innerHTML = rows.map((p) => {
-    const g = p.game_slug ? (catalog.get(p.game_slug)?.title || p.game_slug) : 'все игры';
     const limit = p.max_uses ? `${p.uses} / ${p.max_uses}` : `${p.uses} / ∞`;
     const till = p.expires_at ? ' · до ' + day(p.expires_at) : '';
     const from = p.starts_at ? ' · с ' + day(p.starts_at) : '';
+    const countTag = (Array.isArray(p.rewards) && p.rewards.length > 1)
+      ? `наград: ${p.rewards.length} · `
+      : '';
     return `
       <div class="row" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <b class="mono" style="min-width:140px">${esc(p.code)}</b>
         <span${p.active ? '' : ' class="dim"'}>${esc(promoGives(p))}</span>
         <span class="dim" style="flex:1;min-width:0;font-size:13px">${
-          esc(g + from + till)} · ${esc(limit)}${
+          esc(countTag + (from + till).replace(/^ · /, '') + ((from || till) ? ' · ' : '') + limit)}${
           p.note ? ' · ' + esc(p.note) : ''}${p.active ? '' : ' · выключен'}</span>
         <button class="btn quiet" data-pc-edit="${esc(p.code)}">В форму</button>
         <button class="btn quiet" data-pc-toggle="${esc(p.code)}">${
@@ -1761,24 +2115,18 @@ async function loadPromos() {
 
   const byCode = new Map(rows.map((p) => [p.code, p]));
 
-  // Переписать код целиком нельзя без его условий — поэтому «В форму»
-  // подставляет всё как есть, а «Сохранить» кладёт поверх.
   $('pcList').querySelectorAll('[data-pc-edit]').forEach((btn) => {
     btn.onclick = () => {
       const p = byCode.get(btn.dataset.pcEdit);
       if (!p) return;
       $('pcCode').value = p.code;
-      $('pcKind').value = p.kind;
-      $('pcGame').value = p.game_slug || '';
-      $('pcPercent').value = p.percent_off ?? '';
-      $('pcAmount').value = p.amount_off ? p.amount_off / 100 : '';
-      $('pcDays').value = p.license_days ?? '';
       $('pcMax').value = p.max_uses ?? '';
       $('pcPer').value = p.per_user_limit ?? 1;
       $('pcStart').value = p.starts_at ? p.starts_at.slice(0, 10) : '';
       $('pcEnd').value = p.expires_at ? p.expires_at.slice(0, 10) : '';
       $('pcNote').value = p.note || '';
-      paintPromoKind();
+      $('pcRewardsList').innerHTML = '';
+      promoRewardsFromRow(p).forEach((r) => addPromoRewardRow(r));
       $('pcCode').scrollIntoView({ block: 'center', behavior: 'smooth' });
     };
   });
@@ -1795,6 +2143,7 @@ async function loadPromos() {
           licenseDays: p.license_days, maxUses: p.max_uses,
           perUserLimit: p.per_user_limit, startsAt: p.starts_at,
           expiresAt: p.expires_at, active: !p.active, note: p.note,
+          rewards: Array.isArray(p.rewards) && p.rewards.length ? p.rewards : null,
         });
         await loadPromos();
       } catch (err) { promoSay(humanError(err)); btn.disabled = false; }
@@ -1812,9 +2161,12 @@ async function loadPromos() {
       try {
         const uses = await adminPromoUses(code);
         box.innerHTML = uses.length
-          ? uses.map((u) => `<div class="row"><span>${esc(u.nickname || '—')}</span>
-               <span class="dim">${esc(day(u.redeemed_at))} · ${
-                 u.kind === 'license' ? 'лицензия' : 'скидка'}</span></div>`).join('')
+          ? uses.map((u) => {
+              const kindTxt = u.kind === 'license' ? 'лицензия'
+                : (u.kind === 'discount' ? 'скидка' : 'награды');
+              return `<div class="row"><span>${esc(u.nickname || '—')}</span>
+                <span class="dim">${esc(day(u.redeemed_at))} · ${esc(kindTxt)}</span></div>`;
+            }).join('')
           : '<div class="row"><span class="dim">Кодом ещё не пользовались</span></div>';
       } catch (err) {
         box.innerHTML = `<div class="row"><span class="dim">${esc(humanError(err))}</span></div>`;
@@ -1833,12 +2185,12 @@ async function loadPromos() {
   });
 }
 
-$('pcKind').onchange = paintPromoKind;
+$('pcAddReward').onclick = () => addPromoRewardRow({ type: 'license' });
 $('pcReset').onclick = clearPromoForm;
+addPromoRewardRow({ type: 'license' });
 
 $('pcSave').onclick = async () => {
   const code = $('pcCode').value.trim().toUpperCase();
-  const kind = $('pcKind').value;
   if (!code) { promoSay('Укажите код.'); return; }
 
   const num = (id) => {
@@ -1846,32 +2198,19 @@ $('pcSave').onclick = async () => {
     return v === '' ? null : Number(v);
   };
 
-  const percent = kind === 'discount' ? num('pcPercent') : null;
-  const amount  = kind === 'discount' ? num('pcAmount') : null;
-
-  // База требует ровно один способ задать скидку. Проверяем здесь же, чтобы
-  // вместо «нарушено ограничение» показать понятную фразу.
-  if (kind === 'discount') {
-    if (percent == null && amount == null) {
-      promoSay('Для скидки укажите проценты или сумму.'); return;
-    }
-    if (percent != null && amount != null) {
-      promoSay('Скидка задаётся чем-то одним: процентами или суммой.'); return;
-    }
-    if (percent != null && (percent < 1 || percent > 100)) {
-      promoSay('Проценты — от 1 до 100.'); return;
-    }
+  let rewards;
+  try {
+    rewards = collectPromoRewards();
+  } catch (err) {
+    promoSay(err.message || 'Проверьте награды промокода.');
+    return;
   }
 
   $('pcSave').disabled = true;
   try {
     await adminPromoSave({
       code,
-      kind,
-      gameSlug: $('pcGame').value || null,
-      percentOff: percent,
-      amountOff: amount == null ? null : Math.round(amount * 100),
-      licenseDays: kind === 'license' ? num('pcDays') : null,
+      rewards,
       maxUses: num('pcMax'),
       perUserLimit: num('pcPer') || 1,
       startsAt: dayEdge($('pcStart').value, false),
@@ -2080,15 +2419,29 @@ function paintGameAnnFields() {
   $('gmAnnRow').hidden = !showRelease;
   $('gmPreorderBonusRow').hidden = !isPre;
   const mode = $('gmAnnMode').value;
-  $('gmQuarterWrap').hidden = !showRelease || mode !== 'quarter';
-  $('gmYearWrap').hidden = !showRelease || mode !== 'quarter';
-  $('gmDateWrap').hidden = !showRelease || mode !== 'date';
+  const isQ = mode === 'quarter' || mode === 'quarter_range';
+  const isQR = mode === 'quarter_range';
+  const isD = mode === 'date' || mode === 'date_range';
+  const isDR = mode === 'date_range';
+  $('gmQuarterWrap').hidden = !showRelease || !isQ;
+  $('gmYearWrap').hidden = !showRelease || !isQ;
+  $('gmQuarterEndWrap').hidden = !showRelease || !isQR;
+  $('gmYearEndWrap').hidden = !showRelease || !isQR;
+  $('gmDateWrap').hidden = !showRelease || !isD;
+  $('gmDateEndWrap').hidden = !showRelease || !isDR;
+  $('gmQuarterLbl').textContent = isQR ? 'С квартала' : 'Квартал';
+  $('gmYearLbl').textContent = isQR ? 'С года' : 'Год';
+  $('gmDateLbl').textContent = isDR ? 'С даты' : 'Дата выхода';
+
   if (showRelease) {
     const label = formatReleaseWindow({
       announcement_mode: mode,
       announcement_quarter: Number($('gmAnnQuarter').value) || 1,
       announcement_year: Number($('gmAnnYear').value) || new Date().getFullYear(),
+      announcement_quarter_end: Number($('gmAnnQuarterEnd').value) || 1,
+      announcement_year_end: Number($('gmAnnYearEnd').value) || new Date().getFullYear(),
       announcement_date: $('gmAnnDate').value || null,
+      announcement_date_end: $('gmAnnDateEnd').value || null,
     }, 'ru');
     const previewEl = $('gmAnnPreview');
     previewEl.className = isPre ? 'preorder-chip' : 'ann-chip';
@@ -2098,6 +2451,7 @@ function paintGameAnnFields() {
 }
 
 function clearGameForm() {
+  const curYear = String(new Date().getFullYear());
   $('gmSlug').value = '';
   $('gmSlug').readOnly = false;
   $('gmTitle').value = '';
@@ -2114,8 +2468,11 @@ function clearGameForm() {
   $('gmPriceUsd').value = '';
   $('gmAnnMode').value = 'soon';
   $('gmAnnQuarter').value = '1';
-  $('gmAnnYear').value = String(new Date().getFullYear());
+  $('gmAnnYear').value = curYear;
+  $('gmAnnQuarterEnd').value = '4';
+  $('gmAnnYearEnd').value = curYear;
   $('gmAnnDate').value = '';
+  $('gmAnnDateEnd').value = '';
   $('gmBonusRu').value = '';
   $('gmBonusEn').value = '';
   $('gmFeatRu').value = '';
@@ -2125,6 +2482,7 @@ function clearGameForm() {
 }
 
 function fillGameForm(g) {
+  const curYear = new Date().getFullYear();
   $('gmSlug').value = g.slug || '';
   $('gmSlug').readOnly = true;
   $('gmTitle').value = g.title || '';
@@ -2141,8 +2499,11 @@ function fillGameForm(g) {
   $('gmPriceUsd').value = g.price_usd != null ? String((g.price_usd / 100).toFixed(2)) : '';
   $('gmAnnMode').value = g.announcement_mode || 'soon';
   $('gmAnnQuarter').value = String(g.announcement_quarter || 1);
-  $('gmAnnYear').value = String(g.announcement_year || new Date().getFullYear());
+  $('gmAnnYear').value = String(g.announcement_year || curYear);
+  $('gmAnnQuarterEnd').value = String(g.announcement_quarter_end || g.announcement_quarter || 4);
+  $('gmAnnYearEnd').value = String(g.announcement_year_end || g.announcement_year || curYear);
   $('gmAnnDate').value = g.announcement_date ? String(g.announcement_date).slice(0, 10) : '';
+  $('gmAnnDateEnd').value = g.announcement_date_end ? String(g.announcement_date_end).slice(0, 10) : '';
   $('gmBonusRu').value = g.preorder_bonus_ru || '';
   $('gmBonusEn').value = g.preorder_bonus_en || '';
   $('gmFeatRu').value = Array.isArray(g.features_ru) ? g.features_ru.join('\n') : '';
@@ -2234,7 +2595,10 @@ $('gmSaleStatus').addEventListener('change', paintGameAnnFields);
 $('gmAnnMode').addEventListener('change', paintGameAnnFields);
 $('gmAnnQuarter').addEventListener('change', paintGameAnnFields);
 $('gmAnnYear').addEventListener('input', paintGameAnnFields);
+$('gmAnnQuarterEnd').addEventListener('change', paintGameAnnFields);
+$('gmAnnYearEnd').addEventListener('input', paintGameAnnFields);
 $('gmAnnDate').addEventListener('input', paintGameAnnFields);
+$('gmAnnDateEnd').addEventListener('input', paintGameAnnFields);
 $('gmReset').onclick = clearGameForm;
 
 $('gmSave').onclick = async () => {
@@ -2249,8 +2613,22 @@ $('gmSave').onclick = async () => {
   const isAnn = status === 'announcement';
   const isPre = status === 'preorder';
   const annMode = $('gmAnnMode').value;
-  if ((isAnn || isPre) && annMode === 'date' && !$('gmAnnDate').value) {
+  const q1 = Number($('gmAnnQuarter').value) || 1;
+  const y1 = Number($('gmAnnYear').value) || new Date().getFullYear();
+  const q2 = Number($('gmAnnQuarterEnd').value) || q1;
+  const y2 = Number($('gmAnnYearEnd').value) || y1;
+  const d1 = $('gmAnnDate').value || null;
+  const d2 = $('gmAnnDateEnd').value || null;
+
+  if ((isAnn || isPre) && annMode === 'date' && !d1) {
     gmSay('Выберите конкретную дату выхода.'); return;
+  }
+  if ((isAnn || isPre) && annMode === 'date_range') {
+    if (!d1 || !d2) { gmSay('Укажите начальную и конечную даты диапазона.'); return; }
+    if (d2 < d1) { gmSay('Конечная дата выхода не может быть раньше начальной.'); return; }
+  }
+  if ((isAnn || isPre) && annMode === 'quarter_range' && (y2 * 4 + q2 < y1 * 4 + q1)) {
+    gmSay('Конечный квартал не может быть раньше начального.'); return;
   }
 
   const parseLines = (v) => String(v || '').split('\n').map((s) => s.trim()).filter(Boolean);
@@ -2278,9 +2656,12 @@ $('gmSave').onclick = async () => {
       preorderBonusRu: isPre ? ($('gmBonusRu').value.trim() || null) : null,
       preorderBonusEn: isPre ? ($('gmBonusEn').value.trim() || null) : null,
       announcementMode: annMode,
-      announcementQuarter: Number($('gmAnnQuarter').value) || 1,
-      announcementYear: Number($('gmAnnYear').value) || new Date().getFullYear(),
-      announcementDate: $('gmAnnDate').value || null,
+      announcementQuarter: q1,
+      announcementYear: y1,
+      announcementDate: d1,
+      announcementQuarterEnd: annMode === 'quarter_range' ? q2 : null,
+      announcementYearEnd: annMode === 'quarter_range' ? y2 : null,
+      announcementDateEnd: annMode === 'date_range' ? d2 : null,
       featuresRu: parseLines($('gmFeatRu').value),
       featuresEn: parseLines($('gmFeatEn').value),
       sortOrder: Number($('gmOrder').value) || 0,
@@ -2457,6 +2838,296 @@ $('gtSave').onclick = async () => {
   finally { $('gtSave').disabled = false; }
 };
 
+/* ── Единый редактор Вики (студия, Byte Blaster, Hearthhold и все будущие игры) ── */
+let adminWikiCache = [];
+
+function wkSay(text, kind = 'err') {
+  const box = $('wkMsg');
+  box.textContent = text;
+  box.className = `msg show ${kind}`;
+  if (kind === 'ok') setTimeout(() => { box.className = 'msg'; }, 4000);
+}
+
+function paintWikiIconsSelect() {
+  $('wkIcon').innerHTML = Object.entries(WIKI_ICON_LABELS)
+    .map(([k, label]) => `<option value="${esc(k)}">${esc(label)}</option>`).join('');
+  paintWikiIconPreview();
+}
+
+function paintWikiIconPreview() {
+  $('wkIconPreview').innerHTML = wikiIconSvg($('wkIcon').value || 'book', 20);
+}
+
+function wikiScopeHref(scope) {
+  if (!scope || scope === 'studio') return '/wikipedia/';
+  if (scope === 'byte-blaster') return '/byte-blaster/wiki/';
+  if (scope === 'hearthhold') return '/Hearthhold/wiki/';
+  return `/wikipedia/?scope=${encodeURIComponent(scope)}`;
+}
+
+function wikiScopeLabel(scope) {
+  if (scope === 'studio') return 'Вики студии';
+  if (scope === 'byte-blaster') return 'Byte Blaster';
+  if (scope === 'hearthhold') return 'Hearthhold';
+  return catalog.get(scope)?.title || scope;
+}
+
+function fillWikiScopes() {
+  const prev = $('wkScope').value || 'studio';
+  const opts = [
+    { value: 'studio', label: 'Основной сайт (/wikipedia/)' },
+    { value: 'byte-blaster', label: 'Byte Blaster (/byte-blaster/wiki/)' },
+    { value: 'hearthhold', label: 'Hearthhold (/Hearthhold/wiki/)' },
+  ];
+  for (const g of catalog.values()) {
+    if (g.slug === 'byte-blaster' || g.slug === 'hearthhold') continue;
+    opts.push({ value: g.slug, label: `${g.title || g.slug} (/wikipedia/?scope=${g.slug})` });
+  }
+  $('wkScope').innerHTML = opts
+    .map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+  if (opts.some((o) => o.value === prev)) $('wkScope').value = prev;
+  fillWikiPresets($('wkScope').value);
+  $('wkOpenLive').href = wikiScopeHref($('wkScope').value);
+}
+
+function fillWikiPresets(scope) {
+  const list = BUILTIN_WIKI_PRESETS[scope] || [];
+  $('wkPreset').innerHTML = '<option value="">— новая статья с нуля —</option>'
+    + list.map((p) => `<option value="${esc(p.slug)}">${esc(p.title_ru)} (${esc(p.slug)})</option>`).join('');
+}
+
+function paintWikiPreview() {
+  const box = $('wkPreviewBox');
+  if (box.hidden) return;
+  const ruHtml = renderSafeWikiMarkdown($('wkBodyRu').value || '');
+  const enHtml = renderSafeWikiMarkdown($('wkBodyEn').value || '');
+  box.innerHTML = `
+    <div style="margin-bottom:14px">
+      <div class="dim mono" style="font-size:11px;margin-bottom:6px">RU PREVIEW</div>
+      ${ruHtml || '<p class="dim">Пусто</p>'}
+    </div>
+    ${enHtml ? `<div style="border-top:1px solid var(--line-2);padding-top:12px">
+      <div class="dim mono" style="font-size:11px;margin-bottom:6px">EN PREVIEW</div>
+      ${enHtml}
+    </div>` : ''}`;
+}
+
+function clearWikiForm(keepScope = true) {
+  const scope = keepScope ? ($('wkScope').value || 'studio') : 'studio';
+  $('wkId').value = '';
+  $('wkScope').value = scope;
+  $('wkPreset').value = '';
+  $('wkSlug').value = '';
+  $('wkAnchor').value = '';
+  $('wkOrder').value = '100';
+  $('wkIcon').value = 'book';
+  $('wkPublished').checked = true;
+  $('wkCatRu').value = '';
+  $('wkCatEn').value = '';
+  $('wkTitleRu').value = '';
+  $('wkTitleEn').value = '';
+  $('wkSumRu').value = '';
+  $('wkSumEn').value = '';
+  $('wkBodyRu').value = '';
+  $('wkBodyEn').value = '';
+  paintWikiIconPreview();
+  paintWikiPreview();
+  fillWikiPresets(scope);
+  $('wkOpenLive').href = wikiScopeHref(scope);
+}
+
+function fillWikiForm(a) {
+  if ($('wkScope').querySelector(`option[value="${CSS.escape(a.scope)}"]`)) {
+    $('wkScope').value = a.scope;
+  }
+  fillWikiPresets(a.scope);
+  $('wkId').value = a.id || '';
+  $('wkSlug').value = a.slug || '';
+  $('wkAnchor').value = a.section_anchor || '';
+  $('wkOrder').value = String(a.sort_order ?? 100);
+  $('wkIcon').value = a.icon || 'book';
+  $('wkPublished').checked = a.is_published !== false;
+  $('wkCatRu').value = a.category_ru || '';
+  $('wkCatEn').value = a.category_en || '';
+  $('wkTitleRu').value = a.title_ru || '';
+  $('wkTitleEn').value = a.title_en || '';
+  $('wkSumRu').value = a.summary_ru || '';
+  $('wkSumEn').value = a.summary_en || '';
+  $('wkBodyRu').value = a.body_ru || '';
+  $('wkBodyEn').value = a.body_en || '';
+  paintWikiIconPreview();
+  paintWikiPreview();
+  $('wkOpenLive').href = a.scope === 'studio' && !BUILTIN_WIKI_PRESETS.studio.some((p) => p.slug === a.slug)
+    ? `/wikipedia/?scope=studio&article=${encodeURIComponent(a.slug)}`
+    : wikiScopeHref(a.scope);
+  $('wkSlug').scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+async function loadWikiAdmin() {
+  try {
+    adminWikiCache = await adminWikiList();
+  } catch (err) {
+    $('wkList').innerHTML = `<div class="row"><span class="dim">${esc(humanError(err))}</span></div>`;
+    return;
+  }
+
+  if (!adminWikiCache.length) {
+    $('wkList').innerHTML = '<div class="row"><span class="empty">Статей в базе пока нет — выберите встроенный раздел выше или создайте новую статью.</span></div>';
+    return;
+  }
+
+  const byId = new Map(adminWikiCache.map((a) => [a.id, a]));
+  $('wkList').innerHTML = adminWikiCache.map((a) => {
+    const pubBadge = a.is_published !== false
+      ? '<span class="st paid">опубликована</span>'
+      : '<span class="st failed">скрыта</span>';
+    const scopeName = wikiScopeLabel(a.scope);
+    const liveUrl = (a.scope === 'studio' || !['byte-blaster', 'hearthhold'].includes(a.scope))
+      ? `/wikipedia/?scope=${encodeURIComponent(a.scope)}&article=${encodeURIComponent(a.slug)}`
+      : `${wikiScopeHref(a.scope)}#${encodeURIComponent(a.section_anchor || a.slug)}`;
+    return `
+      <div class="row">
+        <div class="gm-row-main">
+          <div class="gm-ico">${wikiIconSvg(a.icon || 'book', 20)}</div>
+          <div>
+            <b>${esc(a.title_ru)}</b> <span class="dim">/ ${esc(a.title_en || a.title_ru)}</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px">
+              ${pubBadge}
+              <span class="badge mute">${esc(scopeName)}</span>
+              <span class="dim mono" style="font-size:12px">${esc(a.slug)}${a.section_anchor ? ' #' + esc(a.section_anchor) : ''}</span>
+            </div>
+          </div>
+        </div>
+        <div class="gm-actions">
+          <a class="btn quiet" href="${esc(liveUrl)}" target="_blank" rel="noopener noreferrer">Открыть</a>
+          <button class="btn quiet" data-wk-edit="${esc(a.id)}">Изменить</button>
+          <button class="btn quiet" data-wk-toggle="${esc(a.id)}">${a.is_published !== false ? 'Скрыть' : 'Опубликовать'}</button>
+          <button class="btn quiet" data-wk-del="${esc(a.id)}">Удалить</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  $('wkList').querySelectorAll('[data-wk-edit]').forEach((btn) => {
+    btn.onclick = () => {
+      const a = byId.get(btn.dataset.wkEdit);
+      if (a) fillWikiForm(a);
+    };
+  });
+
+  $('wkList').querySelectorAll('[data-wk-toggle]').forEach((btn) => {
+    btn.onclick = async () => {
+      const a = byId.get(btn.dataset.wkToggle);
+      if (!a) return;
+      btn.disabled = true;
+      try {
+        await adminWikiSave({
+          id: a.id,
+          scope: a.scope,
+          slug: a.slug,
+          sectionAnchor: a.section_anchor,
+          categoryRu: a.category_ru,
+          categoryEn: a.category_en,
+          titleRu: a.title_ru,
+          titleEn: a.title_en,
+          summaryRu: a.summary_ru,
+          summaryEn: a.summary_en,
+          bodyRu: a.body_ru,
+          bodyEn: a.body_en,
+          icon: a.icon,
+          sortOrder: a.sort_order,
+          isPublished: a.is_published === false,
+        });
+        await loadWikiAdmin();
+      } catch (err) { wkSay(humanError(err)); btn.disabled = false; }
+    };
+  });
+
+  $('wkList').querySelectorAll('[data-wk-del]').forEach((btn) => {
+    btn.onclick = async () => {
+      const a = byId.get(btn.dataset.wkDel);
+      if (!a || !confirm(`Удалить статью «${a.title_ru}» (${a.slug})?`)) return;
+      btn.disabled = true;
+      try {
+        await adminWikiDelete(a.id);
+        if ($('wkId').value === a.id) clearWikiForm(true);
+        wkSay('Статья удалена.', 'ok');
+        await loadWikiAdmin();
+      } catch (err) { wkSay(humanError(err)); btn.disabled = false; }
+    };
+  });
+}
+
+paintWikiIconsSelect();
+$('wkIcon').addEventListener('change', paintWikiIconPreview);
+$('wkScope').addEventListener('change', () => {
+  const scope = $('wkScope').value;
+  $('wkOpenLive').href = wikiScopeHref(scope);
+  fillWikiPresets(scope);
+});
+$('wkPreset').addEventListener('change', () => {
+  const scope = $('wkScope').value;
+  const slug = $('wkPreset').value;
+  if (!slug) { clearWikiForm(true); return; }
+  const existing = adminWikiCache.find((a) => a.scope === scope && a.slug === slug);
+  if (existing) { fillWikiForm(existing); return; }
+  const preset = (BUILTIN_WIKI_PRESETS[scope] || []).find((p) => p.slug === slug);
+  if (!preset) return;
+  $('wkId').value = '';
+  $('wkSlug').value = preset.slug || '';
+  $('wkAnchor').value = preset.section_anchor || '';
+  $('wkCatRu').value = preset.category_ru || '';
+  $('wkCatEn').value = preset.category_en || '';
+  $('wkTitleRu').value = preset.title_ru || '';
+  $('wkTitleEn').value = preset.title_en || '';
+  $('wkSumRu').value = preset.summary_ru || '';
+  $('wkSumEn').value = preset.summary_en || '';
+  $('wkIcon').value = preset.icon || 'book';
+  $('wkPublished').checked = true;
+  paintWikiIconPreview();
+});
+$('wkPreviewToggle').onclick = () => {
+  $('wkPreviewBox').hidden = !$('wkPreviewBox').hidden;
+  paintWikiPreview();
+};
+$('wkBodyRu').addEventListener('input', paintWikiPreview);
+$('wkBodyEn').addEventListener('input', paintWikiPreview);
+$('wkReset').onclick = () => clearWikiForm(true);
+
+$('wkSave').onclick = async () => {
+  const scope = $('wkScope').value.trim().toLowerCase();
+  const slug = $('wkSlug').value.trim().toLowerCase();
+  const titleRu = $('wkTitleRu').value.trim();
+  if (!/^[a-z0-9][a-z0-9/_-]{0,95}$/.test(slug)) {
+    wkSay('Код статьи: латиница, цифры, дефис или слэш.'); return;
+  }
+  if (!titleRu) { wkSay('Укажите заголовок статьи на русском.'); return; }
+
+  $('wkSave').disabled = true;
+  try {
+    await adminWikiSave({
+      id: $('wkId').value || null,
+      scope,
+      slug,
+      sectionAnchor: $('wkAnchor').value.trim() || null,
+      categoryRu: $('wkCatRu').value.trim() || null,
+      categoryEn: $('wkCatEn').value.trim() || null,
+      titleRu,
+      titleEn: $('wkTitleEn').value.trim() || null,
+      summaryRu: $('wkSumRu').value.trim() || null,
+      summaryEn: $('wkSumEn').value.trim() || null,
+      bodyRu: $('wkBodyRu').value,
+      bodyEn: $('wkBodyEn').value || null,
+      icon: $('wkIcon').value || 'book',
+      sortOrder: Number($('wkOrder').value) || 100,
+      isPublished: $('wkPublished').checked,
+    });
+    wkSay('Статья сохранена и сразу видна на вики.', 'ok');
+    clearWikiForm(true);
+    await loadWikiAdmin();
+  } catch (err) { wkSay(humanError(err)); }
+  finally { $('wkSave').disabled = false; }
+};
+
 paintGameIconPreview();
 paintGameAnnFields();
 
@@ -2467,11 +3138,9 @@ async function refresh() {
     loadPayToggle(), loadPayAutoToggle(), loadPendingOrders(),
     loadChannels(), loadReleases(), loadAnnouncements(),
     loadBadges(), loadRegionRequests(), loadBans(), loadPromos(), loadSalesAdmin(),
+    loadWikiAdmin(),
   ]);
 }
-
-/** Каталог игр по слагу: таблица игроков берёт отсюда название и иконку. */
-const catalog = new Map();
 
 async function fillGames() {
   // Берём полный список игр через adminListGames() (включая неопубликованные и
@@ -2488,13 +3157,12 @@ async function fillGames() {
   $('annGame').innerHTML = '<option value="all">Все игры (весь сайт)</option>' + options;
   // В правиле выдачи бейджа игру можно и не указывать — тогда он выдаётся руками.
   $('badgeAutoGame').innerHTML = '<option value="">— только вручную —</option>' + options;
-  // Промокод без игры годится для любой — это её и значит пустое значение.
-  $('pcGame').innerHTML = '<option value="">— любая игра —</option>' + options;
   $('gtGameSlug').innerHTML = '<option value="">— своя ссылка —</option>' + options;
   fillBadgeStats(true);
   paintBadgeRule();
-  paintPromoKind();
+  refreshPromoRewardSelects();
   paintSaleGames();
+  fillWikiScopes();
 }
 
 async function withGrant(fn, okText) {

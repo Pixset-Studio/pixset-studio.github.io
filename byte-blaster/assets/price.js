@@ -79,8 +79,9 @@
 
       // Кнопка на карточке: ведём туда, где игру можно забрать.
       a.href = '/byte-blaster/download/';
-      a.innerHTML = '<span data-l="ru">⬇ СКАЧАТЬ ИГРУ</span>'
-                  + '<span data-l="en">⬇ DOWNLOAD THE GAME</span>';
+      var dlIco = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+      a.innerHTML = '<span data-l="ru">' + dlIco + 'СКАЧАТЬ ИГРУ</span>'
+                  + '<span data-l="en">' + dlIco + 'DOWNLOAD THE GAME</span>';
     });
 
     // Карточка с демоверсией владельцу не нужна вовсе.
@@ -125,8 +126,24 @@
     return '\u2212' + Math.max(1, Math.round((1 - sale.price_sale / sale.price_full) * 100)) + '%';
   }
 
+  var TAG_ICO = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>';
+  var FALLBACK_TITLES = { 'byte-blaster': 'Byte Blaster', 'hearthhold': 'Hearthhold' };
+
+  function saleGamesNames(sale, sales, titlesMap) {
+    var seen = {}, list = [];
+    for (var i = 0; i < sales.length; i++) {
+      var item = sales[i];
+      if (item.sale_id !== sale.sale_id || item.currency !== sale.currency) continue;
+      if (!seen[item.game_slug]) {
+        seen[item.game_slug] = true;
+        list.push(titlesMap[item.game_slug] || FALLBACK_TITLES[item.game_slug] || item.game_slug);
+      }
+    }
+    return list;
+  }
+
   Promise.all([
-    fetch(API + '/rest/v1/games?slug=eq.byte-blaster&select=price_rub,price_usd', {
+    fetch(API + '/rest/v1/games?select=slug,title,price_rub,price_usd', {
       headers: { apikey: KEY },
     }).then(function (r) { return r.ok ? r.json() : null; }),
     salesReq,
@@ -134,14 +151,22 @@
     .then(function (res) {
       var rows = res[0], sales = res[1] || [];
       if (!rows || !rows.length) return;
-      var g = rows[0];
+      var titlesMap = {};
+      var g = null;
+      for (var i = 0; i < rows.length; i++) {
+        titlesMap[rows[i].slug] = rows[i].title;
+        if (rows[i].slug === 'byte-blaster') g = rows[i];
+      }
+      if (!g) return;
       var text, sale;
       if (isRussia() && g.price_rub != null) {
         sale = saleFor(sales, 'RUB');
         if (sale) {
           var rub = function (c) { return (c / 100).toLocaleString('ru-RU') + ' \u20BD'; };
+          var namesRu = saleGamesNames(sale, sales, titlesMap);
+          var namesPartRu = namesRu.length > 1 ? ' \u00B7 ' + esc(namesRu.join(', ')) : '';
           showHtml('<s style="opacity:.6">' + esc(rub(sale.price_full)) + '</s> ' + esc(rub(sale.price_sale))
-            + ' \u00B7 \uD83D\uDD25 ' + esc(offText(sale)) + ' до ' + esc(until(sale.ends_at, 'ru')));
+            + ' \u00B7 ' + TAG_ICO + esc(offText(sale)) + namesPartRu + ' до ' + esc(until(sale.ends_at, 'ru')));
           return;
         }
         text = (g.price_rub / 100).toLocaleString('ru-RU') + ' \u20BD \u00B7 навсегда, на все устройства';
@@ -150,13 +175,13 @@
         sale = saleFor(sales, 'USD');
         if (sale) {
           var usd = function (c) { return '$' + (c / 100).toFixed(2); };
+          var namesEn = saleGamesNames(sale, sales, titlesMap);
+          var namesPartEn = namesEn.length > 1 ? ' \u00B7 ' + esc(namesEn.join(', ')) : '';
           showHtml('<s style="opacity:.6">' + esc(usd(sale.price_full)) + '</s> ' + esc(usd(sale.price_sale))
-            + ' \u00B7 \uD83D\uDD25 SALE ' + esc(offText(sale)) + ' until ' + esc(until(sale.ends_at, 'en')));
+            + ' \u00B7 ' + TAG_ICO + 'SALE ' + esc(offText(sale)) + namesPartEn + ' until ' + esc(until(sale.ends_at, 'en')));
           return;
         }
         text = '$' + (g.price_usd / 100).toFixed(2) + ' \u00B7 forever, on every device';
-        // Доллары мало что говорят тому, кто считает в тенге или злотых —
-        // рядом ставим примерную сумму по сегодняшнему курсу (pixset-rates.js).
         var rates = window.PixsetRates;
         if (!rates) { show(text); return; }
         var country = rates.guessCountry();

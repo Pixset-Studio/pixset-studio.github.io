@@ -326,30 +326,39 @@
   /* ── Wiki: filter the contents, highlight the current section ────────────── */
   var list = document.getElementById('tocList');
   if (!list) return;
-  var links = [].slice.call(list.querySelectorAll('a'));
-
   var find = document.getElementById('tocFind');
-  if (find) {
-    // Match the link text AND the section body, so a word from inside a section
-    // finds it even when the heading doesn't contain it.
-    var hay = links.map(function (a) {
-      var sec = document.querySelector(a.getAttribute('href'));
+  var links = [];
+  var hay = [];
+  var sections = [];
+
+  function rebuildWikiIndex() {
+    links = [].slice.call(list.querySelectorAll('a'));
+    hay = links.map(function (a) {
+      var href = a.getAttribute('href') || '';
+      var sec = href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
       return (a.textContent + ' ' + (sec ? sec.textContent : '')).toLowerCase();
     });
+    sections = links
+      .map(function (a) {
+        var href = a.getAttribute('href') || '';
+        return href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
+      })
+      .filter(Boolean);
+    if (find && find.value.trim()) find.dispatchEvent(new Event('input'));
+    markActive();
+  }
+
+  if (find) {
     find.addEventListener('input', function () {
       var q = find.value.trim().toLowerCase();
       links.forEach(function (a, i) {
-        a.style.display = (!q || hay[i].indexOf(q) !== -1) ? '' : 'none';
+        a.style.display = (!q || (hay[i] && hay[i].indexOf(q) !== -1)) ? '' : 'none';
       });
     });
     find.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { find.value = ''; find.dispatchEvent(new Event('input')); }
     });
   }
-
-  var sections = links
-    .map(function (a) { return document.querySelector(a.getAttribute('href')); })
-    .filter(Boolean);
 
   function markActive() {
     var best = null, bestTop = -Infinity, off = barHeight() + 20;
@@ -369,7 +378,13 @@
     ticking = true;
     requestAnimationFrame(function () { markActive(); ticking = false; });
   }, { passive: true });
-  markActive();
+  rebuildWikiIndex();
+
+  import('/assets/pixset-wiki-cms.js')
+    .then(function (cms) {
+      return cms.bootSectionWikiCms('byte-blaster', { afterUpdate: rebuildWikiIndex });
+    })
+    .catch(function () {});
 })();
 
 /* ── Полоса распродажи ──────────────────────────────────────────────────────

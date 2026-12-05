@@ -312,7 +312,7 @@ import {
   getAppConfig, isHearthholdWebOpen,
   detectCountry, formatPrice, formatReleaseWindow, getGameSaleStatus,
   humanError, promoPreview, promoRedeem, getWallet, getPoints, payWithWallet,
-  hasPaidPendingOrder,
+  hasPaidPendingOrder, formatPromoRewardsList,
 } from '/assets/pixset-auth.js?v=822f1690';
 import { loadSales, salePriceHtml, saleBadgeHtml } from '/assets/pixset-sales.js';
 
@@ -366,6 +366,7 @@ let points = { balance: 0 };
 let usePoints = false;
 let baseAmountForPoints = null;
 let currentGame = FALLBACK_GAME;
+let catalogTitles = new Map([['hearthhold', 'Hearthhold']]);
 let busy = false;
 const sp = new URLSearchParams(location.search);
 const pvStatus = sp.get('hhStatus') || '';
@@ -499,7 +500,7 @@ function paintPrice(game) {
     ? window.PixsetRates.hint(sale.price_sale, country, L('ru', 'en')) : '';
   $('price').innerHTML = salePriceHtml(sale, currency)
     + (local ? ` <small class="dim" style="font-size:14px">(${esc(local)})</small>` : '');
-  $('priceNote').innerHTML = `<span class="sale-pill">${saleBadgeHtml(sale)}</span> · ` + bi(esc(baseTextRu), esc(baseTextEn));
+  $('priceNote').innerHTML = `<span class="sale-pill">${saleBadgeHtml(sale, catalogTitles)}</span> · ` + bi(esc(baseTextRu), esc(baseTextEn));
   baseAmountForPoints = sale.price_sale;
   renderPointsAndWallet();
 }
@@ -798,23 +799,49 @@ async function applyPromo() {
       if (currentGame) paintPrice(currentGame);
       return;
     }
-    if (res.kind === 'license') {
+    const hasDiscount = res.has_discount ?? (res.kind === 'discount');
+    const hasInstant = res.has_instant ?? (res.kind === 'license');
+    if ((!hasDiscount || res.amount == null) && hasInstant) {
       const done = await promoRedeem(code, GAME);
       if (!done || !done.ok) {
         const [ru, en] = PROMO_REASONS[done?.reason] || ['Промокод не подошёл', 'This code did not work'];
         promoSay(ru, en, 'err');
         return;
       }
-      say('Готово — лицензия Hearthhold активирована на вашем аккаунте.', 'Done — Hearthhold licence activated on your account.', 'ok');
+      const list = Array.isArray(done.applied) && done.applied.length ? done.applied : (res.rewards || []);
+      const ruList = formatPromoRewardsList(list, catalogTitles, currency, 'ru');
+      const enList = formatPromoRewardsList(list, catalogTitles, currency, 'en');
+      say(ruList ? 'Готово: ' + ruList + '.' : 'Готово — лицензия Hearthhold активирована на вашем аккаунте.',
+          enList ? 'Done: ' + enList + '.' : 'Done — Hearthhold licence activated on your account.', 'ok');
       $('promoRes').innerHTML = '';
+      if (session) {
+        try {
+          const [w, p] = await Promise.all([getWallet(), getPoints()]);
+          wallet = w || { balance: 0 };
+          points = p || { balance: 0 };
+        } catch {}
+      }
       await render();
+      return;
+    }
+    if (hasDiscount && res.amount == null) {
+      promoSay('Скидка по этому промокоду действует для другой игры.',
+               'The discount on this promo code applies to another game.', 'err');
+      appliedPromo = null;
+      if (currentGame) paintPrice(currentGame);
       return;
     }
     if (res.sale_wins) {
       appliedPromo = null;
       if (currentGame) paintPrice(currentGame);
-      promoSay('Сейчас действует распродажа выгоднее промокода — применится её цена. Код не потрачен.',
-               'An active sale beats this code, so the sale price applies. Your code stays unused.', 'ok');
+      promoSay(
+        hasInstant
+          ? 'Сейчас действует распродажа выгоднее скидки по коду — применится цена распродажи. Награды из кода можно получить в аккаунте.'
+          : 'Сейчас действует распродажа выгоднее промокода — применится её цена. Код не потрачен.',
+        hasInstant
+          ? 'An active sale beats the code discount, so the sale price applies. You can claim the code rewards in your account.'
+          : 'An active sale beats this code, so the sale price applies. Your code stays unused.',
+        'ok');
       return;
     }
     appliedPromo = code;
@@ -823,8 +850,11 @@ async function applyPromo() {
       + esc(money(res.amount, res.currency));
     const off = res.percent_off ? `−${res.percent_off}%` : `−${money(res.amount_off, res.currency)}`;
     $('priceNote').innerHTML = bi(`промокод ${esc(code)} · ${esc(off)}`, `promo code ${esc(code)} · ${esc(off)}`);
-    promoSay(`Промокод принят: ${off}. Скидка применится при оплате.`,
-             `Code accepted: ${off}. The discount applies at checkout.`, 'ok');
+    const extraList = hasInstant ? (res.rewards || []).filter((r) => r && r.type !== 'discount') : [];
+    const extraRu = extraList.length ? ' Подарки (' + formatPromoRewardsList(extraList, catalogTitles, currency, 'ru') + ') начислятся после оплаты.' : '';
+    const extraEn = extraList.length ? ' Extra rewards (' + formatPromoRewardsList(extraList, catalogTitles, currency, 'en') + ') unlock after payment.' : '';
+    promoSay(`Промокод принят: ${off}. Скидка применится при оплате.` + extraRu,
+             `Code accepted: ${off}. The discount applies at checkout.` + extraEn, 'ok');
     baseAmountForPoints = res.amount;
     renderPointsAndWallet();
   } catch (err) {

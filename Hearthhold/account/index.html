@@ -536,7 +536,7 @@ import {
   getWallet, getPoints, startWalletTopup,
   searchPlayers, sendFriendRequest, acceptFriend, removeFriend, getFriends,
   updateAvatar, removeAvatar, avatarFromFile,
-  formatReleaseWindow, humanError, NICKNAME_RE,
+  formatReleaseWindow, humanError, NICKNAME_RE, formatPromoRewardsList,
 } from '/assets/pixset-auth.js?v=822f1690';
 import {
   badgeRowHtml, badgeChipHtml, paintNickBadges, forgetNickBadges,
@@ -1406,6 +1406,7 @@ async function renderOrders() {
   }
 }
 
+let accountCurrency = 'RUB';
 async function renderWallet() {
   const money = (a, c) => c === 'USD' ? '$' + (a / 100).toFixed(2)
                                       : (a / 100).toLocaleString(locale()) + ' ₽';
@@ -1414,6 +1415,7 @@ async function renderWallet() {
     const profile = await getProfile(currentUser.id);
     if (profile.currency) currency = profile.currency;
   } catch {}
+  accountCurrency = currency;
   try {
     const [wallet, points] = await Promise.all([getWallet(), getPoints()]);
     $('walletBalance').textContent = money(wallet.balance, currency);
@@ -1594,7 +1596,8 @@ async function redeemPromo() {
     say($('promoMsg'), r ? L(r[0], r[1]) : L('Промокод не подошёл', 'This code did not work'));
     return;
   }
-  if (res.kind !== 'license') {
+  const hasInstant = res.has_instant ?? (res.kind === 'license');
+  if (!hasInstant) {
     say($('promoMsg'), L('Это код со скидкой — введите его на странице покупки.', 'This is a discount code — apply it at checkout.'));
     return;
   }
@@ -1604,14 +1607,23 @@ async function redeemPromo() {
     say($('promoMsg'), r ? L(r[0], r[1]) : L('Промокод не подошёл', 'This code did not work'));
     return;
   }
+  const list = Array.isArray(done.applied) && done.applied.length ? done.applied : (res.rewards || []);
+  const formatted = formatPromoRewardsList(list, catalog, accountCurrency, isEn() ? 'en' : 'ru');
   const till = done.expires_at
     ? new Date(done.expires_at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
-  say($('promoMsg'), till
-    ? L('Готово — доступ открыт до ' + till, 'Done — access is open until ' + till)
-    : L('Готово — игра открыта на вашем аккаунте навсегда.', 'Done — the game is on your account forever.'), 'ok');
+  const noteDiscount = res.has_discount
+    ? L(' (скидку также можно применить при оформлении заказа)', ' (discount rewards apply at checkout)')
+    : '';
+  say($('promoMsg'), formatted
+    ? L('Готово: ', 'Done: ') + formatted + noteDiscount + '.'
+    : (till
+      ? L('Готово — доступ открыт до ' + till, 'Done — access is open until ' + till)
+      : L('Готово — игра открыта на вашем аккаунте навсегда.', 'Done — the game is on your account forever.')), 'ok');
   $('promoInput').value = '';
   await renderLibrary();
+  await renderMyBadges();
+  paintNickBadges($('profile')).catch(() => {});
 }
 
 $('promoBtn').onclick = () => busy($('promoBtn'), async () => {

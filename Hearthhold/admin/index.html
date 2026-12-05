@@ -493,7 +493,7 @@ import {
   adminListRegionRequests, adminDecideRegionRequest,
   adminBan, adminUnban, adminListBans,
   adminPromoList, adminPromoSave, adminPromoDelete, adminPromoUses, getGames, adminListGames,
-  adminListPaymentEvents,
+  adminListPaymentEvents, formatPromoRewardsList,
 } from '/assets/pixset-auth.js?v=822f1690';
 import {
   paintNickBadges, forgetNickBadges, gameIconHtml, sortableRows,
@@ -765,9 +765,11 @@ function localDay(iso) {
   const p2 = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 }
+let editingSaleGames = null;
 function clearSaleForm() {
   ['gaSlId', 'gaSlTitle', 'gaSlPercent', 'gaSlRub', 'gaSlUsd', 'gaSlStart', 'gaSlEnd']
     .forEach((id) => { $(id).value = ''; });
+  editingSaleGames = null;
 }
 function saleSay(text, kind = 'err') {
   const box = $('gaSlMsg');
@@ -777,7 +779,11 @@ function saleSay(text, kind = 'err') {
 }
 
 async function loadSalesAdmin() {
-  const { data, error } = await supabase.rpc('admin_sales_list');
+  const [{ data, error }, gamesRes] = await Promise.all([
+    supabase.rpc('admin_sales_list'),
+    adminListGames().catch(() => getGames()).catch(() => []),
+  ]);
+  const titleMap = new Map((gamesRes || []).map((g) => [g.slug, g.title]));
   if (error) {
     $('gaSalesTbl').innerHTML = `<tr><td class="dim">${esc(humanError(error))}</td></tr>`;
     return;
@@ -785,9 +791,12 @@ async function loadSalesAdmin() {
   const rows = (data || []).filter((s) => (s.games || []).includes(GAME));
   const status = { live: 'идёт', scheduled: 'запланирована', ended: 'закончилась', off: 'выключена' };
   $('gaSalesTbl').innerHTML = rows.length
-    ? '<tr><th>Название</th><th>Скидка</th><th>Период</th><th>Статус</th><th></th></tr>' +
-      rows.map((s) => `<tr>
+    ? '<tr><th>Название</th><th>Игры</th><th>Скидка</th><th>Период</th><th>Статус</th><th></th></tr>' +
+      rows.map((s) => {
+        const gText = (s.games || []).map((g) => titleMap.get(g) || g).join(', ') || '—';
+        return `<tr>
           <td>${esc(s.title)}</td>
+          <td class="dim">${esc(gText)}</td>
           <td>${esc(saleGives(s))}</td>
           <td>${esc(day(s.starts_at))} — ${esc(day(s.ends_at))}</td>
           <td><span class="chip ${s.status === 'live' ? '' : 'off'}">${esc(status[s.status] || s.status)}</span></td>
@@ -796,7 +805,8 @@ async function loadSalesAdmin() {
             <button class="btn ghost" data-sl-toggle="${esc(s.id)}">${s.active ? 'ВЫКЛЮЧИТЬ' : 'ВКЛЮЧИТЬ'}</button>
             <button class="btn ghost" data-sl-del="${esc(s.id)}">УДАЛИТЬ</button>
           </td>
-        </tr>`).join('')
+        </tr>`;
+      }).join('')
     : '<tr><td class="dim">Распродаж для Hearthhold пока нет</td></tr>';
 
   const byId = new Map(rows.map((s) => [s.id, s]));
@@ -811,6 +821,7 @@ async function loadSalesAdmin() {
       $('gaSlUsd').value = s.amount_off_usd ? s.amount_off_usd / 100 : '';
       $('gaSlStart').value = localDay(s.starts_at);
       $('gaSlEnd').value = localDay(s.ends_at);
+      editingSaleGames = Array.isArray(s.games) && s.games.length ? [...s.games] : [GAME];
       $('gaSlTitle').scrollIntoView({ block: 'center', behavior: 'smooth' });
     };
   });
@@ -862,7 +873,7 @@ $('gaSlSave').onclick = async () => {
       p_starts_at: $('gaSlStart').value ? new Date($('gaSlStart').value).toISOString() : null,
       p_ends_at: $('gaSlEnd').value ? new Date($('gaSlEnd').value + 'T23:59:59').toISOString() : null,
       p_active: true,
-      p_games: [GAME],
+      p_games: editingSaleGames && editingSaleGames.length ? editingSaleGames : [GAME],
     });
     if (error) throw error;
     saleSay('Распродажа сохранена.', 'ok');
@@ -1623,6 +1634,10 @@ function clearPromoForm() {
   paintPromoKind();
 }
 function promoGives(p) {
+  if (Array.isArray(p.rewards) && p.rewards.length) {
+    const txt = formatPromoRewardsList(p.rewards, promoTitles, 'RUB', 'ru');
+    if (txt) return txt;
+  }
   if (p.kind === 'license') return p.license_days ? `игра на ${p.license_days} дн.` : 'игра навсегда';
   if (p.percent_off) return `скидка ${p.percent_off}%`;
   return `скидка ${(p.amount_off / 100).toLocaleString('ru-RU')} ₽`;
@@ -1703,7 +1718,7 @@ async function loadPromos() {
         await adminPromoSave({
           code: p.code, kind: p.kind, gameSlug: p.game_slug,
           percentOff: p.percent_off, amountOff: p.amount_off,
-          licenseDays: p.license_days, maxUses: p.max_uses,
+          licenseDays: p.license_days, rewards: p.rewards, maxUses: p.max_uses,
           perUserLimit: p.per_user_limit, startsAt: p.starts_at,
           expiresAt: p.expires_at, active: !p.active, note: p.note,
         });

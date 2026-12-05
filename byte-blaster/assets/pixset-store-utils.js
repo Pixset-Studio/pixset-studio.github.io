@@ -93,36 +93,85 @@ export function formatPrice(game, currency) {
   return game.price_usd == null ? null : '$' + (game.price_usd / 100).toFixed(2);
 }
 
+function parseIsoDateUtc(raw) {
+  if (!raw) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw));
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (Number.isNaN(dt.getTime())) return null;
+  return { dt, year, month, day, key: `${m[1]}-${m[2]}-${m[3]}` };
+}
+
+function formatUtcDate(dt, lang = 'ru', withYear = true) {
+  const en = lang === 'en';
+  const opts = withYear
+    ? { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }
+    : { day: 'numeric', month: 'long', timeZone: 'UTC' };
+  const formatted = new Intl.DateTimeFormat(en ? 'en-US' : 'ru-RU', opts).format(dt);
+  return en ? formatted : formatted.replace(/\s*г\.?$/, '');
+}
+
 /**
  * Форматирует ожидаемый срок выхода (используется и для «Анонса», и для «Предзаказа»):
- *   - soon    → «Скоро» / «Coming soon»
- *   - quarter → «2 квартал 2026» / «Q2 2026»
- *   - date    → «15 марта 2027» / «March 15, 2027»
+ *   - soon          → «Скоро» / «Coming soon»
+ *   - quarter       → «2 квартал 2026» / «Q2 2026»
+ *   - quarter_range → «2–4 квартал 2026» / «Q2–Q4 2026» (или через год: «3 квартал 2026 – 1 квартал 2027»)
+ *   - date          → «15 марта 2027» / «March 15, 2027»
+ *   - date_range    → «15 марта – 30 апреля 2027» / «March 15 – April 30, 2027»
  */
 export function formatReleaseWindow(game, lang = 'ru') {
   if (!game) return null;
   const en = lang === 'en';
   const mode = game.announcement_mode || 'soon';
+  const clampQ = (v, fb = 1) => Math.min(4, Math.max(1, Number(v) || fb));
+  const curYear = new Date().getFullYear();
+
   if (mode === 'quarter') {
-    const q = Math.min(4, Math.max(1, Number(game.announcement_quarter) || 1));
-    const y = Number(game.announcement_year) || new Date().getFullYear();
+    const q = clampQ(game.announcement_quarter, 1);
+    const y = Number(game.announcement_year) || curYear;
     return en ? `Q${q} ${y}` : `${q} квартал ${y}`;
   }
-  if (mode === 'date' && game.announcement_date) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(game.announcement_date));
-    if (m) {
-      const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-      if (!Number.isNaN(dt.getTime())) {
-        const formatted = new Intl.DateTimeFormat(en ? 'en-US' : 'ru-RU', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-          timeZone: 'UTC',
-        }).format(dt);
-        return en ? formatted : formatted.replace(/\s*г\.?$/, '');
-      }
+
+  if (mode === 'quarter_range') {
+    const q1 = clampQ(game.announcement_quarter, 1);
+    const y1 = Number(game.announcement_year) || curYear;
+    let q2 = clampQ(game.announcement_quarter_end ?? q1, q1);
+    let y2 = Number(game.announcement_year_end ?? y1) || y1;
+    if (y2 * 4 + q2 < y1 * 4 + q1) {
+      y2 = y1;
+      q2 = q1;
     }
+    if (y1 === y2 && q1 === q2) {
+      return en ? `Q${q1} ${y1}` : `${q1} квартал ${y1}`;
+    }
+    if (y1 === y2) {
+      return en ? `Q${q1}–Q${q2} ${y1}` : `${q1}–${q2} квартал ${y1}`;
+    }
+    return en ? `Q${q1} ${y1} – Q${q2} ${y2}` : `${q1} квартал ${y1} – ${q2} квартал ${y2}`;
   }
+
+  if (mode === 'date' && game.announcement_date) {
+    const p = parseIsoDateUtc(game.announcement_date);
+    if (p) return formatUtcDate(p.dt, lang, true);
+  }
+
+  if (mode === 'date_range' && game.announcement_date) {
+    const p1 = parseIsoDateUtc(game.announcement_date);
+    const p2 = parseIsoDateUtc(game.announcement_date_end);
+    if (p1 && p2) {
+      const [start, end] = p2.dt.getTime() < p1.dt.getTime() ? [p2, p1] : [p1, p2];
+      if (start.key === end.key) return formatUtcDate(start.dt, lang, true);
+      if (start.year === end.year) {
+        return `${formatUtcDate(start.dt, lang, false)} – ${formatUtcDate(end.dt, lang, true)}`;
+      }
+      return `${formatUtcDate(start.dt, lang, true)} – ${formatUtcDate(end.dt, lang, true)}`;
+    }
+    if (p1) return formatUtcDate(p1.dt, lang, true);
+  }
+
   return en ? 'Coming soon' : 'Скоро';
 }
 
@@ -180,4 +229,288 @@ export function normalizeGameTabs(tabs) {
     .filter((t) => t && t.visible !== false && t.label && safeTabHref(t.href))
     .map((t) => ({ ...t, href: safeTabHref(t.href) }))
     .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+}
+
+/** Преобразует строковое/булево значение флага (app_settings / app_config) в boolean. */
+export function parseBoolFlag(raw, defaultValue = true) {
+  if (raw === undefined || raw === null) return defaultValue;
+  if (typeof raw === 'boolean') return raw;
+  const s = String(raw).trim().toLowerCase();
+  if (s === '' || s === 'null' || s === 'undefined') return defaultValue;
+  if (s === '0' || s === 'false' || s === 'closed' || s === 'off' || s === 'no') return false;
+  if (s === '1' || s === 'true' || s === 'open' || s === 'on' || s === 'yes') return true;
+  return defaultValue;
+}
+
+/**
+ * Единая проверка доступности веб-версии Hearthhold:
+ * учитывает одновременно app_settings.channel_web (переключатель каналов в админке),
+ * опциональный channel_web_hearthhold и app_config.hh_web_open (рубильник веб-версии).
+ */
+export function isHearthholdWebOpen(settings = {}, appConfigRows = []) {
+  const s = settings && typeof settings === 'object' ? settings : {};
+  if (!parseBoolFlag(s.channel_web, true)) return false;
+  if (Object.prototype.hasOwnProperty.call(s, 'channel_web_hearthhold')) {
+    if (!parseBoolFlag(s.channel_web_hearthhold, true)) return false;
+  }
+  const rows = Array.isArray(appConfigRows)
+    ? appConfigRows
+    : (appConfigRows && typeof appConfigRows === 'object' ? [appConfigRows] : []);
+  for (const row of rows) {
+    if (!row) continue;
+    if (row.key === undefined || row.key === 'hh_web_open') {
+      if (!parseBoolFlag(row.value, true)) return false;
+    }
+  }
+  return true;
+}
+
+/** Единое вычисленное состояние раздела Hearthhold для согласованного отображения всех страниц. */
+export function resolveHearthholdPageState(game, settings = {}, appConfigRows = [], lang = 'ru') {
+  const status = getGameSaleStatus(game);
+  const webOpen = isHearthholdWebOpen(settings, appConfigRows);
+  const isAnnouncement = status === 'announcement';
+  const isPreorder = status === 'preorder';
+  const isAvailable = status === 'available';
+  const releaseWindow = game ? formatReleaseWindow(game, lang) : (lang === 'en' ? 'Coming soon' : 'Скоро');
+  const preorderBonus = isPreorder && game
+    ? (lang === 'en'
+        ? (game.preorder_bonus_en || game.preorder_bonus_ru || '')
+        : (game.preorder_bonus_ru || game.preorder_bonus_en || ''))
+    : '';
+  return {
+    status,
+    webOpen,
+    isAnnouncement,
+    isPreorder,
+    isAvailable,
+    releaseWindow,
+    preorderBonus,
+  };
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+function isSafeWikiHref(raw) {
+  const s = String(raw || '').trim();
+  if (!s || /[\s"'<>]/.test(s)) return false;
+  return /^\/(?!\/)/.test(s) || /^https:\/\//i.test(s);
+}
+
+/**
+ * Безопасный рендерер Markdown для статей Вики (защита от XSS):
+ *   - весь сырой HTML предварительно экранируется;
+ *   - ссылки [текст](url) разрешены только для относительных (/...) и https://;
+ *   - поддерживаются заголовки (#/##/###), списки (- / 1.), цитаты (>),
+ *     таблицы (| a | b |), код (```, `), **жирный**, *курсив* и ---.
+ */
+export function renderSafeWikiMarkdown(markdown) {
+  const src = String(markdown ?? '').replace(/\r\n?/g, '\n');
+  if (!src.trim()) return '';
+
+  const renderInline = (rawText) => {
+    const codeTokens = [];
+    const withCodeTokens = String(rawText).replace(/`([^`\n]+)`/g, (_, code) => {
+      const idx = codeTokens.length;
+      codeTokens.push(`<code>${escapeHtml(code)}</code>`);
+      return `\u0000CODE${idx}\u0000`;
+    });
+
+    const escaped = escapeHtml(withCodeTokens);
+    const withLinks = escaped.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, rawHref) => {
+      const unescapedHref = rawHref
+        .replace(/&amp;/g, '&')
+        .replace(/&#39;/g, "'")
+        .replace(/&quot;/g, '"');
+      if (!isSafeWikiHref(unescapedHref)) return label;
+      const ext = /^https:\/\//i.test(unescapedHref)
+        ? ' target="_blank" rel="noopener noreferrer"'
+        : '';
+      return `<a href="${escapeHtml(unescapedHref)}"${ext}>${label}</a>`;
+    });
+
+    const formatted = withLinks
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+
+    return formatted.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)] || '');
+  };
+
+  const lines = src.split('\n');
+  const out = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (!trimmed) { i++; continue; }
+
+    if (/^```/.test(trimmed)) {
+      const codeLines = [];
+      i++;
+      while (i < lines.length && !/^```/.test(lines[i].trim())) {
+        codeLines.push(escapeHtml(lines[i]));
+        i++;
+      }
+      if (i < lines.length) i++;
+      out.push(`<pre><code>${codeLines.join('\n')}</code></pre>`);
+      continue;
+    }
+
+    if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
+      out.push('<hr class="wiki-hr">');
+      i++;
+      continue;
+    }
+
+    const hMatch = /^(#{1,3})\s+(.+)$/.exec(trimmed);
+    if (hMatch) {
+      const tag = hMatch[1].length >= 3 ? 'h3' : 'h2';
+      out.push(`<${tag}>${renderInline(hMatch[2])}</${tag}>`);
+      i++;
+      continue;
+    }
+
+    if (/^>\s?/.test(trimmed)) {
+      const quoteLines = [];
+      while (i < lines.length && /^>\s?/.test(lines[i].trim())) {
+        quoteLines.push(renderInline(lines[i].trim().replace(/^>\s?/, '')));
+        i++;
+      }
+      out.push(`<div class="note">${quoteLines.join('<br>')}</div>`);
+      continue;
+    }
+
+    if (
+      /^\|.+\|$/.test(trimmed) &&
+      i + 1 < lines.length &&
+      /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())
+    ) {
+      const splitCells = (row) => row.trim().slice(1, -1).split('|').map((c) => renderInline(c.trim()));
+      const headers = splitCells(trimmed);
+      i += 2;
+      const bodyRows = [];
+      while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())) {
+        bodyRows.push(splitCells(lines[i].trim()));
+        i++;
+      }
+      const headHtml = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>`;
+      const bodyHtml = bodyRows.length
+        ? `<tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`
+        : '';
+      out.push(`<div class="tw"><table>${headHtml}${bodyHtml}</table></div>`);
+      continue;
+    }
+
+    if (/^[-*]\s+/.test(trimmed)) {
+      const items = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push(`<li>${renderInline(lines[i].trim().replace(/^[-*]\s+/, ''))}</li>`);
+        i++;
+      }
+      out.push(`<ul class="clean">${items.join('')}</ul>`);
+      continue;
+    }
+
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(`<li>${renderInline(lines[i].trim().replace(/^\d+\.\s+/, ''))}</li>`);
+        i++;
+      }
+      out.push(`<ol>${items.join('')}</ol>`);
+      continue;
+    }
+
+    const pLines = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^(#{1,3}\s+|[-*]\s+|\d+\.\s+|>\s?|```|(-{3,}|\*{3,})$|\|.+\|$)/.test(lines[i].trim())
+    ) {
+      pLines.push(renderInline(lines[i].trim()));
+      i++;
+    }
+    if (pLines.length) out.push(`<p>${pLines.join(' ')}</p>`);
+  }
+
+  return out.join('\n');
+}
+
+/** Возвращает список названий всех игр/продуктов, участвующих в распродаже. */
+export function formatSaleGameTitles(saleOrSlugs, titlesMap = null) {
+  const raw = Array.isArray(saleOrSlugs)
+    ? saleOrSlugs
+    : (saleOrSlugs && Array.isArray(saleOrSlugs.games) && saleOrSlugs.games.length
+        ? saleOrSlugs.games
+        : (saleOrSlugs && saleOrSlugs.game_slug ? [saleOrSlugs.game_slug] : []));
+  const fallbackMap = new Map(STUDIO_GAME_FALLBACKS.map((g) => [g.slug, g.title]));
+  const out = [];
+  const seen = new Set();
+  for (const slug of raw) {
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+    let title = null;
+    if (titlesMap instanceof Map) title = titlesMap.get(slug);
+    else if (titlesMap && typeof titlesMap === 'object') title = titlesMap[slug];
+    out.push(title || fallbackMap.get(slug) || slug);
+  }
+  return out;
+}
+
+/**
+ * Человекочитаемое описание списка наград промокода (поддерживает как
+ * promo.rewards из превью/админки, так и applied[] из ответа promo_redeem).
+ */
+export function formatPromoRewardsList(rewards, titlesMap = null, currency = 'RUB', lang = 'ru') {
+  const list = Array.isArray(rewards) ? rewards : [];
+  const en = lang === 'en';
+  const fallbackMap = new Map(STUDIO_GAME_FALLBACKS.map((g) => [g.slug, g.title]));
+  const gameTitle = (slug) => {
+    if (!slug) return en ? 'selected game' : 'выбранная игра';
+    if (titlesMap instanceof Map && titlesMap.has(slug)) return titlesMap.get(slug);
+    if (titlesMap && typeof titlesMap === 'object' && titlesMap[slug]) return titlesMap[slug];
+    return fallbackMap.get(slug) || slug;
+  };
+  const fmtMoney = (cents, cur) => {
+    const v = Number(cents || 0) / 100;
+    if (cur === 'USD') return '$' + v.toFixed(2);
+    return (Number.isInteger(v) ? v.toLocaleString('ru-RU') : v.toFixed(2)) + ' ₽';
+  };
+
+  return list.map((r) => {
+    if (!r || typeof r !== 'object') return null;
+    if (r.type === 'license') {
+      const title = r.game_slug ? gameTitle(r.game_slug) : (en ? 'any game of choice' : 'игра на выбор');
+      if (r.days) {
+        return en ? `${title} (${r.days} d.)` : `${title} (${r.days} дн.)`;
+      }
+      return en ? `${title} (forever)` : `${title} (навсегда)`;
+    }
+    if (r.type === 'discount') {
+      const target = r.game_slug ? ` (${gameTitle(r.game_slug)})` : '';
+      if (r.percent_off) return (en ? `−${r.percent_off}% discount` : `скидка ${r.percent_off}%`) + target;
+      const amt = fmtMoney(r.amount_off, currency);
+      return (en ? `−${amt} discount` : `скидка ${amt}`) + target;
+    }
+    if (r.type === 'wallet') {
+      const cents = currency === 'USD' ? (r.amount_usd ?? r.amount_rub) : (r.amount_rub ?? r.amount_usd);
+      const cur = currency === 'USD' && r.amount_usd != null ? 'USD' : (r.amount_rub != null ? 'RUB' : 'USD');
+      const amt = fmtMoney(r.amount != null ? r.amount : cents, r.currency || cur);
+      return en ? `+${amt} to balance` : `+${amt} на баланс`;
+    }
+    if (r.type === 'points') {
+      const amt = fmtMoney(r.points ?? r.amount, r.currency || currency);
+      return en ? `+${amt} bonus points` : `+${amt} баллов`;
+    }
+    if (r.type === 'badge') {
+      return en ? `badge «${r.badge_slug}»` : `бейдж «${r.badge_slug}»`;
+    }
+    return null;
+  }).filter(Boolean);
 }

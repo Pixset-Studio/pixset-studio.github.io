@@ -8,12 +8,14 @@ import {
   getGameSaleStatus, getGameCheckoutHref,
   STUDIO_GAME_FALLBACKS, mergeStudioGames, getCheckoutReturnPath,
   parseBoolFlag, isHearthholdWebOpen, resolveHearthholdPageState,
+  renderSafeWikiMarkdown, formatSaleGameTitles, formatPromoRewardsList,
 } from './pixset-store-utils.js';
 export {
   formatPrice, formatAnnouncement, formatReleaseWindow,
   getGameSaleStatus, getGameCheckoutHref,
   STUDIO_GAME_FALLBACKS, mergeStudioGames, getCheckoutReturnPath,
   parseBoolFlag, isHearthholdWebOpen, resolveHearthholdPageState,
+  renderSafeWikiMarkdown, formatSaleGameTitles, formatPromoRewardsList,
 };
 
 export const SUPABASE_URL = 'https://zyjhvuhovimorpokiwty.supabase.co';
@@ -1114,31 +1116,79 @@ export async function adminPromoList() {
 }
 
 /**
- * Заводит или переписывает код. kind — 'discount' или 'license'.
- *
- * Скидка задаётся ровно одним способом: percentOff (проценты) либо amountOff
- * (копейки/центы). Лицензия: licenseDays — число дней или null, если код даёт
- * игру навсегда. Пустой gameSlug — код годится для любой игры.
+ * Заводит или переписывает промокод. Поддерживает как классический одиночный формат
+ * (kind: 'discount' | 'license'), так и неограниченный список наград rewards[].
  */
 export async function adminPromoSave({
-  code, kind, gameSlug = null, percentOff = null, amountOff = null,
+  code, kind = null, gameSlug = null, percentOff = null, amountOff = null,
   licenseDays = null, maxUses = null, perUserLimit = 1,
   startsAt = null, expiresAt = null, active = true, note = null,
+  rewards = null,
 }) {
-  const { data, error } = await supabase.rpc('admin_promo_save', {
+  const hasRewardsArray = Array.isArray(rewards) && rewards.length > 0;
+  let derivedKind = kind || 'license';
+  let derivedGame = gameSlug || null;
+  let derivedPct = percentOff ?? null;
+  let derivedAmt = amountOff ?? null;
+  let derivedDays = licenseDays ?? null;
+
+  if (hasRewardsArray) {
+    const firstDisc = rewards.find((r) => r && r.type === 'discount');
+    const firstLic = rewards.find((r) => r && r.type === 'license');
+    if (firstDisc) {
+      derivedKind = 'discount';
+      derivedGame = firstDisc.game_slug || null;
+      derivedPct = firstDisc.percent_off ?? null;
+      derivedAmt = firstDisc.amount_off ?? null;
+      derivedDays = null;
+    } else if (firstLic) {
+      derivedKind = 'license';
+      derivedGame = firstLic.game_slug || null;
+      derivedPct = null;
+      derivedAmt = null;
+      derivedDays = firstLic.days ?? null;
+    } else {
+      derivedKind = 'license';
+      derivedGame = null;
+      derivedPct = null;
+      derivedAmt = null;
+      derivedDays = null;
+    }
+  }
+
+  const baseParams = {
     p_code: code,
-    p_kind: kind,
-    p_game_slug: gameSlug || null,
-    p_percent_off: percentOff,
-    p_amount_off: amountOff,
-    p_license_days: licenseDays,
+    p_kind: derivedKind,
+    p_game_slug: derivedGame,
+    p_percent_off: derivedPct,
+    p_amount_off: derivedAmt,
+    p_license_days: derivedDays,
     p_max_uses: maxUses,
     p_per_user_limit: perUserLimit,
     p_starts_at: startsAt,
     p_expires_at: expiresAt,
     p_active: active,
     p_note: note,
-  });
+  };
+
+  if (hasRewardsArray) {
+    const { data, error } = await supabase.rpc('admin_promo_save', {
+      ...baseParams,
+      p_rewards: rewards,
+    });
+    if (!error) return data;
+    const msg = String(error.message || '').toLowerCase();
+    if (msg.includes('could not find the function')) {
+      const onlyClassic = rewards.length === 1 && (rewards[0].type === 'license' || rewards[0].type === 'discount');
+      if (!onlyClassic) throw new Error('promo_rewards_migration_required');
+      const fb = await supabase.rpc('admin_promo_save', baseParams);
+      if (fb.error) throw fb.error;
+      return fb.data;
+    }
+    throw error;
+  }
+
+  const { data, error } = await supabase.rpc('admin_promo_save', baseParams);
   if (error) throw error;
   return data;
 }
@@ -1184,8 +1234,12 @@ export async function adminSaveGame({
   isAnnouncement = false, isPreorder = false, preorderBonusRu = null, preorderBonusEn = null,
   announcementMode = 'soon', announcementQuarter = 1,
   announcementYear = new Date().getFullYear(), announcementDate = null,
+  announcementQuarterEnd = null, announcementYearEnd = null, announcementDateEnd = null,
   featuresRu = [], featuresEn = [], sortOrder = 0,
 }) {
+  const mode = announcementMode || 'soon';
+  const usesRange = mode === 'quarter_range' || mode === 'date_range';
+
   const baseParams = {
     p_slug: slug,
     p_title: title,
@@ -1198,7 +1252,7 @@ export async function adminSaveGame({
     p_price_usd: priceUsd,
     p_is_published: !!isPublished,
     p_is_announcement: !!isAnnouncement,
-    p_announcement_mode: announcementMode || 'soon',
+    p_announcement_mode: mode,
     p_announcement_quarter: Number(announcementQuarter) || 1,
     p_announcement_year: Number(announcementYear) || new Date().getFullYear(),
     p_announcement_date: announcementDate || null,
@@ -1207,29 +1261,109 @@ export async function adminSaveGame({
     p_sort_order: Number(sortOrder) || 0,
   };
 
-  const { data, error } = await supabase.rpc('admin_game_save', {
+  const preorderParams = {
     ...baseParams,
     p_is_preorder: !isAnnouncement && !!isPreorder,
     p_preorder_bonus_ru: !isAnnouncement && isPreorder ? (preorderBonusRu || null) : null,
     p_preorder_bonus_en: !isAnnouncement && isPreorder ? (preorderBonusEn || null) : null,
-  });
+  };
+
+  const fullParams = {
+    ...preorderParams,
+    p_announcement_quarter_end: mode === 'quarter_range' ? (Number(announcementQuarterEnd) || 1) : null,
+    p_announcement_year_end: mode === 'quarter_range' ? (Number(announcementYearEnd) || new Date().getFullYear()) : null,
+    p_announcement_date_end: mode === 'date_range' ? (announcementDateEnd || null) : null,
+  };
+
+  const { data, error } = await supabase.rpc('admin_game_save', fullParams);
   if (!error) return data;
 
-  // Если база на 0035 и предзаказ не включён — сохраняем по старой сигнатуре,
-  // чтобы обычные правки игр работали до применения 0036.
   const msg = String(error.message || '').toLowerCase();
-  if (!isPreorder && msg.includes('could not find the function')) {
-    const legacy = await supabase.rpc('admin_game_save', baseParams);
-    if (!legacy.error) return legacy.data;
-  }
-  if (isPreorder && msg.includes('could not find the function')) {
-    throw new Error('preorder_migration_required');
+  if (msg.includes('could not find the function')) {
+    if (usesRange) throw new Error('range_migration_required');
+    const preFb = await supabase.rpc('admin_game_save', preorderParams);
+    if (!preFb.error) return preFb.data;
+    const preMsg = String(preFb.error.message || '').toLowerCase();
+    if (!isPreorder && preMsg.includes('could not find the function')) {
+      const legacy = await supabase.rpc('admin_game_save', baseParams);
+      if (!legacy.error) return legacy.data;
+    }
+    if (isPreorder && preMsg.includes('could not find the function')) {
+      throw new Error('preorder_migration_required');
+    }
+    throw preFb.error;
   }
   throw error;
 }
 
 export async function adminDeleteGame(slug) {
   const { error } = await supabase.rpc('admin_game_delete', { p_slug: slug });
+  if (error) throw error;
+}
+
+/* ── Вики CMS (студия, Byte Blaster, Hearthhold и все будущие игры) ────── */
+
+export async function listWikiArticles(scope = null) {
+  let q = supabase
+    .from('wiki_articles')
+    .select('*')
+    .eq('is_published', true)
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
+  if (scope) q = q.eq('scope', scope);
+  const { data, error } = await q;
+  if (error) return [];
+  return data || [];
+}
+
+export async function adminWikiList(scope = null) {
+  const { data, error } = await supabase.rpc('admin_wiki_list', {
+    p_scope: scope || null,
+  });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function adminWikiSave({
+  id = null,
+  scope = 'studio',
+  slug,
+  sectionAnchor = null,
+  categoryRu = null,
+  categoryEn = null,
+  titleRu,
+  titleEn = null,
+  summaryRu = null,
+  summaryEn = null,
+  bodyRu = '',
+  bodyEn = null,
+  icon = 'book',
+  sortOrder = 0,
+  isPublished = true,
+}) {
+  const { data, error } = await supabase.rpc('admin_wiki_save', {
+    p_id: id || null,
+    p_scope: String(scope || 'studio').trim().toLowerCase(),
+    p_slug: String(slug || '').trim().toLowerCase(),
+    p_section_anchor: sectionAnchor ? String(sectionAnchor).trim() : null,
+    p_category_ru: categoryRu ? String(categoryRu).trim() : null,
+    p_category_en: categoryEn ? String(categoryEn).trim() : null,
+    p_title_ru: String(titleRu || '').trim(),
+    p_title_en: titleEn ? String(titleEn).trim() : null,
+    p_summary_ru: summaryRu ? String(summaryRu).trim() : null,
+    p_summary_en: summaryEn ? String(summaryEn).trim() : null,
+    p_body_ru: String(bodyRu ?? ''),
+    p_body_en: bodyEn != null ? String(bodyEn) : null,
+    p_icon: String(icon || 'book').trim(),
+    p_sort_order: Number(sortOrder) || 0,
+    p_is_published: isPublished !== false,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminWikiDelete(id) {
+  const { error } = await supabase.rpc('admin_wiki_delete', { p_id: id });
   if (error) throw error;
 }
 
@@ -1751,6 +1885,21 @@ const ERROR_RULES = [
   { any: ['cannot_ban_admin'], ru: 'Администратора заблокировать нельзя.', en: 'An administrator cannot be blocked.' },
   { any: ['ban_reason_required'], ru: 'Укажите причину блокировки — её увидит игрок.', en: 'Give a reason for the block — the player will see it.' },
   { any: ['ban_until_past'], ru: 'Срок блокировки должен быть в будущем.', en: 'The block must end in the future.' },
+  { any: ['invalid_quarter_range'], ru: 'Конечный квартал не может быть раньше начального.', en: 'End quarter cannot be earlier than start quarter.' },
+  { any: ['invalid_date_range'], ru: 'Конечная дата выхода не может быть раньше начальной.', en: 'End release date cannot be earlier than start date.' },
+  { any: ['date_range_required'], ru: 'Укажите обе даты диапазона выхода.', en: 'Specify both start and end release dates.' },
+  { any: ['range_migration_required'],
+    ru: 'Диапазоны выхода ещё не включены в базе: примените миграцию 0038_sales_promos_wiki_ranges.sql в SQL Editor.',
+    en: 'Release ranges are not enabled in the database yet: apply migration 0038_sales_promos_wiki_ranges.sql in the SQL Editor.' },
+  { any: ['promo_rewards_migration_required'],
+    ru: 'Множественные награды промокодов ещё не включены в базе: примените миграцию 0038_sales_promos_wiki_ranges.sql в SQL Editor.',
+    en: 'Multi-reward promo codes are not enabled in the database yet: apply migration 0038_sales_promos_wiki_ranges.sql in the SQL Editor.' },
+  { any: ['promo_rewards_required'], ru: 'Добавьте хотя бы одну награду в промокод.', en: 'Add at least one reward to the promo code.' },
+  { any: ['invalid_wiki_slug'], ru: 'Код статьи (slug): латиница, цифры и дефис.', en: 'Wiki article slug: Latin letters, digits and hyphens.' },
+  { any: ['wiki_title_required'], ru: 'Укажите заголовок статьи на русском.', en: 'Enter a Russian article title.' },
+  { all: ['wiki_articles', 'does not exist'],
+    ru: 'Таблица вики ещё не создана в базе: примените миграцию 0038_sales_promos_wiki_ranges.sql в SQL Editor.',
+    en: 'Wiki table is missing in the database: apply migration 0038_sales_promos_wiki_ranges.sql in the SQL Editor.' },
 ];
 
 export function humanError(err) {

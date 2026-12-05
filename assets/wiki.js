@@ -147,13 +147,17 @@
   function treeIntoMenu() {
     var side = document.querySelector('.wiki-sidebar');
     var panel = document.getElementById('mobileNav');
-    if (!side || !panel || panel.querySelector('.wiki-tree')) return;
+    if (!side || !panel) return;
+    var prev = panel.querySelector('.wiki-tree');
+    if (prev) prev.remove();
 
     var box = document.createElement('div');
     box.className = 'wiki-tree';
-    var head = side.querySelector('.sidebar-title');
-    if (head) box.appendChild(head.cloneNode(true));
-    side.querySelectorAll('a').forEach(function (a) { box.appendChild(a.cloneNode(true)); });
+    side.childNodes.forEach(function (node) {
+      if (node.nodeType === 1 && (node.classList.contains('sidebar-title') || node.tagName === 'A')) {
+        box.appendChild(node.cloneNode(true));
+      }
+    });
     panel.appendChild(box);
   }
 
@@ -165,9 +169,6 @@
       nodes.forEach(function (n) { n.classList.add('visible'); });
       return;
     }
-    // То, что уже на экране, показываем сразу, не дожидаясь наблюдателя. В
-    // фоновой вкладке (ссылка открыта средней кнопкой) он не срабатывает до
-    // переключения на неё — и статья встречала бы читателя пустой.
     nodes.forEach(function (n) {
       var r = n.getBoundingClientRect();
       if (r.top < window.innerHeight && r.bottom > 0) n.classList.add('visible');
@@ -179,10 +180,7 @@
     nodes.forEach(function (n) { if (!n.classList.contains('visible')) obs.observe(n); });
   }
 
-  /* ── Декор ────────────────────────────────────────────────────────────
-     Точки и курсор рисуются только в «экранных» темах и только если человек
-     не просил убрать анимацию. При смене темы декор включается и гаснет без
-     перезагрузки. */
+  /* ── Декор ──────────────────────────────────────────────────────────── */
   var raf = null;
 
   function cursor() {
@@ -262,6 +260,13 @@
     treeIntoMenu();
     menu();
     reveal();
+    import('/assets/pixset-wiki-cms.js')
+      .then(function (cms) {
+        return cms.bootStudioWikiCms({
+          onDomUpdated: function () { treeIntoMenu(); reveal(); },
+        });
+      })
+      .catch(function () {});
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!still) { cursor(); particles(); }
   }

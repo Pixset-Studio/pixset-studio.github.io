@@ -465,7 +465,7 @@ import {
   getMyBadges, pinBadge, setCountryVisibility,
   requestRegionChange, cancelRegionRequest, getMyRegionRequest,
   humanError, NICKNAME_RE,
-  getWallet, getPoints, startWalletTopup,
+  getWallet, getPoints, startWalletTopup, formatPromoRewardsList,
 } from '/byte-blaster/assets/pixset-auth.js?v=822f1690';
 import {
   badgeRowHtml, badgeChipHtml, paintNickBadges, forgetNickBadges,
@@ -1087,12 +1087,15 @@ $('deleteAcc').onclick = (e) => {
 };
 
 // ── Баланс и баллы ──────────────────────────────────────────────────────
+let currentAccountUser = null;
+let accountCurrency = 'RUB';
 async function renderWallet(user) {
   let currency = 'RUB';
   try {
     const profile = await getProfile(user.id);
     if (profile.currency) currency = profile.currency;
   } catch { /* оставим RUB по умолчанию — тот же выбор, что и в других местах */ }
+  accountCurrency = currency;
 
   try {
     const [wallet, points] = await Promise.all([getWallet(), getPoints()]);
@@ -1111,6 +1114,7 @@ async function renderWallet(user) {
 
 // ── Профиль ─────────────────────────────────────────────────────────────
 async function renderProfile(user) {
+  currentAccountUser = user;
   $('mail').textContent = user.email;
   $('passUser').value = user.email || '';   // для менеджера паролей
 
@@ -1226,7 +1230,8 @@ async function redeemPromo() {
     return;
   }
 
-  if (res.kind !== 'license') {
+  const hasInstant = res.has_instant ?? (res.kind === 'license');
+  if (!hasInstant) {
     say($('promoMsg'),
         'Это код со скидкой — его надо ввести при оплате, на странице покупки.',
         'This is a discount code — enter it at checkout, on the purchase page.');
@@ -1240,14 +1245,24 @@ async function redeemPromo() {
     return;
   }
 
+  const list = Array.isArray(done.applied) && done.applied.length ? done.applied : (res.rewards || []);
+  const ruList = formatPromoRewardsList(list, catalog, accountCurrency, 'ru');
+  const enList = formatPromoRewardsList(list, catalog, accountCurrency, 'en');
   const till = done.expires_at ? fmtDate(done.expires_at) : null;
+  const noteRu = res.has_discount ? ' (скидку также можно применить при оплате)' : '';
+  const noteEn = res.has_discount ? ' (discount rewards also apply at checkout)' : '';
   say($('promoMsg'),
-      till ? 'Готово — доступ открыт до ' + till.ru + '.'
-           : 'Готово — игра открыта на вашем аккаунте навсегда.',
-      till ? 'Done — access is open until ' + till.en + '.'
-           : 'Done — the game is on your account forever.', 'ok');
+      ruList ? 'Готово: ' + ruList + noteRu + '.' : (till
+        ? 'Готово — доступ открыт до ' + till.ru + '.'
+        : 'Готово — игра открыта на вашем аккаунте навсегда.'),
+      enList ? 'Done: ' + enList + noteEn + '.' : (till
+        ? 'Done — access is open until ' + till.en + '.'
+        : 'Done — the game is on your account forever.'), 'ok');
   $('promoInput').value = '';
   await renderLibrary();
+  if (currentAccountUser) await renderWallet(currentAccountUser);
+  if (typeof renderMyBadges === 'function') await renderMyBadges();
+  paintNickBadges($('profile')).catch(() => {});
 }
 
 $('topupBtn').onclick = (e) => busy(e.currentTarget, async () => {
