@@ -1,28 +1,41 @@
 // Справочник: какие продукты и офферы заведены в кабинете Lava.
-//
-// Нужен, чтобы не угадывать LAVA_OFFER_ID: в Lava у продукта есть внутренние
-// офферы, и счёт выставляется на id оффера, а не продукта. Функция ходит в
-// Lava серверным ключом и возвращает только то, что нужно для настройки —
-// сам ключ наружу не попадает.
-//
-// Доступ только администратору: список товаров и цен посторонним не нужен.
+// Доступ только администратору.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, content-type, apikey, x-client-info, x-supabase-api-version',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Max-Age': '86400',
-};
+const DEFAULT_ORIGINS = [
+  'https://pixset-studio.github.io',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+];
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status, headers: { ...cors, 'Content-Type': 'application/json' },
-  });
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get('Origin') ?? '';
+  const extra = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const allowed = new Set([...DEFAULT_ORIGINS, ...extra]);
+  const allowOrigin = (allowed.has(origin) || /^https:\/\/[a-z0-9-]+\.run\.app$/i.test(origin))
+    ? origin
+    : DEFAULT_ORIGINS[0];
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Vary': 'Origin',
+    'Access-Control-Allow-Headers':
+      'authorization, content-type, apikey, x-client-info, x-supabase-api-version',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+  };
+}
 
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status, headers: { ...cors, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
@@ -48,10 +61,11 @@ Deno.serve(async (req) => {
     headers: { 'X-Api-Key': apiKey },
   });
   const raw = await res.json().catch(() => null);
-  if (!res.ok) return json({ error: 'lava_error', status: res.status, raw }, 502);
+  if (!res.ok) {
+    console.error('lava offers error', res.status, JSON.stringify(raw));
+    return json({ error: 'lava_error', status: res.status }, 502);
+  }
 
-  // Приводим к плоскому виду: название → офферы с ценами. Структуру ответа
-  // Lava может менять, поэтому исходный ответ отдаём рядом.
   const items = Array.isArray((raw as any)?.items) ? (raw as any).items : raw;
   const offers: unknown[] = [];
 
@@ -73,5 +87,5 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json({ ok: true, offers, raw });
+  return json({ ok: true, offers });
 });

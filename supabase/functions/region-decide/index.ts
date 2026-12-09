@@ -19,17 +19,37 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, content-type, apikey, x-client-info, x-supabase-api-version',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Max-Age': '86400',
-};
+const DEFAULT_ORIGINS = [
+  'https://pixset-studio.github.io',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+];
+
+function corsHeaders(req?: Request): Record<string, string> {
+  const origin = req?.headers.get('Origin') ?? '';
+  const extra = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const allowed = new Set([...DEFAULT_ORIGINS, ...extra]);
+  const allowOrigin = (allowed.has(origin) || /^https:\/\/[a-z0-9-]+\.run\.app$/i.test(origin))
+    ? origin
+    : DEFAULT_ORIGINS[0];
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Vary': 'Origin',
+    'Access-Control-Allow-Headers':
+      'authorization, content-type, apikey, x-client-info, x-supabase-api-version',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+  };
+}
+
+let activeCors: Record<string, string> = corsHeaders();
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
-    status, headers: { ...cors, 'Content-Type': 'application/json' },
+    status, headers: { ...activeCors, 'Content-Type': 'application/json' },
   });
 
 /** Название страны на нужном языке. Список стран полный (ISO 3166-1), поэтому
@@ -156,7 +176,8 @@ async function sendMail(to: string, subject: string, html: string) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  activeCors = corsHeaders(req);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: activeCors });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
   const auth = req.headers.get('Authorization') ?? '';

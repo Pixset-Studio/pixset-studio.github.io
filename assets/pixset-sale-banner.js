@@ -4,6 +4,7 @@
  * участвуют в этой распродаже.
  */
 import { loadSales, saleGameNames } from '/assets/pixset-sales.js';
+import { formatSaleEndDate } from '/assets/pixset-store-utils.js';
 
 const API = 'https://zyjhvuhovimorpokiwty.supabase.co';
 const KEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
@@ -33,9 +34,7 @@ function currency() {
 }
 
 function fmt(iso, l) {
-  try {
-    return new Date(iso).toLocaleDateString(l === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long' });
-  } catch { return String(iso).slice(0, 10); }
+  return formatSaleEndDate(iso, l);
 }
 
 function buyUrl(slug) {

@@ -6,7 +6,7 @@
  *
  * Не ответили — распродажи просто нет, страница показывает обычную цену.
  */
-import { STUDIO_GAME_FALLBACKS, formatSaleGameTitles } from '/byte-blaster/assets/pixset-store-utils.js';
+import { STUDIO_GAME_FALLBACKS, formatSaleGameTitles, formatSaleEndDate } from '/byte-blaster/assets/pixset-store-utils.js';
 
 const API = 'https://zyjhvuhovimorpokiwty.supabase.co';
 const KEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
@@ -70,10 +70,7 @@ export function saleOffText(sale) {
 }
 
 function fmt(iso, lang) {
-  try {
-    return new Date(iso).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB',
-      { day: 'numeric', month: 'long' });
-  } catch { return String(iso).slice(0, 10); }
+  return formatSaleEndDate(iso, lang);
 }
 
 /** Список названий всех игр/продуктов, участвующих в распродаже. */

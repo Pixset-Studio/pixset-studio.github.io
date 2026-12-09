@@ -12,27 +12,19 @@
 // Глобальная функция для виджета Telegram (должна быть доступна сразу)
 async function onTelegramAuth(user) {
   try {
-    alert('Шаг 1: Получены данные от Telegram: ' + JSON.stringify(user));
-    
     const API_URL = 'https://pixset-api.robloksosipov.workers.dev';
-    
-    alert('Шаг 2: Отправка запроса на проверку: ' + API_URL + '/api/auth/verify');
-    
     const response = await fetch(`${API_URL}/api/auth/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user })
     });
-    
+
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error('Ошибка сервера: ' + response.status + ' ' + errorText);
+      throw new Error('Ошибка проверки авторизации (' + response.status + ')');
     }
-    
+
     const data = await response.json();
-    alert('Шаг 3: Сервер ответил успешно: ' + JSON.stringify(data));
-    
-    const rawUser = data.user;
+    const rawUser = data.user || {};
     const currentUser = {
       id: rawUser.user_id ?? rawUser.id,
       username: rawUser.username || '',
@@ -40,14 +32,14 @@ async function onTelegramAuth(user) {
       plan: rawUser.plan || 'free',
       photoUrl: user.photo_url || rawUser.photoUrl || ''
     };
-    
+
     localStorage.setItem('currentUser', JSON.stringify(currentUser));
-    alert('Шаг 4: Данные сохранены. Переходим в студию...');
-    
     window.location.href = 'studio.html';
   } catch (error) {
     console.error('Auth error:', error);
-    alert('❌ ОШИБКА АВТОРИЗАЦИИ:\n' + error.message);
+    if (typeof showToast === 'function') {
+      showToast('Ошибка авторизации: ' + error.message);
+    }
   }
 }
 </script>

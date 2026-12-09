@@ -81,6 +81,32 @@
   .wk-preview table { width: 100%; border-collapse: collapse; margin: 10px 0; }
   .wk-preview th, .wk-preview td { border: 1px solid var(--line-2); padding: 6px 8px; text-align: left; }
   .wk-preview .note { padding: 8px 12px; border-left: 3px solid var(--y); background: rgba(255,212,0,.06); margin: 8px 0; }
+  .tax-kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px; margin: 12px 0 14px;
+  }
+  .tax-kpi {
+    padding: 12px 14px; border: 1px solid var(--line-2); border-radius: var(--radius);
+    background: var(--bg-2); display: flex; flex-direction: column; gap: 4px;
+  }
+  .tax-kpi span { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .04em; }
+  .tax-kpi b { font-family: var(--font-mono); font-size: 18px; color: var(--text); }
+  .tax-kpi.accent b { color: var(--y); }
+  .tax-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .tax-bar .btn { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 13px; }
+  .tax-guide {
+    border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--bg-2);
+    padding: 10px 14px; margin-bottom: 14px; font-size: 13.5px; line-height: 1.55;
+  }
+  .tax-guide summary { cursor: pointer; font-weight: 600; color: var(--y); }
+  .tax-guide ul { margin: 8px 0 0 18px; padding: 0; }
+  .tax-guide li { margin-bottom: 6px; }
+  .tax-mark-box { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .tax-mark-box input {
+    width: 128px; padding: 5px 8px; font-size: 12px; font-family: var(--font-mono);
+    background: var(--bg-2); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--radius);
+  }
+  .tax-tbl-wrap { overflow-x: auto; border: 1px solid var(--line-2); border-radius: var(--radius); }
 </style>
 <script>
 /* Тема ставится до первой отрисовки, иначе страница мигнёт чужим оформлением.
@@ -132,7 +158,6 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
         </span>
       </span>
       <a href="/players/"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-l="ru">Игроки</span><span data-l="en">Players</span></a>
-      <a href="/online/"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span data-l="ru">Онлайн</span><span data-l="en">Online</span></a>
       <a href="/store" class="cta"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span data-l="ru">Магазин</span><span data-l="en">Store</span></a>
       <a href="/admin/" aria-current="page"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-l="ru">Админка</span><span data-l="en">Admin</span></a>
       <a href="/account"><span data-account-label><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span data-l="ru">Аккаунт</span><span data-l="en">Account</span></span></a>
@@ -181,6 +206,35 @@ d.setAttribute('data-theme',t);}catch(e){d.setAttribute('data-theme','industrial
         уже есть у игрока) с пометкой, что нужен возврат.
       </p>
       <div class="rows" id="pendingOrders"></div>
+
+      <h3 data-sect="sales" style="margin-top:32px">Налоги и чеки («Мой налог» / ЮKassa)</h3>
+      <p class="dim" style="font-size:14px">
+        Учёт комиссий ЮKassa (<code style="font-family:var(--font-mono)">income_amount</code>),
+        фактических зачислений на счёт и чеков НПД (4% для самозанятых с физлиц).
+        По <b>422-ФЗ</b> налог 4% считается с <b>полной суммы оплаты покупателем</b>, а не с остатка после комиссии.
+      </p>
+      <details class="tax-guide">
+        <summary>Как включить 100% автоматическую отправку чеков в «Мой налог»</summary>
+        <ul>
+          <li><b>Способ 1 (нативный через ЮKassa, без сторонних скриптов):</b> подключите в личном кабинете ЮKassa интеграцию <b>«Чеки для самозанятых»</b> (связка с ФНС / «Мой налог») и задайте в Supabase Edge Functions секрет <code>YOOKASSA_SEND_RECEIPT=true</code>. Платёжная функция <code>payment</code> начнёт автоматически передавать данные чека, а ЮKassa сама сформирует и при возврате аннулирует чек в «Мой налог».</li>
+          <li><b>Способ 2 (внешний вебхук / n8n / Make / свой бот):</b> задайте в Supabase секреты <code>TAX_RECEIPT_WEBHOOK_URL</code> (только HTTPS) и <code>TAX_RECEIPT_WEBHOOK_SECRET</code>. После каждой оплаты и возврата <code>yookassa-webhook</code> отправит подписанный HMAC-SHA256 JSON с точными суммами <code>gross_rub</code>, <code>net_income_rub</code>, <code>provider_fee_rub</code> и <code>tax_4pct_rub</code>.</li>
+        </ul>
+      </details>
+      <div class="tax-kpis" id="taxKpis"></div>
+      <div class="tax-bar">
+        <button type="button" class="btn quiet" id="taxReloadBtn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Обновить реестр
+        </button>
+        <button type="button" class="btn quiet" id="taxCsvBtn">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Экспорт CSV для сверки
+        </button>
+        <span class="dim" id="taxNote" style="font-size:13px"></span>
+      </div>
+      <div class="tax-tbl-wrap">
+        <table class="tbl" id="taxTbl"></table>
+      </div>
 
       <h3 data-sect="sales" style="margin-top:32px">Способы получить игру</h3>
       <p class="dim" style="font-size:14px">
@@ -887,6 +941,7 @@ import {
   adminBan, adminUnban, adminListBans,
   adminPromoList, adminPromoSave, adminPromoDelete, adminPromoUses,
   adminWikiList, adminWikiSave, adminWikiDelete,
+  adminListTaxReceipts, adminMarkTaxReceipt, calculateYooKassaNetAndTax,
 } from '/assets/pixset-auth.js?v=822f1690';
 import {
   paintNickBadges, forgetNickBadges, gameIconHtml, sortableRows, nickSuggestAll,
@@ -1191,6 +1246,176 @@ async function loadPendingOrders() {
     };
   });
 }
+
+// ── Налоги и чеки («Мой налог» / ЮKassa) ─────────────────────────────────
+let taxRowsCache = [];
+
+const TAX_STATUS_LABELS = {
+  sent_yookassa: ['Чек ЮKassa', 'paid'],
+  registered:    ['В «Мой налог»', 'paid'],
+  webhook_sent:  ['Вебхук отправлен', 'paid'],
+  manual:        ['Учтён вручную', 'paid'],
+  pending:       ['Ожидает чек', 'pending'],
+  canceled:      ['Аннулирован', 'refunded'],
+  failed:        ['Ошибка отправки', 'failed'],
+};
+
+function fmtRub(kop) {
+  return (Math.round(kop || 0) / 100).toLocaleString('ru-RU', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }) + ' ₽';
+}
+
+function safeCsvCell(v) {
+  let s = String(v ?? '').replace(/\r?\n/g, ' ');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+async function loadTaxReceipts() {
+  const kpiBox = $('taxKpis');
+  const tbl = $('taxTbl');
+  const note = $('taxNote');
+  let rows = [];
+  try {
+    rows = await adminListTaxReceipts(250);
+  } catch (err) {
+    taxRowsCache = [];
+    kpiBox.innerHTML = '';
+    tbl.innerHTML = `<tr><td class="empty">Реестр чеков будет доступен после применения SQL-миграции <code>0039_auto_fulfill_security_tax.sql</code> (${esc(humanError(err))}).</td></tr>`;
+    note.textContent = '';
+    return;
+  }
+
+  taxRowsCache = rows;
+  let sumGross = 0;
+  let sumFee = 0;
+  let sumNet = 0;
+  let sumTax = 0;
+  let sumAfterTax = 0;
+  let estCount = 0;
+  let paidCount = 0;
+
+  const enriched = rows.map((r) => {
+    const calc = calculateYooKassaNetAndTax(r.gross_amount, r.net_income_amount);
+    const isCanceled = r.order_status === 'refunded' || r.receipt_status === 'canceled';
+    if (!isCanceled && (r.currency || 'RUB') === 'RUB') {
+      paidCount += 1;
+      sumGross += calc.grossKop;
+      sumFee += calc.feeKop;
+      sumNet += calc.netKop;
+      sumTax += calc.taxKop;
+      sumAfterTax += calc.netAfterTaxKop;
+      if (calc.isFeeEstimated) estCount += 1;
+    }
+    return { ...r, calc, isCanceled };
+  });
+
+  kpiBox.innerHTML = `
+    <div class="tax-kpi"><span>Выручка (база НПД)</span><b>${esc(fmtRub(sumGross))}</b></div>
+    <div class="tax-kpi"><span>Комиссия ЮKassa</span><b>${esc(fmtRub(sumFee))}</b></div>
+    <div class="tax-kpi"><span>На счёт (нетто)</span><b>${esc(fmtRub(sumNet))}</b></div>
+    <div class="tax-kpi"><span>Налог НПД 4%</span><b>${esc(fmtRub(sumTax))}</b></div>
+    <div class="tax-kpi accent"><span>Чистыми после налога</span><b>${esc(fmtRub(sumAfterTax))}</b></div>
+  `;
+
+  note.textContent = paidCount
+    ? `Учтено оплат: ${paidCount}` + (estCount ? ` (у ${estCount} старых заказов комиссия оценена как ~3.5%, новые берутся точно из income_amount ЮKassa)` : ' · точные суммы income_amount из ЮKassa')
+    : 'Оплаченных заказов в RUB пока нет.';
+
+  tbl.innerHTML = enriched.length
+    ? '<tr><th>Дата</th><th>Покупатель / Назначение</th><th>Оплатил (НПД)</th><th>Комиссия</th><th>На счёт</th><th>НПД 4%</th><th>Чек</th><th></th></tr>' +
+      enriched.map((r) => {
+        const [stText, stCls] = TAX_STATUS_LABELS[r.receipt_status] || [r.receipt_status || 'pending', 'pending'];
+        const safeUrl = r.fns_receipt_url && /^https:\/\//i.test(r.fns_receipt_url) ? r.fns_receipt_url : '';
+        const receiptMeta = r.fns_receipt_id
+          ? (safeUrl
+              ? `<br><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" class="mono" style="font-size:11px">${esc(r.fns_receipt_id)}</a>`
+              : `<br><span class="dim mono" style="font-size:11px">${esc(r.fns_receipt_id)}</span>`)
+          : '';
+        const feeHint = r.calc.isFeeEstimated ? ' <span class="dim" style="font-size:11px">~3.5%</span>' : '';
+        const canMark = !r.isCanceled && r.receipt_status !== 'registered' && r.receipt_status !== 'sent_yookassa';
+        return `
+          <tr>
+            <td style="white-space:nowrap">${esc(day(r.paid_at || r.created_at))}</td>
+            <td>
+              <div>${esc(r.description || r.game_slug || 'Заказ')}</div>
+              <div class="dim" style="font-size:12px">${esc(r.buyer_email || '—')}${r.is_preorder ? ' · предзаказ' : ''}</div>
+            </td>
+            <td style="white-space:nowrap">${esc(fmtRub(r.calc.grossKop))}</td>
+            <td style="white-space:nowrap">${esc(fmtRub(r.calc.feeKop))}${feeHint}</td>
+            <td style="white-space:nowrap">${esc(fmtRub(r.calc.netKop))}</td>
+            <td style="white-space:nowrap">${r.isCanceled ? '—' : esc(fmtRub(r.calc.taxKop))}</td>
+            <td style="white-space:nowrap"><span class="st ${stCls}">${esc(stText)}</span>${receiptMeta}</td>
+            <td style="white-space:nowrap">${canMark
+              ? `<div class="tax-mark-box">
+                   <input type="text" data-tax-id="${esc(r.order_id)}" placeholder="№ чека (опц.)" maxlength="64">
+                   <button type="button" class="btn quiet" data-tax-mark="${esc(r.order_id)}">Чек готов</button>
+                 </div>`
+              : ''}</td>
+          </tr>`;
+      }).join('')
+    : '<tr><td class="empty">Оплаченных заказов для реестра «Мой налог» пока нет</td></tr>';
+
+  tbl.querySelectorAll('[data-tax-mark]').forEach((btn) => {
+    btn.onclick = async () => {
+      const id = btn.dataset.taxMark;
+      const inp = tbl.querySelector(`[data-tax-id="${CSS.escape(id)}"]`);
+      const fnsId = inp ? inp.value.trim() : '';
+      btn.disabled = true;
+      try {
+        await adminMarkTaxReceipt(id, 'registered', fnsId || null, null);
+        say('Статус чека обновлён: зарегистрирован в «Мой налог».', 'ok');
+        await loadTaxReceipts();
+      } catch (err) {
+        say(humanError(err));
+        btn.disabled = false;
+      }
+    };
+  });
+}
+
+$('taxReloadBtn').onclick = () => loadTaxReceipts();
+$('taxCsvBtn').onclick = () => {
+  if (!taxRowsCache.length) { say('Нет данных для экспорта.'); return; }
+  const head = [
+    'Дата оплаты', 'ID заказа', 'ID платежа ЮKassa', 'Email покупателя',
+    'Назначение', 'Статус заказа', 'Оплачено (брутто, база НПД), RUB',
+    'Комиссия ЮKassa, RUB', 'Зачислено на счёт (нетто), RUB', 'Оценочная комиссия',
+    'Налог НПД 4% (от брутто), RUB', 'Чистыми после налога, RUB',
+    'Статус чека', 'ID чека ФНС', 'Ссылка на чек ФНС',
+  ];
+  const lines = [head.map(safeCsvCell).join(';')];
+  for (const r of taxRowsCache) {
+    const c = calculateYooKassaNetAndTax(r.gross_amount, r.net_income_amount);
+    const isCanceled = r.order_status === 'refunded' || r.receipt_status === 'canceled';
+    lines.push([
+      (r.paid_at || r.created_at || '').slice(0, 19).replace('T', ' '),
+      r.order_id,
+      r.provider_payment_id || '',
+      r.buyer_email || '',
+      r.description || '',
+      r.order_status || '',
+      (c.grossKop / 100).toFixed(2),
+      (c.feeKop / 100).toFixed(2),
+      (c.netKop / 100).toFixed(2),
+      c.isFeeEstimated ? 'да (~3.5%)' : 'нет (факт)',
+      isCanceled ? '0.00' : (c.taxKop / 100).toFixed(2),
+      isCanceled ? '0.00' : (c.netAfterTaxKop / 100).toFixed(2),
+      r.receipt_status || '',
+      r.fns_receipt_id || '',
+      r.fns_receipt_url || '',
+    ].map(safeCsvCell).join(';'));
+  }
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pixset-moy-nalog-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
 
 // ── Сборки ──────────────────────────────────────────────────────────────
 const mb = (bytes) => bytes ? (bytes / 1048576).toFixed(1) + ' МБ' : '—';
@@ -3135,7 +3360,7 @@ async function refresh() {
   await Promise.all([
     loadAdminGames(), loadGameTabsAdmin(),
     loadOrders(), loadPlayers(), loadEvents(),
-    loadPayToggle(), loadPayAutoToggle(), loadPendingOrders(),
+    loadPayToggle(), loadPayAutoToggle(), loadPendingOrders(), loadTaxReceipts(),
     loadChannels(), loadReleases(), loadAnnouncements(),
     loadBadges(), loadRegionRequests(), loadBans(), loadPromos(), loadSalesAdmin(),
     loadWikiAdmin(),

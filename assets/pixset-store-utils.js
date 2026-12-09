@@ -514,3 +514,72 @@ export function formatPromoRewardsList(rewards, titlesMap = null, currency = 'RU
     return null;
   }).filter(Boolean);
 }
+
+/**
+ * Форматирует дату окончания распродажи с обязательным указанием года:
+ *   - RU: «5 марта 2027 года» (для формулировки «до 5 марта 2027 года»)
+ *   - EN: «March 5, 2027» (для формулировки «until March 5, 2027»)
+ */
+export function formatSaleEndDate(iso, lang = 'ru') {
+  if (!iso) return '';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  const en = lang === 'en';
+  if (en) {
+    return new Intl.DateTimeFormat('en-US', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(dt);
+  }
+  const formatted = new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(dt);
+  return formatted.replace(/\s*г\.?$/, '') + ' года';
+}
+
+/**
+ * Проверяет, что параметр ?next= указывает строго на относительный путь
+ * внутри текущего сайта (защита от open redirect, включая /\\evil.com).
+ */
+export function isSafeNextPath(raw) {
+  const s = String(raw ?? '');
+  if (!s || !/^\/(?![/\\])[^\x00-\x1f]*$/.test(s)) return false;
+  try {
+    const u = new URL(s, 'https://pixset.local');
+    return u.origin === 'https://pixset.local';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Рассчитывает комиссию ЮKassa, чистую сумму к зачислению и налог НПД 4%
+ * («Мой налог»). По ст. 8 422-ФЗ налог НПД рассчитывается с полной суммы
+ * оплаты покупателем (grossKop), а не после вычета комиссии платёжной системы.
+ */
+export function calculateYooKassaNetAndTax(grossKop, netIncomeKop = null, opts = {}) {
+  const gross = Math.max(0, Math.round(Number(grossKop) || 0));
+  const taxRate = Number.isFinite(opts.taxRate) ? opts.taxRate : 0.04;
+  const estFeeRate = Number.isFinite(opts.estimatedFeeRate) ? opts.estimatedFeeRate : 0.035;
+  const hasActualNet = netIncomeKop !== null && netIncomeKop !== undefined && Number.isFinite(Number(netIncomeKop));
+  const net = hasActualNet
+    ? Math.max(0, Math.round(Number(netIncomeKop)))
+    : Math.max(0, gross - Math.round(gross * estFeeRate));
+  const fee = Math.max(0, gross - net);
+  const tax = Math.round(gross * taxRate);
+  const netAfterTax = Math.max(0, net - tax);
+  return {
+    grossKop: gross,
+    netKop: net,
+    feeKop: fee,
+    isFeeEstimated: !hasActualNet,
+    taxKop: tax,
+    netAfterTaxKop: netAfterTax,
+  };
+}
+

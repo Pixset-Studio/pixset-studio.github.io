@@ -70,7 +70,6 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
         </span>
       </span>
       <a href="/players/"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-l="ru">Игроки</span><span data-l="en">Players</span></a>
-      <a href="/online/"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span data-l="ru">Онлайн</span><span data-l="en">Online</span></a>
       <a href="/store" class="cta"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span data-l="ru">Магазин</span><span data-l="en">Store</span></a>
       <a href="/account" aria-current="page"><span data-account-label><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span data-l="ru">Аккаунт</span><span data-l="en">Account</span></span></a>
     </nav>
@@ -89,7 +88,6 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
     </span>
   </span>
   <a href="/players/"><span class="mob-ico-wrap"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-l="ru">Игроки</span><span data-l="en">Players</span></span></a>
-  <a href="/online/"><span class="mob-ico-wrap"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span data-l="ru">Онлайн</span><span data-l="en">Online</span></span></a>
   <a href="/store"><span class="mob-ico-wrap"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span data-l="ru">Магазин</span><span data-l="en">Store</span></span></a>
   <a href="/account"><span class="mob-ico-wrap" data-account-label><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span data-l="ru">Аккаунт</span><span data-l="en">Account</span></span></a>
 </div>
@@ -1570,8 +1568,11 @@ let recovery = false;
 
 function returnTo() {
   const next = new URLSearchParams(location.search).get('next');
-  if (!next || !next.startsWith('/') || next.startsWith('//')) return null;
-  return next;
+  if (!next || !/^\/(?![/\\])[^\x00-\x1f]*$/.test(next)) return null;
+  try {
+    const u = new URL(next, location.origin);
+    return u.origin === location.origin ? (u.pathname + u.search + u.hash) : null;
+  } catch { return null; }
 }
 
 /* ── Блокировка ─────────────────────────────────────────────────────────

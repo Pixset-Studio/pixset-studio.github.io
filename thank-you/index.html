@@ -143,7 +143,7 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
 // него своя страница на его собственном сайте (byte-blaster/thank-you/);
 // здесь — любая другая игра каталога, поэтому название и ссылка берутся из
 // games по game_slug заказа, а не зашиты в текст.
-import { getSession, getOrder, getEntitlements, getGames, walletTopupLanded, formatReleaseWindow } from '/assets/pixset-auth.js?v=822f1690';
+import { getSession, getOrder, getEntitlements, getGames, walletTopupLanded, formatReleaseWindow, verifyOrderPayment } from '/assets/pixset-auth.js?v=822f1690';
 
 const $ = (id) => document.getElementById(id);
 const show = (id) => { $(id).hidden = false; };
@@ -174,8 +174,14 @@ function empty(titleRu, titleEn, textRu, textEn) {
   const started = Date.now();
   const TIMEOUT_MS = 45000;
   let warnedLong = false;
+  let lastVerifyAt = 0;
 
   async function poll() {
+    if (Date.now() - lastVerifyAt > 6000) {
+      lastVerifyAt = Date.now();
+      await verifyOrderPayment(orderId).catch(() => null);
+    }
+
     let order;
     try { order = await getOrder(orderId); }
     catch (e) { empty(); return; }
@@ -237,8 +243,8 @@ function empty(titleRu, titleEn, textRu, textEn) {
             const relRu = isPre ? esc(formatReleaseWindow(game, 'ru')) : '';
             const relEn = isPre ? esc(formatReleaseWindow(game, 'en')) : '';
             $('tyDoneText').innerHTML = isPre
-              ? `<span data-l="ru">Предзаказ «${safeTitle}» закреплён за вашим аккаунтом (ожидаемый выход: ${relRu}). Игра откроется автоматически в день релиза, а фирменная тема уже доступна в настройках аккаунта.</span>`
-                + `<span data-l="en">Your “${safeTitle}” pre-order is attached to your account (expected release: ${relEn}). The game unlocks automatically on launch day, and any game theme is already available in account settings.</span>`
+              ? `<span data-l="ru">Предзаказ «${safeTitle}» оформлен — постоянная лицензия уже выдана и активирована на вашем аккаунте (ожидаемый выход: ${relRu}). В день релиза сборки откроются автоматически, а фирменная тема уже доступна в настройках аккаунта.</span>`
+                + `<span data-l="en">Your “${safeTitle}” pre-order is confirmed — your permanent licence is already issued and active on your account (expected release: ${relEn}). Release builds unlock automatically on launch day, and any game theme is already available in account settings.</span>`
               : `<span data-l="ru">«${safeTitle}» открыта на вашем аккаунте — на всех устройствах, где вы вошли.</span>`
                 + `<span data-l="en">“${safeTitle}” is unlocked on your account — on every device where you're signed in.</span>`;
             const safeHref = game.page_url && (/^\/[^/]/.test(game.page_url) || /^https:\/\//i.test(game.page_url))

@@ -118,7 +118,13 @@
 
   function until(iso, lang) {
     try {
-      return new Date(iso).toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long' });
+      var dt = new Date(iso);
+      if (isNaN(dt.getTime())) return String(iso).slice(0, 10);
+      if (lang === 'en') {
+        return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(dt);
+      }
+      var formatted = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(dt);
+      return formatted.replace(/\s*г\.?$/, '') + ' года';
     } catch (e) { return String(iso).slice(0, 10); }
   }
 

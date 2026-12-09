@@ -44,7 +44,6 @@ window.PIXSET_ACCOUNT_URL = '/byte-blaster/account/';
       <a href="/byte-blaster/wiki/"><span data-l="ru">ВИКИ</span><span data-l="en">WIKI</span></a>
       <a href="/byte-blaster/leaderboard/"><span data-l="ru">РЕКОРДЫ</span><span data-l="en">RECORDS</span></a>
       <a href="/byte-blaster/players/"><span data-l="ru">ИГРОКИ</span><span data-l="en">PLAYERS</span></a>
-      <a href="/byte-blaster/status/"><span data-l="ru">СЕРВЕРЫ</span><span data-l="en">STATUS</span></a>
       <a href="/byte-blaster/download/"><span data-l="ru">СКАЧАТЬ</span><span data-l="en">DOWNLOAD</span></a>
       <a href="/byte-blaster/updates/"><span data-l="ru">ОБНОВЛЕНИЯ</span><span data-l="en">UPDATES</span></a>
       <a href="/byte-blaster/music/"><span data-l="ru">МУЗЫКА</span><span data-l="en">MUSIC</span></a>
@@ -1398,8 +1397,11 @@ supabase.auth.onAuthStateChange((event, session) => {
 // пути внутри сайта — с чужим адресом это была бы открытая переадресация.
 function returnTo() {
   const next = new URLSearchParams(location.search).get('next');
-  if (!next || !next.startsWith('/') || next.startsWith('//')) return null;
-  return next;
+  if (!next || !/^\/(?![/\\])[^\x00-\x1f]*$/.test(next)) return null;
+  try {
+    const u = new URL(next, location.origin);
+    return u.origin === location.origin ? (u.pathname + u.search + u.hash) : null;
+  } catch { return null; }
 }
 
 const { data: { session } } = await supabase.auth.getSession();

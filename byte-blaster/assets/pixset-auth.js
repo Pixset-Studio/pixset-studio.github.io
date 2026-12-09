@@ -9,6 +9,7 @@ import {
   STUDIO_GAME_FALLBACKS, mergeStudioGames, getCheckoutReturnPath,
   parseBoolFlag, isHearthholdWebOpen, resolveHearthholdPageState,
   renderSafeWikiMarkdown, formatSaleGameTitles, formatPromoRewardsList,
+  formatSaleEndDate, isSafeNextPath, calculateYooKassaNetAndTax,
 } from './pixset-store-utils.js';
 export {
   formatPrice, formatAnnouncement, formatReleaseWindow,
@@ -16,6 +17,7 @@ export {
   STUDIO_GAME_FALLBACKS, mergeStudioGames, getCheckoutReturnPath,
   parseBoolFlag, isHearthholdWebOpen, resolveHearthholdPageState,
   renderSafeWikiMarkdown, formatSaleGameTitles, formatPromoRewardsList,
+  formatSaleEndDate, isSafeNextPath, calculateYooKassaNetAndTax,
 };
 
 export const SUPABASE_URL = 'https://zyjhvuhovimorpokiwty.supabase.co';
@@ -661,7 +663,7 @@ export async function hasPaidPendingOrder(gameSlug) {
 export async function getOrder(orderId) {
   const extended = await supabase
     .from('orders')
-    .select('id, kind, game_slug, amount, amount_full, currency, status, paid_at, is_preorder')
+    .select('id, kind, game_slug, amount, amount_full, currency, status, paid_at, handled_at, is_preorder')
     .eq('id', orderId)
     .maybeSingle();
   if (!extended.error) return extended.data;
@@ -672,6 +674,27 @@ export async function getOrder(orderId) {
     .maybeSingle();
   if (error) throw error;
   return data;
+}
+
+export async function verifyOrderPayment(orderId) {
+  if (!orderId) return null;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/payment`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_KEY,
+      },
+      body: JSON.stringify({ action: 'verify', order_id: orderId }),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
 }
 
 /* ── Промокоды ─────────────────────────────────────────────────────────── */
@@ -1106,6 +1129,22 @@ export async function adminListPaymentEvents() {
 
 export async function adminMarkPaid(orderId) {
   const { error } = await supabase.rpc('admin_mark_paid', { p_order_id: orderId });
+  if (error) throw error;
+}
+
+export async function adminListTaxReceipts(limit = 200) {
+  const { data, error } = await supabase.rpc('admin_list_tax_receipts', { p_limit: limit });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function adminMarkTaxReceipt(orderId, status, fnsId = null, fnsUrl = null) {
+  const { error } = await supabase.rpc('admin_mark_tax_receipt', {
+    p_order_id: orderId,
+    p_status: status,
+    p_fns_id: fnsId || null,
+    p_fns_url: fnsUrl || null,
+  });
   if (error) throw error;
 }
 

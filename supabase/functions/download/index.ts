@@ -1,12 +1,12 @@
-// Выдаёт ссылку на скачивание сборки — только владельцу лицензии.
+// Выдаёт ссылку на скачивание сборки — только владельцу активной лицензии.
 //
 // Прямых ссылок на файлы не существует: бакет приватный, а эта функция
 // создаёт подписанную ссылку на 10 минут. Утёкшая ссылка протухает сама,
 // а каждая выдача попадает в журнал — видно, кто и сколько качает.
 //
-// Полностью защитить дистрибутив нельзя: скачавший может перевыложить файл.
-// Задача скромнее и достижимее — не раздавать вечные прямые ссылки и знать,
-// через чей аккаунт идёт слив.
+// Безопасность:
+//   • Проверяется активная блокировка аккаунта (profiles.banned_at / banned_until).
+//   • Проверяется срок действия временной лицензии (expires_at IS NULL OR expires_at > now()).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -60,10 +60,21 @@ Deno.serve(async (req) => {
   const platform = body.platform;
   if (!gameSlug || !platform) return json({ error: 'bad_request' }, 400);
 
-  // 1. Лицензия. Без неё сборка не выдаётся, даже если игрок знает адрес.
+  // 1. Лицензия и блокировка. Истёкшие временные лицензии и заблокированные
+  //    аккаунты не должны получать подписанные ссылки на сборки.
+  const nowIso = new Date().toISOString();
+  const { data: profile } = await admin
+    .from('profiles').select('banned_at, banned_until')
+    .eq('id', user.id).maybeSingle();
+  if (profile?.banned_at && (!profile.banned_until || new Date(profile.banned_until).getTime() > Date.now())) {
+    return json({ error: 'account_banned' }, 403);
+  }
+
   const { data: license } = await admin
     .from('licenses').select('id')
-    .eq('user_id', user.id).eq('game_slug', gameSlug).is('revoked_at', null)
+    .eq('user_id', user.id).eq('game_slug', gameSlug)
+    .is('revoked_at', null)
+    .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
     .maybeSingle();
   if (!license) return json({ error: 'no_license' }, 403);
 
@@ -128,7 +139,6 @@ Deno.serve(async (req) => {
 
   return json({
     ok: true,
-    // url — для одной части; старые клиенты продолжат работать как раньше.
     url: urls[0],
     urls,
     parts,

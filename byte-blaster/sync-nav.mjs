@@ -25,7 +25,6 @@ const ITEMS = [
   { href: B + 'wiki/',      ru: 'ВИКИ',       en: 'WIKI' },
   { href: B + 'leaderboard/', ru: 'РЕКОРДЫ',  en: 'RECORDS' },
   { href: B + 'players/',   ru: 'ИГРОКИ',     en: 'PLAYERS' },
-  { href: B + 'status/',    ru: 'СЕРВЕРЫ',    en: 'STATUS' },
   { href: B + 'download/',  ru: 'СКАЧАТЬ',    en: 'DOWNLOAD' },
   { href: B + 'updates/',   ru: 'ОБНОВЛЕНИЯ', en: 'UPDATES' },
   { href: B + 'music/',     ru: 'МУЗЫКА',     en: 'MUSIC' },

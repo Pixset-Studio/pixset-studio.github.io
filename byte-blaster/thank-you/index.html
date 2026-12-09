@@ -82,12 +82,12 @@ window.PIXSET_ACCOUNT_URL = '/byte-blaster/account/';
       <div id="tyDone" hidden>
         <div class="icon ok">✓</div>
         <h1 style="font-size:clamp(16px,4vw,24px)"><span data-l="ru">Спасибо за покупку!</span><span data-l="en">Thank you for your purchase!</span></h1>
-        <p class="lead dim">
+        <p class="lead dim" id="tyDoneText">
           <span data-l="ru">Byte Blaster открыт на вашем аккаунте — на всех устройствах, где вы вошли.</span>
           <span data-l="en">Byte Blaster is unlocked on your account — on every device where you're signed in.</span>
         </p>
         <div class="btns">
-          <a class="btn primary" href="/byte-blaster/download/"><span data-l="ru">⬇ СКАЧАТЬ ИГРУ</span><span data-l="en">⬇ DOWNLOAD THE GAME</span></a>
+          <a class="btn primary" id="tyGameLink" href="/byte-blaster/download/"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span data-l="ru">СКАЧАТЬ ИГРУ</span><span data-l="en">DOWNLOAD THE GAME</span></a>
           <a class="btn" href="/byte-blaster/account/"><span data-l="ru">В АККАУНТ</span><span data-l="en">GO TO ACCOUNT</span></a>
         </div>
       </div>
@@ -138,7 +138,7 @@ window.PIXSET_ACCOUNT_URL = '/byte-blaster/account/';
 // return_url при создании платежа; сам заказ читается через RLS ("own
 // orders" в 0001_accounts.sql), так что чужой заказ здесь просто не найдётся,
 // сколько бы ни подставляли чужой id.
-import { getSession, getOrder, getEntitlements, walletTopupLanded } from '/byte-blaster/assets/pixset-auth.js?v=822f1690';
+import { getSession, getOrder, getEntitlements, walletTopupLanded, verifyOrderPayment } from '/byte-blaster/assets/pixset-auth.js?v=822f1690';
 
 const $ = (id) => document.getElementById(id);
 const show = (id) => { $(id).hidden = false; };
@@ -169,8 +169,14 @@ function empty(titleRu, titleEn, textRu, textEn) {
   const started = Date.now();
   const TIMEOUT_MS = 45000;   // после этого перестаём опрашивать сами — см. tyWaitingLong
   let warnedLong = false;
+  let lastVerifyAt = 0;
 
   async function poll() {
+    if (Date.now() - lastVerifyAt > 6000) {
+      lastVerifyAt = Date.now();
+      await verifyOrderPayment(orderId).catch(() => null);
+    }
+
     let order;
     try { order = await getOrder(orderId); }
     catch (e) { empty(); return; }
