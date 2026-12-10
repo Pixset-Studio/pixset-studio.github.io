@@ -135,6 +135,7 @@
         </div>
 
         <div id="guestBackupSlot" style="margin-top:26px"></div>
+        <div id="guestAchievementsSlot" style="margin-top:26px"></div>
       </div>
 
       <!-- ── Подтверждение кодом из письма ──────────────────────────────── -->
@@ -264,6 +265,16 @@
             </div>
 
             <div id="savesDiskSlot"></div>
+
+            <!-- 2.5. Достижения Hearthhold -->
+            <h3 data-sect="achievements" data-sect-title="ДОСТИЖЕНИЯ" data-sect-title-en="ACHIEVEMENTS">
+              <span data-l="ru">Достижения Hearthhold</span><span data-l="en">Hearthhold Achievements</span>
+            </h3>
+            <p class="dim" style="font-size:14px;margin-bottom:14px">
+              <span data-l="ru">Все 100 достижений (по 20 в каждой категории: бронза, серебро и золото). Прогресс с этого устройства объединяется с облаком Pixset Studio без потери наград.</span>
+              <span data-l="en">All 100 achievements (20 per category across Bronze, Silver, and Gold tiers). Local progress merges additively with Pixset Studio Cloud.</span>
+            </p>
+            <div id="achievementsTabSlot"></div>
 
             <!-- 3. Игры, баланс, промокоды и покупки -->
             <h3 data-sect="games" data-sect-title="ИГРЫ" data-sect-title-en="GAMES">
@@ -498,6 +509,14 @@
         </div>
       </div>
 
+      <!-- Единый блок 100 достижений (переносится в гостя или во вкладку «Достижения») -->
+      <div id="hhAchievementsWrap" hidden>
+        <div class="panel wide" id="hhAchievementsCard">
+          <h3 id="hhAchGuestHeading"><span data-l="ru">ДОСТИЖЕНИЯ HEARTHHOLD</span><span data-l="en">HEARTHHOLD ACHIEVEMENTS</span></h3>
+          <div id="hhAchievementsMount"></div>
+        </div>
+      </div>
+
     </div>
   </section>
 </main>
@@ -521,6 +540,7 @@
 </footer>
 
 <script src="../assets/site.js"></script>
+<script src="../assets/hh-achievements.js"></script>
 <script src="/assets/pixset-me.js?v=822f1690"></script>
 <script type="module">
 import {
@@ -647,10 +667,13 @@ function collectAllBackups() {
   return out;
 }
 
+const KEY_ACHIEVEMENTS = (window.HearthholdAchievements && window.HearthholdAchievements.KEY) || 'hh_achievements_v1';
+
 function applyCloudSaves(data) {
   if (!data || typeof data !== 'object') return 0;
   const entries = Object.keys(data).filter((k) => isHearthholdCloudKey(k) && typeof data[k] === 'string');
   if (!entries.length) return 0;
+  const prevAchRaw = localStorage.getItem(KEY_ACHIEVEMENTS);
   const toRemove = [];
   for (let i = 0; i < localStorage.length; i++) {
     const ek = localStorage.key(i);
@@ -658,11 +681,24 @@ function applyCloudSaves(data) {
   }
   toRemove.forEach((k) => localStorage.removeItem(k));
   let restored = 0;
+  let mergedAchDone = false;
   entries.forEach((k) => {
     if (k === KEY_PORTABLE_PREFS) { mergePortableSettings(data[k]); return; }
+    if (k === KEY_ACHIEVEMENTS) {
+      mergedAchDone = true;
+      const merged = window.HearthholdAchievements && window.HearthholdAchievements.mergeJson
+        ? window.HearthholdAchievements.mergeJson(prevAchRaw, data[k])
+        : data[k];
+      if (merged != null) localStorage.setItem(KEY_ACHIEVEMENTS, merged);
+      restored++;
+      return;
+    }
     localStorage.setItem(k, data[k]);
     restored++;
   });
+  if (!mergedAchDone && prevAchRaw) {
+    localStorage.setItem(KEY_ACHIEVEMENTS, prevAchRaw);
+  }
   return restored;
 }
 
@@ -693,6 +729,9 @@ function buildLocalStatsSnapshot() {
   });
   const sec = Number(localStorage.getItem(KEY_PLAYTIME_SEC) || 0);
   const playtimeMin = Number.isFinite(sec) && sec > 0 ? Math.floor(sec / 60) : 0;
+  const achSum = window.HearthholdAchievements && window.HearthholdAchievements.buildSummaryCounts
+    ? window.HearthholdAchievements.buildSummaryCounts(localStorage)
+    : { unlockedCount: 0, totalCount: 100, achTimes: {} };
   return {
     saves: slots.length,
     bestPopulation: bestPop,
@@ -703,20 +742,36 @@ function buildLocalStatsSnapshot() {
     score: bestScore,
     latestVillage: (latest && latest.name) || '',
     latestWorldType: (latest && latest.worldType) || '',
+    ach: achSum.unlockedCount,
+    achMax: achSum.totalCount,
+    achTimes: achSum.achTimes,
   };
+}
+
+let achShowcaseCtl = null;
+function refreshAchievementsShowcase() {
+  const host = $('hhAchievementsMount');
+  if (!host || !window.HearthholdAchievements || !window.HearthholdAchievements.mountShowcase) return;
+  if (!achShowcaseCtl) {
+    achShowcaseCtl = window.HearthholdAchievements.mountShowcase(host, {
+      atlasUrl: '../assets/achievements-atlas.webp',
+    });
+  } else {
+    achShowcaseCtl.refresh();
+  }
 }
 
 function paintStatsSummary() {
   const st = buildLocalStatsSnapshot();
-  if (!st.saves && !st.playtime) {
+  if (!st.saves && !st.playtime && !st.ach) {
     $('statsMeta').textContent = L(
-      'Создайте поселение в игре, чтобы на устройстве появилась статистика для профиля.',
-      'Found a settlement in-game to populate profile statistics.');
+      'Создайте поселение в игре, чтобы на устройстве появилась статистика и достижения для профиля.',
+      'Found a settlement in-game to populate profile statistics and achievements.');
     return;
   }
   $('statsMeta').textContent = L(
-    `Поселений: ${st.saves} · Лучший день: ${st.bestDay} · Макс. жителей: ${st.bestPopulation} · Очки: ${st.score}${st.playtime ? ` · В игре: ${st.playtime} мин` : ''}`,
-    `Settlements: ${st.saves} · Best day: ${st.bestDay} · Max pop: ${st.bestPopulation} · Score: ${st.score}${st.playtime ? ` · Playtime: ${st.playtime}m` : ''}`);
+    `Поселений: ${st.saves} · Лучший день: ${st.bestDay} · Макс. жителей: ${st.bestPopulation} · Достижения: ${st.ach}/${st.achMax} · Очки: ${st.score}${st.playtime ? ` · В игре: ${st.playtime} мин` : ''}`,
+    `Settlements: ${st.saves} · Best day: ${st.bestDay} · Max pop: ${st.bestPopulation} · Achievements: ${st.ach}/${st.achMax} · Score: ${st.score}${st.playtime ? ` · Playtime: ${st.playtime}m` : ''}`);
 }
 
 function placeLocalBackupCard(signedIn) {
@@ -727,6 +782,17 @@ function placeLocalBackupCard(signedIn) {
     // Внутри профиля дополнительная внешняя .panel не нужна: выравниваем как вложенный блок
     card.style.marginTop = signedIn ? '0' : '26px';
   }
+  const achCard = $('hhAchievementsCard');
+  const achTarget = signedIn ? $('achievementsTabSlot') : $('guestAchievementsSlot');
+  if (achCard && achTarget) {
+    achTarget.appendChild(achCard);
+    achCard.classList.toggle('panel', !signedIn);
+    achCard.classList.toggle('wide', !signedIn);
+    const achHead = $('hhAchGuestHeading');
+    if (achHead) achHead.hidden = !!signedIn;
+    achCard.style.marginTop = '0';
+  }
+  refreshAchievementsShowcase();
 }
 
 $('exportSaveBtn').onclick = () => {
@@ -753,11 +819,17 @@ $('importSaveFile').onchange = () => {
       let restored = 0;
       Object.keys(data).forEach((k) => {
         if ((k.startsWith('hearthhold:') || k.startsWith('hearthhold_') || k.startsWith('hh_')) && typeof data[k] === 'string') {
-          localStorage.setItem(k, data[k]);
+          if (k === KEY_ACHIEVEMENTS && window.HearthholdAchievements && window.HearthholdAchievements.mergeJson) {
+            const merged = window.HearthholdAchievements.mergeJson(localStorage.getItem(KEY_ACHIEVEMENTS), data[k]);
+            if (merged != null) localStorage.setItem(KEY_ACHIEVEMENTS, merged);
+          } else {
+            localStorage.setItem(k, data[k]);
+          }
           restored++;
         }
       });
       paintStatsSummary();
+      refreshAchievementsShowcase();
       say($('saveMsg'), L(`Восстановлено ключей сохранений: ${restored}.`, `Restored ${restored} save keys.`), 'ok');
     } catch {
       say($('saveMsg'), L('Некорректный файл резервной копии JSON.', 'Invalid JSON backup file.'));
@@ -859,6 +931,7 @@ $('cloudPullBtn').onclick = () => busy($('cloudPullBtn'), async () => {
     const count = applyCloudSaves(row.data);
     try { if (row.updated_at) localStorage.setItem(KEY_CLOUD_SEEN, row.updated_at); } catch {}
     paintStatsSummary();
+    refreshAchievementsShowcase();
     say($('cloudMsg'), L(`Восстановлено ключей из облака: ${count}. Можно продолжать игру.`, `Restored ${count} save keys from cloud.`), 'ok');
   } catch (err) {
     say($('cloudMsg'), humanError(err));
