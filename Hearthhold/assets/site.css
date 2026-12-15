@@ -6,6 +6,15 @@
    золото на основных действиях, чёткая типографика Inter и плавная GPU-анимация.
    ========================================================================== */
 
+/* Флаги стран: Windows не содержит глифов флагов в системном шрифте, поэтому
+   подключаем общий векторный поднабор Twemoji Country Flags по unicode-range. */
+@font-face {
+  font-family: 'Twemoji Country Flags';
+  unicode-range: U+1F1E6-1F1FF;
+  src: url('../../assets/fonts/TwemojiCountryFlags.woff2') format('woff2');
+  font-display: swap;
+}
+
 :root {
   --bg:           #0c0e13;
   --bg-2:         #14161c;
@@ -29,28 +38,32 @@
   --orange:       #f8dfa5;
   --y:            #cfa14a;
 
-  --pixel:        'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --mono:         'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --code-font:    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --pixel:        'Twemoji Country Flags', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mono:         'Twemoji Country Flags', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --code-font:    'Twemoji Country Flags', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --maxw:         1180px;
 }
 
 :root { color-scheme: dark; }
 
 /* ── Скроллбары (идентичны внутриигровым) ────────────────────────────────── */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(207, 161, 74, 0.5) rgba(14, 17, 22, 0.85);
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(207, 161, 74, 0.5) rgba(14, 17, 22, 0.85);
+  }
 }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: rgba(14, 17, 22, 0.85); }
+::-webkit-scrollbar { width: 9px; height: 9px; background: var(--bg); }
+::-webkit-scrollbar-track { background: rgba(14, 17, 22, 0.92); }
 ::-webkit-scrollbar-thumb {
   background: rgba(207, 161, 74, 0.45);
-  border-radius: 4px;
-  border: 1px solid rgba(24, 28, 36, 0.6);
+  border-radius: 5px;
+  border: 2px solid var(--bg);
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--gold-bright); }
+::-webkit-scrollbar-thumb:active { background: var(--gold-soft); }
 ::-webkit-scrollbar-corner { background: var(--bg); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 
 .tw::-webkit-scrollbar, .toc::-webkit-scrollbar { width: 7px; height: 7px; }
 .tw::-webkit-scrollbar-track, .toc::-webkit-scrollbar-track { background: transparent; }
@@ -1853,7 +1866,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: 99px;
+  border-radius: 6px;
   border: 1px solid var(--line);
   background: rgba(18, 22, 30, 0.88);
   font-size: 11.5px;
@@ -2125,7 +2138,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
     font-size: 11.5px;
   }
 }
-
 
 
 

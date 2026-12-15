@@ -57,6 +57,12 @@
   --head-transform: uppercase;
 
   --nav-h: 62px;
+
+  --sb-track: #0a0a0a;
+  --sb-thumb: #3b3316;
+  --sb-thumb-hover: #ffd400;
+  --sb-thumb-active: #ffa300;
+  color-scheme: dark;
 }
 
 /* ── Тема: аркадный терминал ─────────────────────────────────────────────── */
@@ -117,6 +123,10 @@
   --radius: 0px;
   --head-weight: 400;
   --head-spacing: 2px;
+  --sb-track: #04040f;
+  --sb-thumb: #14315c;
+  --sb-thumb-hover: #00ffff;
+  --sb-thumb-active: #ff00ff;
 }
 /* Пиксельный шрифт крупнее своего кегля — заголовки приходится уменьшать,
    иначе они не помещаются в строку (та же поправка, что у arcade). */
@@ -180,6 +190,10 @@
   --head-weight: 700;
   --head-spacing: 0.5px;
   --head-transform: none;
+  --sb-track: #0c0e13;
+  --sb-thumb: rgba(207, 161, 74, 0.45);
+  --sb-thumb-hover: #ebbf63;
+  --sb-thumb-active: #f8dfa5;
 }
 :root[data-theme='hearthhold'] body {
   background-image:
@@ -241,6 +255,31 @@
   display: inline-block;
   flex-shrink: 0;
 }
+
+/* ── Кастомные полосы прокрутки ────────────────────────────────────────────
+   Отключаем светлые системные скроллбары во всех темах и контейнерах.
+   В Chromium/Edge/Safari работает ::-webkit-scrollbar; в Firefox — стандартные
+   scrollbar-width / scrollbar-color (изолированы через @supports, чтобы Chrome
+   121+ не перебивал детальные стили ::-webkit-scrollbar). */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sb-thumb) var(--sb-track);
+  }
+}
+::-webkit-scrollbar { width: 10px; height: 10px; background: var(--sb-track); }
+::-webkit-scrollbar-track { background: var(--sb-track); }
+::-webkit-scrollbar-thumb {
+  background: var(--sb-thumb);
+  border: 2px solid var(--sb-track);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
+::-webkit-scrollbar-thumb:active { background: var(--sb-thumb-active); }
+::-webkit-scrollbar-corner { background: var(--sb-track); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+:root[data-theme='arcade'] ::-webkit-scrollbar-thumb,
+:root[data-theme='byteblaster'] ::-webkit-scrollbar-thumb { border-radius: 0; }
 
 /* ── База ────────────────────────────────────────────────────────────────── */
 * { margin: 0; padding: 0; box-sizing: border-box; }

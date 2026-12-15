@@ -515,6 +515,11 @@ export function formatPromoRewardsList(rewards, titlesMap = null, currency = 'RU
   }).filter(Boolean);
 }
 
+/**
+ * Форматирует дату окончания распродажи с обязательным указанием года:
+ *   - RU: «5 марта 2027 года» (для формулировки «до 5 марта 2027 года»)
+ *   - EN: «March 5, 2027» (для формулировки «until March 5, 2027»)
+ */
 export function formatSaleEndDate(iso, lang = 'ru') {
   if (!iso) return '';
   const dt = new Date(iso);
@@ -537,6 +542,10 @@ export function formatSaleEndDate(iso, lang = 'ru') {
   return formatted.replace(/\s*г\.?$/, '') + ' года';
 }
 
+/**
+ * Проверяет, что параметр ?next= указывает строго на относительный путь
+ * внутри текущего сайта (защита от open redirect, включая /\\evil.com).
+ */
 export function isSafeNextPath(raw) {
   const s = String(raw ?? '');
   if (!s || !/^\/(?![/\\])[^\x00-\x1f]*$/.test(s)) return false;
@@ -548,6 +557,11 @@ export function isSafeNextPath(raw) {
   }
 }
 
+/**
+ * Рассчитывает комиссию ЮKassa, чистую сумму к зачислению и налог НПД 4%
+ * («Мой налог»). По ст. 8 422-ФЗ налог НПД рассчитывается с полной суммы
+ * оплаты покупателем (grossKop), а не после вычета комиссии платёжной системы.
+ */
 export function calculateYooKassaNetAndTax(grossKop, netIncomeKop = null, opts = {}) {
   const gross = Math.max(0, Math.round(Number(grossKop) || 0));
   const taxRate = Number.isFinite(opts.taxRate) ? opts.taxRate : 0.04;
@@ -568,4 +582,67 @@ export function calculateYooKassaNetAndTax(grossKop, netIncomeKop = null, opts =
     netAfterTaxKop: netAfterTax,
   };
 }
+
+/** Локализация 12 биомов мира Hearthhold (worldType из сохранений). */
+export const HEARTHHOLD_WORLD_TYPES = {
+  island:      { ru: 'Остров', en: 'Island' },
+  mainland:    { ru: 'Материк', en: 'Mainland' },
+  valley:      { ru: 'Речная долина', en: 'River Valley' },
+  lakeland:    { ru: 'Озёрный край', en: 'Lakeland' },
+  peninsula:   { ru: 'Полуостров', en: 'Peninsula' },
+  delta:       { ru: 'Речная дельта', en: 'River Delta' },
+  plateau:     { ru: 'Высокогорное плато', en: 'Highland Plateau' },
+  archipelago: { ru: 'Архипелаг', en: 'Archipelago' },
+  fjords:      { ru: 'Фьорды', en: 'Fjords' },
+  highlands:   { ru: 'Северное нагорье', en: 'Northern Highlands' },
+  canyons:     { ru: 'Каньоны', en: 'Canyons' },
+  atoll:       { ru: 'Атолл', en: 'Atoll' },
+};
+
+/** Название биома Hearthhold на языке интерфейса. */
+export function formatHearthholdWorldType(worldType, lang = 'ru') {
+  const key = String(worldType || '').trim();
+  if (!key) return '';
+  const entry = HEARTHHOLD_WORLD_TYPES[key] || HEARTHHOLD_WORLD_TYPES[key.toLowerCase()];
+  if (entry) return lang === 'en' ? entry.en : entry.ru;
+  return key;
+}
+
+/** Нормализует счётчик достижений и карту времени открытия из game_stats.data. */
+export function normalizeHearthholdAchStats(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  const rawMax = Number(d.achMax);
+  const total = Number.isFinite(rawMax) && rawMax > 0 ? Math.floor(rawMax) : 100;
+  const achTimes = (d.achTimes && typeof d.achTimes === 'object' && !Array.isArray(d.achTimes))
+    ? d.achTimes
+    : {};
+  const timesCount = Object.keys(achTimes).length;
+  const rawAch = d.ach != null && Number.isFinite(Number(d.ach)) ? Math.floor(Number(d.ach)) : null;
+  const unlocked = Math.max(0, Math.min(total, rawAch != null ? Math.max(rawAch, timesCount) : timesCount));
+  return { unlocked, total, achTimes };
+}
+
+/**
+ * Вычисляет процент общего прогресса игры (0..100) для карточки в профиле:
+ *   - если игра явно прислала `completion` (0..1), использует его;
+ *   - для Hearthhold / игр с `ach` и `achTimes` считает процент открытых достижений.
+ */
+export function computeGameCompletionPct(gameSlug, data) {
+  if (!data || typeof data !== 'object') return null;
+  if (data.completion != null && Number.isFinite(Number(data.completion))) {
+    return Math.max(0, Math.min(100, Math.round(Number(data.completion) * 100)));
+  }
+  const hasAchData = data.ach != null || (data.achTimes && typeof data.achTimes === 'object');
+  if (gameSlug === 'hearthhold') {
+    if (!Object.keys(data).length) return null;
+    const { unlocked, total } = normalizeHearthholdAchStats(data);
+    return total > 0 ? Math.max(0, Math.min(100, Math.round((unlocked / total) * 100))) : 0;
+  }
+  if (hasAchData) {
+    const { unlocked, total } = normalizeHearthholdAchStats(data);
+    return total > 0 ? Math.max(0, Math.min(100, Math.round((unlocked / total) * 100))) : 0;
+  }
+  return null;
+}
+
 

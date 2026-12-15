@@ -71,6 +71,143 @@
   /* Пиксельный шрифт крупнее своего кегля — иначе числа не влезают в плитку. */
   :root[data-theme='byteblaster'] .gnum b,
   :root[data-theme='arcade'] .gnum b { font-size: 13px; }
+  .gnum.text b { font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+  :root[data-theme='byteblaster'] .gnum.text b,
+  :root[data-theme='arcade'] .gnum.text b { font-size: 12px; }
+  .ghead-ico { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .gdone-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .gdone-sub { font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); }
+  .hh-rarity-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .hh-ach-host { margin-top: 12px; }
+
+  /* Витрина 100 достижений Hearthhold в системе токенов studio.css */
+  .hh-ach-panel {
+    --hh-ach-styled: 1;
+    display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+  .hh-ach-ico { flex: 0 0 auto; display: block; }
+  .hh-ach-summary {
+    padding: 14px 16px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--bg-2);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .hh-ach-summary-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .hh-ach-summary-nums {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: var(--font-head); font-weight: var(--head-weight);
+    font-size: 18px; color: var(--text);
+  }
+  .hh-ach-summary-nums .hh-ach-ico { color: var(--y); }
+  .hh-ach-summary-pct { font-family: var(--font-mono); font-size: 13px; color: var(--y); }
+  .hh-ach-rarity-counts { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .hh-ach-rcount {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 9px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--bg);
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--text-dim);
+  }
+  .hh-ach-rcount.rarity-bronze { border-color: rgba(217,144,88,.45); color: #f3b37d; }
+  .hh-ach-rcount.rarity-silver { border-color: rgba(186,206,232,.48); color: #e2e8f0; }
+  .hh-ach-rcount.rarity-gold { border-color: var(--y); color: var(--y); }
+  .hh-ach-summary-note {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12.5px; color: var(--text-dim); line-height: 1.45;
+  }
+  .hh-ach-summary-note .hh-ach-ico { color: var(--y); }
+  .hh-ach-summary-track {
+    width: 100%; height: 6px; border-radius: 2px; background: var(--bg);
+    border: 1px solid var(--line); overflow: hidden;
+  }
+  .hh-ach-summary-fill {
+    height: 100%; background: var(--y); transition: width .24s ease;
+  }
+  .hh-ach-filters { display: flex; flex-direction: column; gap: 8px; }
+  .hh-ach-subfilters {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .hh-ach-cat-tabs, .hh-ach-status-tabs, .hh-ach-rarity-tabs {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .hh-ach-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 10px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--bg-2);
+    color: var(--text-dim); font-family: var(--font-mono); font-size: 11.5px;
+    cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .hh-ach-btn:hover { border-color: var(--y); color: var(--text); }
+  .hh-ach-btn.active { border-color: var(--y); background: var(--y); color: var(--ink); font-weight: 700; }
+  .hh-ach-btn.rarity-bronze.active { border-color: #e89b5d; background: rgba(217,144,88,.22); color: #f3b37d; font-weight: 700; }
+  .hh-ach-btn.rarity-silver.active { border-color: #cbd5e1; background: rgba(186,206,232,.22); color: #f1f5f9; font-weight: 700; }
+  .hh-ach-btn.rarity-gold.active { border-color: var(--y); background: var(--y); color: var(--ink); font-weight: 700; }
+  .hh-ach-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-auto-rows: max-content; align-content: start; gap: 10px;
+    max-height: 440px; overflow-y: auto; padding-right: 4px;
+  }
+  .hh-ach-card {
+    display: flex; align-items: flex-start; gap: 11px; padding: 10px 12px;
+    border-radius: var(--radius); border: 1px solid var(--line);
+    background: var(--bg-2); min-width: 0; box-sizing: border-box;
+    transition: border-color .16s ease, background .16s ease;
+  }
+  .hh-ach-card.unlocked { border-color: var(--y); background: var(--card); }
+  .hh-ach-card.unlocked.rarity-bronze { border-color: rgba(217,144,88,.6); }
+  .hh-ach-card.unlocked.rarity-silver { border-color: rgba(186,206,232,.6); }
+  .hh-ach-card.unlocked.rarity-gold { border-color: var(--y); }
+  .hh-ach-card.locked { opacity: .82; }
+  .hh-ach-icon-wrap {
+    position: relative; width: 48px; height: 48px; flex-shrink: 0;
+    border-radius: var(--radius); border: 1px solid var(--line);
+    background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .hh-ach-card.unlocked .hh-ach-icon-wrap { border-color: var(--y); }
+  .hh-ach-sprite {
+    display: block; width: 44px; height: 44px; background-repeat: no-repeat;
+    user-select: none; pointer-events: none;
+  }
+  .hh-ach-sprite.locked { filter: grayscale(.84) brightness(.68); opacity: .76; }
+  .hh-ach-lock-corner {
+    position: absolute; right: 1px; bottom: 1px; width: 16px; height: 16px;
+    border-radius: 3px; background: var(--bg); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center; color: var(--text-dim);
+  }
+  .hh-ach-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .hh-ach-title {
+    font-family: var(--font-head); font-weight: var(--head-weight);
+    font-size: 14px; color: var(--text); line-height: 1.25; overflow-wrap: break-word;
+  }
+  :root[data-theme='byteblaster'] .hh-ach-title,
+  :root[data-theme='arcade'] .hh-ach-title { font-size: 11px; }
+  .hh-ach-card.unlocked .hh-ach-title { color: var(--y); }
+  .hh-ach-meta {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 3px 8px; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);
+  }
+  .hh-ach-meta-item { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+  .hh-ach-meta-item.rarity-bronze { color: #e8a774; }
+  .hh-ach-meta-item.rarity-silver { color: #cbd5e1; }
+  .hh-ach-meta-item.rarity-gold { color: var(--y); }
+  .hh-ach-card.unlocked .hh-ach-meta-item.prog { color: #86efac; }
+  .hh-ach-desc { margin: 0; font-size: 12px; line-height: 1.4; color: var(--text-dim); overflow-wrap: break-word; }
+  .hh-ach-prog { margin-top: auto; width: 100%; }
+  .hh-ach-prog-track {
+    width: 100%; height: 4px; margin-top: 3px; border-radius: 2px;
+    background: var(--bg); border: 1px solid var(--line); overflow: hidden;
+  }
+  .hh-ach-prog-fill { height: 100%; background: var(--y); transition: width .2s ease; }
+  .hh-ach-empty {
+    padding: 20px 14px; text-align: center; border-radius: var(--radius);
+    border: 1px dashed var(--line); color: var(--text-dim); font-size: 13px;
+  }
+  @media (max-width: 540px) {
+    .hh-ach-grid { grid-template-columns: 1fr; }
+    .hh-ach-btn { padding: 6px 8px; font-size: 11px; }
+  }
+
   [hidden] { display: none !important; }
   .ban-note { margin-top: 18px; border-left-color: var(--y-warm); background: rgba(255,163,0,.07); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 </style>
@@ -254,9 +391,11 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
 
 <script src="/assets/studio.js"></script>
 <script src="/assets/pixset-me.js?v=822f1690"></script>
+<script src="/Hearthhold/assets/hh-achievements.js"></script>
 <script type="module">
 import {
   supabase, getPublicProfile, sendFriendRequest, getFriends, humanError,
+  formatHearthholdWorldType, normalizeHearthholdAchStats, computeGameCompletionPct,
 } from '/assets/pixset-auth.js?v=822f1690';
 import {
   badgeRowHtml, paintNickBadges, gameIconHtml, countryName, countryFlag, STAT_GROUPS,
@@ -307,13 +446,42 @@ function fmtMinutes(min) {
 }
 const fmtDate = (iso) => new Date(iso).toLocaleDateString(isEn() ? 'en-GB' : 'ru-RU');
 
+const FALLBACK_GAME_ICONS = {
+  hearthhold: '/Hearthhold/assets/logo.png',
+  'byte-blaster': '/byte-blaster/assets/logo.png',
+};
+
+let achShowcaseRefs = [];
+function clearAchShowcases() {
+  achShowcaseRefs.forEach((ctl) => { try { ctl && ctl.unmount && ctl.unmount(); } catch {} });
+  achShowcaseRefs = [];
+}
+
 function statCard(f, d) {
+  if (f.fmt === 'text') {
+    const txt = String(d[f.key] ?? '').trim();
+    if (!txt) return '';
+    return `<div class="gnum text">
+      <div class="top"><span class="ico">${f.ico}</span><b>${esc(txt)}</b></div>
+      <span class="lab">${esc(L(f.ru, f.en))}</span>
+    </div>`;
+  }
+  if (f.fmt === 'worldType') {
+    const label = formatHearthholdWorldType(d[f.key], isEn() ? 'en' : 'ru');
+    if (!label) return '';
+    return `<div class="gnum text">
+      <div class="top"><span class="ico">${f.ico}</span><b>${esc(label)}</b></div>
+      <span class="lab">${esc(L(f.ru, f.en))}</span>
+    </div>`;
+  }
+
   const value = f.fmt === 'time'
     ? fmtTime(d[f.key])
     : f.fmt === 'minutes'
       ? fmtMinutes(d[f.key])
       : fmtNum(d[f.key]);
-  const total = (f.max != null && d[f.max] != null) ? Number(d[f.max]) || 0 : null;
+  const total = (f.max != null && d[f.max] != null) ? Number(d[f.max]) || 0
+    : (f.max === 'achMax' && d[f.key] != null ? 100 : null);
   const pct = total ? Math.max(0, Math.min(100,
     Math.round((Number(d[f.key]) || 0) / total * 100))) : null;
 
@@ -325,7 +493,7 @@ function statCard(f, d) {
   </div>`;
 }
 
-function gameCard(g) {
+function gameCard(g, index) {
   const d = (g && g.data) || {};
   const slug = g && g.game_slug;
   const matchedGroups = slug
@@ -336,29 +504,74 @@ function gameCard(g) {
     // ruleOnly — поля, которые нужны только правилам выдачи бейджей
     // (общая доля прохождения уже показана строкой выше).
     const cards = grp.fields
-      .filter((f) => !f.ruleOnly && d[f.key] != null)
-      .map((f) => statCard(f, d)).join('');
+      .filter((f) => !f.ruleOnly && d[f.key] != null && d[f.key] !== '')
+      .map((f) => statCard(f, d)).filter(Boolean).join('');
     return cards ? `<div class="gsec">${esc(L(grp.ru, grp.en))}</div><div class="gnums">${cards}</div>` : '';
   }).join('');
 
-  // Общая доля прохождения — если игра посчитала её сама.
-  const pct = d.completion != null ? Math.max(0, Math.min(100, Math.round(d.completion * 100))) : null;
+  const pct = computeGameCompletionPct(slug, d);
+  const achNorm = slug === 'hearthhold' ? normalizeHearthholdAchStats(d) : null;
   const rank = (d.rank && RANKS[d.rank]) ? L(RANKS[d.rank][0], RANKS[d.rank][1]) : null;
+  const lic = Array.isArray(loaded && loaded.licenses)
+    ? loaded.licenses.find((l) => l.game_slug === slug) : null;
+  const iconUrl = (g && g.icon_url) || (lic && lic.icon_url) || FALLBACK_GAME_ICONS[slug] || '';
+  const hasAchShowcase = slug === 'hearthhold' && !!(window.HearthholdAchievements && window.HearthholdAchievements.mountShowcase);
+
+  const doneCaption = slug === 'hearthhold'
+    ? L('Прогресс достижений', 'Achievement progress')
+    : L('Игра пройдена на', 'Game completed');
 
   return `<div class="gcard">
     <div class="ghead">
-      <h3>${esc(g.title || g.game_slug)}</h3>
+      <div class="ghead-ico">
+        ${gameIconHtml(iconUrl, g.title || slug, 32)}
+        <h3>${esc(g.title || slug)}</h3>
+      </div>
       ${rank ? `<span class="badge">${esc(rank)}</span>` : ''}
     </div>
     ${pct != null ? `<div class="gdone">
-        <div class="cap">${esc(L('Игра пройдена на', 'Game completed'))}</div>
-        <div class="num">${pct}%</div>
+        <div class="cap">${esc(doneCaption)}</div>
+        <div class="gdone-row">
+          <div class="num">${pct}%</div>
+          ${achNorm ? `<div class="gdone-sub">${esc(L(`Достижений: ${achNorm.unlocked} / ${achNorm.total}`, `Achievements: ${achNorm.unlocked} / ${achNorm.total}`))}</div>` : ''}
+        </div>
         <div class="gbar"><i style="width:${pct}%"></i></div>
       </div>` : ''}
     ${groups || `<p class="dim">${esc(L('Игрок ещё не начинал.', 'This player has not started yet.'))}</p>`}
+    ${hasAchShowcase ? `
+      <div class="gsec">${esc(L('Достижения в игре (100)', 'In-Game Achievements (100)'))}</div>
+      <div class="hh-ach-host" data-hh-ach-idx="${index}"></div>` : ''}
     <div class="dim mono" style="margin-top:16px;font-size:12px">${
       esc(L('Обновлено ', 'Updated '))}${g.updated_at ? esc(fmtDate(g.updated_at)) : '—'}</div>
   </div>`;
+}
+
+function mountGameAchShowcases(games) {
+  clearAchShowcases();
+  const api = window.HearthholdAchievements;
+  if (!api || !api.mountShowcase) return;
+  const readOnlyStorage = { getItem: () => null, setItem: () => {} };
+  $('games').querySelectorAll('[data-hh-ach-idx]').forEach((hostEl) => {
+    const idx = Number(hostEl.dataset.hhAchIdx);
+    const g = games[idx];
+    const d = (g && g.data) || {};
+    const norm = normalizeHearthholdAchStats(d);
+    const ctl = api.mountShowcase(hostEl, {
+      atlasUrl: '/Hearthhold/assets/achievements-atlas.webp',
+      readOnly: true,
+      compact: true,
+      storage: readOnlyStorage,
+      remoteStats: {
+        ...d,
+        ach: norm.unlocked,
+        achMax: norm.total,
+        achTimes: norm.achTimes,
+      },
+      noteRu: 'Опубликованные достижения Hearthhold из профиля игрока.',
+      noteEn: 'Published Hearthhold achievements from the player profile.',
+    });
+    if (ctl) achShowcaseRefs.push(ctl);
+  });
 }
 
 const nickParam = new URLSearchParams(location.search).get('n');
@@ -457,11 +670,13 @@ function paintProfile() {
   $('where').textContent = loaded.country
     ? `${countryFlag(loaded.country)} ${countryName(loaded.country)}` : '';
   const games = Array.isArray(loaded.games) ? loaded.games : [];
+  clearAchShowcases();
   $('games').innerHTML = games.length
-    ? games.map(gameCard).join('')
+    ? games.map((g, i) => gameCard(g, i)).join('')
     : `<div class="gcard"><p class="dim">${esc(L(
         'Игрок пока не публиковал прогресс. Он появляется, когда игра сохраняет прогресс в аккаунт.',
         'This player has not published any progress yet. It appears once a game saves progress to the account.'))}</p></div>`;
+  if (games.length) mountGameAchShowcases(games);
 }
 
 // Язык меняется без перезагрузки — числа и подписи пересобираем на месте.

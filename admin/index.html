@@ -1729,9 +1729,13 @@ function fillBadgeStats(preserve = true) {
     ? STAT_GROUPS.filter((g) => !g.games || g.games.includes(game))
     : STAT_GROUPS;
   const list = groups.length ? groups : STAT_GROUPS;
-  $('badgeAutoField').innerHTML = list.map((g) => `<optgroup label="${esc(g.ru)}">${
-    g.fields.map((f) => `<option value="${esc(f.key)}">${esc(f.ru)}</option>`).join('')
-  }</optgroup>`).join('');
+  $('badgeAutoField').innerHTML = list.map((g) => {
+    const opts = g.fields
+      .filter((f) => f.fmt !== 'text' && f.fmt !== 'worldType')
+      .map((f) => `<option value="${esc(f.key)}">${esc(f.ru)}</option>`)
+      .join('');
+    return opts ? `<optgroup label="${esc(g.ru)}">${opts}</optgroup>` : '';
+  }).join('');
   if (prev && [...$('badgeAutoField').options].some((o) => o.value === prev)) {
     $('badgeAutoField').value = prev;
   }

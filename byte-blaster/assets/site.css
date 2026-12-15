@@ -39,11 +39,13 @@
    area); the rules under it restyle the bars themselves on engines that allow it. */
 :root { color-scheme: dark; }
 
-/* Firefox */
-* { scrollbar-width: thin; scrollbar-color: #1f2b4a var(--bg); }
+/* Firefox и браузеры без ::-webkit-scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: #1f2b4a var(--bg); }
+}
 
 /* Chromium / Safari */
-::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar { width: 10px; height: 10px; background: var(--bg); }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, #16305a, #0f2140);
@@ -54,6 +56,7 @@
 ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #1d4a7a, #14315c); }
 ::-webkit-scrollbar-thumb:active { background: linear-gradient(180deg, var(--cyan), #0a6b7a); }
 ::-webkit-scrollbar-corner { background: var(--bg); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 
 /* The horizontal bars inside wide tables and the wiki sidebar are thinner still:
    they sit inside a panel, so a full-size bar would dominate the box. */

@@ -6,6 +6,7 @@
  * подписи и иконки статистики), лежит здесь; страницы отличаются только вёрсткой.
  */
 import { supabase, searchPlayers } from './pixset-auth.js?v=822f1690';
+import { formatHearthholdWorldType } from './pixset-store-utils.js';
 
 /** Язык страницы. Все площадки держат его в одном атрибуте на <html>. */
 export function uiLang() {
@@ -62,11 +63,13 @@ export function countryName(code, lang = uiLang()) {
   try { return (dn && dn.of(cc)) || cc; } catch { return cc; }
 }
 
-/** Буквенный код региона в скобках вместо эмодзи-флага. */
+/** Флаг страны из пары региональных букв ISO 3166-1 alpha-2.
+ *  На всех ОС (включая Windows) рисуется встроенным векторным шрифтом
+ *  Twemoji Country Flags. */
 export function countryFlag(code) {
   const cc = String(code || '').toUpperCase();
   if (!/^[A-Z]{2}$/.test(cc)) return '';
-  return `[${cc}]`;
+  return String.fromCodePoint(0x1F1E6 + cc.charCodeAt(0) - 65, 0x1F1E6 + cc.charCodeAt(1) - 65);
 }
 
 /** Страны, отсортированные по названию на текущем языке. */
@@ -85,6 +88,12 @@ export const STAT_GROUPS = [
     games: ['hearthhold'],
     ru: 'Поселение Hearthhold', en: 'Hearthhold Settlement',
     fields: [
+      {
+        key: 'ach',
+        ico: icoSvg('<path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4z"/><path d="M12 16v5M8 21h8"/>'),
+        max: 'achMax',
+        ru: 'Достижения', en: 'Achievements',
+      },
       {
         key: 'saves',
         ico: icoSvg('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-6h6v6"/>'),
@@ -119,6 +128,52 @@ export const STAT_GROUPS = [
         key: 'playtime',
         ico: icoSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
         ru: 'Времени в игре', en: 'Time played', fmt: 'minutes',
+      },
+    ],
+  },
+  {
+    games: ['hearthhold'],
+    ru: 'Параметры колонии', en: 'Colony parameters',
+    fields: [
+      {
+        key: 'latestVillage',
+        ico: icoSvg('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'),
+        ru: 'Последнее поселение', en: 'Latest settlement', fmt: 'text',
+      },
+      {
+        key: 'latestWorldType',
+        ico: icoSvg('<circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88"/>'),
+        ru: 'Последний биом', en: 'Latest biome', fmt: 'worldType',
+      },
+      {
+        key: 'maxTier',
+        ico: icoSvg('<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>'),
+        ru: 'Макс. уровень поселения', en: 'Max settlement tier',
+      },
+      {
+        key: 'maxBuildings',
+        ico: icoSvg('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01"/>'),
+        ru: 'Зданий в поселении', en: 'Peak buildings built',
+      },
+      {
+        key: 'wintersSurvived',
+        ico: icoSvg('<line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/>'),
+        ru: 'Пережито зим', en: 'Winters survived',
+      },
+      {
+        key: 'raidsRepelled',
+        ico: icoSvg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'),
+        ru: 'Отражено набегов', en: 'Raids repelled',
+      },
+      {
+        key: 'totalTrades',
+        ico: icoSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6"/>'),
+        ru: 'Торговых сделок', en: 'Trades completed',
+      },
+      {
+        key: 'maxHardcoreDay',
+        ico: icoSvg('<path d="M12 2c1 4-2 6-2 9a4 4 0 0 0 8 0c0-4-3-6-6-9z"/><path d="M8 14a4 4 0 0 0 8 0"/>'),
+        ru: 'Дней на хардкоре', en: 'Best hardcore day',
       },
     ],
   },
@@ -421,7 +476,9 @@ export function compareTableHtml(mine, theirs, gameSlug) {
   };
   const a = pick(mine), b = pick(theirs);
   const fmt = (f, v) => {
-    if (v == null) return '—';
+    if (v == null || v === '') return '—';
+    if (f.fmt === 'text') return String(v);
+    if (f.fmt === 'worldType') return formatHearthholdWorldType(v, uiLang()) || '—';
     if (f.fmt === 'time') return Math.round(Number(v) / 3600) + ' ' + L('ч', 'h');
     if (f.fmt === 'minutes') {
       const m = Number(v) || 0;
@@ -441,9 +498,10 @@ export function compareTableHtml(mine, theirs, gameSlug) {
     grp.fields.forEach((f) => {
       if (f.ruleOnly) return;
       const va = a[f.key], vb = b[f.key];
-      if (va == null && vb == null) return;
-      const na = Number(va || 0), nb = Number(vb || 0);
-      const win = na === nb ? '' : (na > nb ? 'a' : 'b');
+      if ((va == null || va === '') && (vb == null || vb === '')) return;
+      const isText = f.fmt === 'text' || f.fmt === 'worldType';
+      const na = isText ? 0 : Number(va || 0), nb = isText ? 0 : Number(vb || 0);
+      const win = isText || na === nb ? '' : (na > nb ? 'a' : 'b');
       rows.push(`<tr>
         <td style="text-align:left;padding:6px 10px;${win === 'a' ? 'color:var(--y,#7fdc7f)' : ''}">${esc(fmt(f, va))}</td>
         <th style="font-weight:400;padding:6px 10px;white-space:nowrap"><span class="dim">${

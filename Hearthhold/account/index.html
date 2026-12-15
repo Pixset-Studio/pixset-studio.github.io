@@ -732,7 +732,14 @@ function buildLocalStatsSnapshot() {
   const achSum = window.HearthholdAchievements && window.HearthholdAchievements.buildSummaryCounts
     ? window.HearthholdAchievements.buildSummaryCounts(localStorage)
     : { unlockedCount: 0, totalCount: 100, achTimes: {} };
-  return {
+  let achMetrics = {};
+  try {
+    const parsedAch = JSON.parse(localStorage.getItem(KEY_ACHIEVEMENTS) || 'null');
+    if (parsedAch && parsedAch.metrics && typeof parsedAch.metrics === 'object') {
+      achMetrics = parsedAch.metrics;
+    }
+  } catch {}
+  const snap = {
     saves: slots.length,
     bestPopulation: bestPop,
     bestDay: bestDay,
@@ -740,12 +747,23 @@ function buildLocalStatsSnapshot() {
     worlds: Object.keys(worldsMap).length,
     playtime: playtimeMin,
     score: bestScore,
-    latestVillage: (latest && latest.name) || '',
-    latestWorldType: (latest && latest.worldType) || '',
+    latestVillage: String((latest && latest.name) || '').slice(0, 80),
+    latestWorldType: String((latest && latest.worldType) || '').slice(0, 40),
     ach: achSum.unlockedCount,
     achMax: achSum.totalCount,
     achTimes: achSum.achTimes,
   };
+  const optNum = (destKey, val) => {
+    const n = Math.floor(Number(val) || 0);
+    if (n > 0) snap[destKey] = n;
+  };
+  optNum('maxTier', achMetrics.maxTier);
+  optNum('maxBuildings', achMetrics.maxBuildings);
+  optNum('wintersSurvived', achMetrics.wintersSurvived);
+  optNum('raidsRepelled', achMetrics.raidsRepelled);
+  optNum('totalTrades', achMetrics.totalTrades);
+  optNum('maxHardcoreDay', achMetrics.maxHardDay ?? achMetrics.maxHardcoreDay);
+  return snap;
 }
 
 let achShowcaseCtl = null;
@@ -1328,7 +1346,7 @@ async function renderRegion() {
 
   $('regionPick').innerHTML = countryOptions()
     .filter((c) => c.code !== myCountry)
-    .map((c) => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
+    .map((c) => `<option value="${c.code}">${countryFlag(c.code)} ${esc(c.name)}</option>`).join('');
 
   const open = req && req.status === 'pending';
   $('regionForm').hidden = !!open;
@@ -1337,7 +1355,7 @@ async function renderRegion() {
   $('regionStatus').innerHTML = req
     ? `<div class="row">
          <div>
-           <b>${esc(L('Заявка на ', 'Request for '))}${esc(countryName(req.to_country))}</b>
+           <b>${esc(L('Заявка на ', 'Request for '))}${countryFlag(req.to_country) ? `${countryFlag(req.to_country)} ` : ''}${esc(countryName(req.to_country))}</b>
            <div class="dim" style="font-size:14px">${esc(
              new Date(req.created_at).toLocaleDateString(locale()))}${
              req.admin_comment ? ' · ' + esc(req.admin_comment) : ''}</div>
@@ -1864,7 +1882,8 @@ async function renderProfile(user) {
     $('bio').value = profile.bio || '';
     countBio();
     myCountry = (profile.country || '').toUpperCase();
-    $('regionInfo').textContent = `${countryFlag(myCountry)} ${
+    const myFlag = countryFlag(myCountry);
+    $('regionInfo').textContent = `${myFlag ? `${myFlag} ` : ''}${
       countryName(myCountry) || L('регион не указан', 'region not set')} · ${
       profile.currency === 'RUB'
         ? L('цены в рублях', 'prices in roubles')

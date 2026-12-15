@@ -57,7 +57,18 @@ async function onTelegramAuth(user) {
   --text-dim: rgba(180, 220, 255, 0.6);
   --text-mid: rgba(200, 230, 255, 0.85);
   --text-bright: #cce8ff;
+  color-scheme: dark;
 }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgba(57, 255, 20, 0.35) var(--bg-deep); }
+}
+::-webkit-scrollbar { width: 10px; height: 10px; background: var(--bg-deep); }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb { background: rgba(57, 255, 20, 0.28); border: 2px solid var(--bg-deep); border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: var(--neon-cyan); }
+::-webkit-scrollbar-thumb:active { background: var(--neon-yellow); }
+::-webkit-scrollbar-corner { background: var(--bg-deep); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { scroll-behavior: smooth; }

@@ -682,7 +682,7 @@ async function renderRegion() {
 
   $('regionPick').innerHTML = countryOptions()
     .filter((c) => c.code !== myCountry)
-    .map((c) => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
+    .map((c) => `<option value="${c.code}">${countryFlag(c.code)} ${esc(c.name)}</option>`).join('');
 
   const open = req && req.status === 'pending';
   $('regionForm').hidden = !!open;
@@ -693,7 +693,7 @@ async function renderRegion() {
   $('regionStatus').innerHTML = req
     ? `<div class="item" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
          <div style="flex:1;min-width:180px">
-           <b>${bi('Заявка на ', 'Request for ')}${esc(countryName(req.to_country))}</b>
+           <b>${bi('Заявка на ', 'Request for ')}${countryFlag(req.to_country) ? `${countryFlag(req.to_country)} ` : ''}${esc(countryName(req.to_country))}</b>
            <div class="dim" style="font-size:13px">${esc(
              new Date(req.created_at).toLocaleDateString(uiLang() === 'en' ? 'en-GB' : 'ru-RU'))}${
              req.admin_comment ? ' · ' + esc(req.admin_comment) : ''}</div>
@@ -1128,7 +1128,8 @@ async function renderProfile(user) {
     $('bio').value = profile.bio || '';
     countBio();
     myCountry = (profile.country || '').toUpperCase();
-    $('regionInfo').textContent = `${countryFlag(myCountry)} ${
+    const myFlag = countryFlag(myCountry);
+    $('regionInfo').textContent = `${myFlag ? `${myFlag} ` : ''}${
       countryName(myCountry) || txt('регион не указан', 'region not set')} · ${
       profile.currency || (myCountry === 'RU' ? 'RUB' : 'USD')}`;
     paintVisibilityOptions(profile.country_visibility || 'friends');

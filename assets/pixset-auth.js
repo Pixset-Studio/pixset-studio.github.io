@@ -10,6 +10,8 @@ import {
   parseBoolFlag, isHearthholdWebOpen, resolveHearthholdPageState,
   renderSafeWikiMarkdown, formatSaleGameTitles, formatPromoRewardsList,
   formatSaleEndDate, isSafeNextPath, calculateYooKassaNetAndTax,
+  HEARTHHOLD_WORLD_TYPES, formatHearthholdWorldType,
+  normalizeHearthholdAchStats, computeGameCompletionPct,
 } from './pixset-store-utils.js';
 export {
   formatPrice, formatAnnouncement, formatReleaseWindow,
@@ -18,6 +20,8 @@ export {
   parseBoolFlag, isHearthholdWebOpen, resolveHearthholdPageState,
   renderSafeWikiMarkdown, formatSaleGameTitles, formatPromoRewardsList,
   formatSaleEndDate, isSafeNextPath, calculateYooKassaNetAndTax,
+  HEARTHHOLD_WORLD_TYPES, formatHearthholdWorldType,
+  normalizeHearthholdAchStats, computeGameCompletionPct,
 };
 
 export const SUPABASE_URL = 'https://zyjhvuhovimorpokiwty.supabase.co';
