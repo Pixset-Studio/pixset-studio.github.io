@@ -85,6 +85,7 @@
 | Inter | Copyright (c) 2016-2020 The Inter Project Authors | [SIL OFL 1.1](https://github.com/rsms/inter/blob/master/LICENSE.txt) | шрифт интерфейса |
 | Space Mono | Copyright (c) 2016 The Space Mono Project Authors | [SIL OFL 1.1](https://openfontlicense.org) | шрифт интерфейса |
 | Twemoji Country Flags | Copyright 2020 Twitter, Inc and other contributors<br><sub>шрифт собран из графики Twemoji</sub> | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | флаги стран в игре и на сайтах — Windows своих не имеет |
+| @supabase/supabase-js 2 | Copyright (c) 2020-present Supabase, Inc. | [MIT](https://github.com/supabase/supabase-js/blob/master/LICENSE) | клиент аккаунтов и базы данных (локальная сборка без сторонних CDN) |
 
 Полный машинночитаемый перечень поставляется вместе со сборкой PixTool: [THIRD-PARTY-NOTICES.txt](PixTool/THIRD-PARTY-NOTICES.txt), а также доступен на странице [/PixTool/licenses/](https://pixset-studio.github.io/PixTool/licenses/).
 

@@ -116,9 +116,7 @@ nav.wiki-nav {
   display: inline-block; font-family: var(--font-mono); font-size: 10px;
   letter-spacing: 4px; text-transform: uppercase; color: var(--y); margin-bottom: 10px;
 }
-.wiki-tag::before { content: '// '; }
 :root[data-theme='minimal'] .wiki-tag { color: var(--text-dim); }
-:root[data-theme='minimal'] .wiki-tag::before { content: ''; }
 
 .wiki-title {
   font-family: var(--font-head); font-weight: var(--head-weight);

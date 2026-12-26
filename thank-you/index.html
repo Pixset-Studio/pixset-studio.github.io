@@ -163,7 +163,7 @@ function empty(titleRu, titleEn, textRu, textEn) {
 (async () => {
   if (!orderId) { empty(); return; }
 
-  const sess = await getSession();
+  const sess = await getSession().catch(() => null);
   if (!sess) {
     empty('Сначала войдите в аккаунт', 'Sign in first',
       'Этот заказ привязан к аккаунту, которым вы платили. Войдите, чтобы его увидеть.',

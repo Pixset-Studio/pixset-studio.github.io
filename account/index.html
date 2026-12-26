@@ -1871,14 +1871,35 @@ supabase.auth.onAuthStateChange((event, session) => {
   } else { hide($('profile')); if ($('confirm').hidden) show($('guest')); }
 });
 
-const { data: { session } } = await supabase.auth.getSession();
-if (!recovery) {
-  hide($('loading'));
-  if (session?.user) {
-    if (await guardBan()) { /* ушли на страницу блокировки */ }
-    else if (returnTo()) location.replace(returnTo());
-    else { show($('profile')); renderProfile(session.user); }
-  } else { show($('guest')); }
+try {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!recovery) {
+    hide($('loading'));
+    if (session?.user) {
+      if (await guardBan()) { /* ушли на страницу блокировки */ }
+      else if (returnTo()) location.replace(returnTo());
+      else { show($('profile')); renderProfile(session.user); }
+    } else { show($('guest')); }
+  }
+} catch (err) {
+  if (!recovery) {
+    hide($('loading'));
+    show($('guest'));
+    const gm = $('guestMsg');
+    if (gm) {
+      gm.textContent = '';
+      const p = document.createElement('span');
+      p.textContent = humanError(err) + ' ';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn quiet';
+      btn.style.cssText = 'width:auto;display:inline-block;margin-left:8px;padding:4px 12px;font-size:13px';
+      btn.textContent = L('Повторить', 'Retry');
+      btn.onclick = () => location.reload();
+      gm.append(p, btn);
+      gm.className = 'msg show err';
+    }
+  }
 }
 </script>
 

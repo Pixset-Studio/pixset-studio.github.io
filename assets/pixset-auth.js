@@ -2,7 +2,7 @@
 // Публичный ключ безопасно держать в коде: доступ к данным ограничен
 // политиками RLS на стороне базы, а не секретностью ключа.
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from '/assets/vendor/supabase-js.mjs';
 import {
   formatPrice, formatAnnouncement, formatReleaseWindow,
   getGameSaleStatus, getGameCheckoutHref,
@@ -12,6 +12,8 @@ import {
   formatSaleEndDate, isSafeNextPath, calculateYooKassaNetAndTax,
   HEARTHHOLD_WORLD_TYPES, formatHearthholdWorldType,
   normalizeHearthholdAchStats, computeGameCompletionPct,
+  DEFAULT_SUPABASE_URL, SUPABASE_FALLBACK_URLS, resolveSupabaseEndpoints,
+  isNetworkTimeoutError, withTimeout, createTimeoutFetch,
 } from './pixset-store-utils.js';
 export {
   formatPrice, formatAnnouncement, formatReleaseWindow,
@@ -22,24 +24,35 @@ export {
   formatSaleEndDate, isSafeNextPath, calculateYooKassaNetAndTax,
   HEARTHHOLD_WORLD_TYPES, formatHearthholdWorldType,
   normalizeHearthholdAchStats, computeGameCompletionPct,
+  DEFAULT_SUPABASE_URL, SUPABASE_FALLBACK_URLS, resolveSupabaseEndpoints,
+  isNetworkTimeoutError, withTimeout, createTimeoutFetch,
 };
 
-export const SUPABASE_URL = 'https://zyjhvuhovimorpokiwty.supabase.co';
+export const SUPABASE_DIRECT_URL = DEFAULT_SUPABASE_URL;
+export const SUPABASE_URL = resolveSupabaseEndpoints()[0] || DEFAULT_SUPABASE_URL;
 export const SUPABASE_KEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
 
 /**
- * Отпечаток этой сборки модуля. Проставляется скриптом sync-sdk.js вместе с
- * метками ?v= в импортах страниц — по нему видно, свежий ли код выполняется.
- * Пригодилось, когда браузер держал старую копию и загрузка сборок падала
- * «без причины»: страница молча работала на вчерашнем модуле.
+ * Единая обёртка fetch с таймаутом (9 с) и переключением на резервный прокси/зеркало.
+ */
+export const apiFetch = createTimeoutFetch({ timeoutMs: 9000, defaultUrl: DEFAULT_SUPABASE_URL });
+const transferFetch = createTimeoutFetch({ timeoutMs: 45000, defaultUrl: DEFAULT_SUPABASE_URL });
+
+/**
+ * Отпечаток этой сборки модуля. Проставляется вместе с метками ?v= в импортах
+ * страниц — по нему видно, свежий ли код выполняется.
  */
 export const SDK_VERSION = '822f1690';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: {
+    storageKey: 'sb-zyjhvuhovimorpokiwty-auth-token',
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
+  },
+  global: {
+    fetch: apiFetch,
   },
 });
 
@@ -125,7 +138,7 @@ export async function login({ email, password }) {
     return;
   }
 
-  const res = await fetch(SUPABASE_URL + '/functions/v1/login-nick', {
+  const res = await apiFetch(SUPABASE_URL + '/functions/v1/login-nick', {
     method: 'POST',
     headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ login: id, password }),
@@ -507,7 +520,7 @@ export async function startPayment(gameSlug, promoCode = null, usePoints = false
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not_authenticated');
 
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/payment`, {
+  const res = await apiFetch(`${SUPABASE_URL}/functions/v1/payment`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${session.access_token}`,
@@ -613,7 +626,7 @@ export async function startWalletTopup(amountRubKopecks) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not_authenticated');
 
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/payment`, {
+  const res = await apiFetch(`${SUPABASE_URL}/functions/v1/payment`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${session.access_token}`,
@@ -690,7 +703,7 @@ export async function verifyOrderPayment(orderId) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return null;
   try {
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/payment`, {
+    const res = await apiFetch(`${SUPABASE_URL}/functions/v1/payment`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${session.access_token}`,
@@ -759,7 +772,7 @@ export async function getDownloadLink(gameSlug, platform, version) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not_authenticated');
 
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/download`, {
+  const res = await apiFetch(`${SUPABASE_URL}/functions/v1/download`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${session.access_token}`,
@@ -796,7 +809,7 @@ export async function downloadRelease(gameSlug, platform, { version, onProgress 
 
   const blobs = [];
   for (let i = 0; i < link.urls.length; i++) {
-    const res = await fetch(link.urls[i]);
+    const res = await transferFetch(link.urls[i]);
     if (!res.ok) throw new Error('part_' + (i + 1) + '_' + res.status);
     blobs.push(await res.blob());
     if (onProgress) onProgress(Math.floor(((i + 1) / link.urls.length) * 100));
@@ -948,7 +961,7 @@ async function uploadResumable(bucket, path, file, onProgress) {
   };
 
   // 1. Заводим загрузку и получаем её личный адрес.
-  const create = await fetch(endpoint, {
+  const create = await transferFetch(endpoint, {
     method: 'POST',
     headers: {
       ...auth,
@@ -972,7 +985,7 @@ async function uploadResumable(bucket, path, file, onProgress) {
   let offset = 0;
   while (offset < file.size) {
     const chunk = file.slice(offset, Math.min(offset + CHUNK, file.size));
-    const res = await fetch(uploadUrl, {
+    const res = await transferFetch(uploadUrl, {
       method: 'PATCH',
       headers: {
         ...auth,
@@ -1832,7 +1845,9 @@ const ERROR_RULES = [
   { any: ['for security purposes', 'rate limit'],
     ru: 'Слишком много попыток. Подожди минуту и попробуй снова.',
     en: 'Too many attempts. Wait a minute and try again.' },
-  { any: ['failed to fetch'], ru: 'Нет связи с сервером. Проверь интернет.', en: 'No connection to the server. Check your internet.' },
+  { any: ['network_timeout', 'aborterror', 'timed out', 'timeout', 'failed to fetch', 'networkerror', 'load failed', 'fetch failed'],
+    ru: 'Нет ответа от сервера (возможна блокировка Supabase провайдером). Попробуйте обновить страницу или включить VPN / сменить DNS.',
+    en: 'No response from server (Supabase may be blocked by your ISP). Try refreshing or using a VPN / different DNS.' },
   { any: ['already_owned'], ru: 'Эта игра уже есть на твоём аккаунте.', en: 'This game is already on your account.' },
   { any: ['not_authenticated'], ru: 'Сначала войди в аккаунт.', en: 'Sign in first.' },
   { any: ['user_not_found'], ru: 'Игрок с такой почтой не найден.', en: 'No player with that email.' },

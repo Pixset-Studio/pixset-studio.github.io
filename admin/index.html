@@ -3426,33 +3426,50 @@ $('transferBtn').onclick = async () => {
 };
 $('reloadBtn').onclick = () => refresh();
 
-const { data: { session } } = await supabase.auth.getSession();
-hide($('loading'));
+try {
+  const { data: { session } } = await supabase.auth.getSession();
+  hide($('loading'));
 
-if (!session) {
-  show($('denied'));
-} else {
-  let profile = null;
-  try { profile = await getProfile(session.user.id); } catch { /* ниже */ }
-
-  if (!profile || !profile.is_admin) {
-    $('deniedSub').textContent = 'Этот аккаунт не администратор';
+  if (!session) {
     show($('denied'));
   } else {
-    show($('panel'));
-    // Панель длинная — режем её на разделы: метки data-sect стоят прямо
-    // на заголовках, см. assets/pixset-ui.js.
-    adminSections($('panel'));
-    // Подсказки ника — всем полям сразу: выдача бейджа, блокировка и всё,
-    // что появится в админке потом (нужен только атрибут data-nick-input).
-    nickSuggestAll($('panel'));
-    // Версия модуля видна сразу: если браузер подсунул старую копию из кэша,
-    // это заметно до того, как «ничего не работает без ошибок».
-    $('me').textContent = profile.nickname + ' · ' + session.user.email
-      + ' · сборка ' + SDK_VERSION;
-    await fillGames();
-    await refresh();
+    let profile = null;
+    let profileErr = null;
+    try { profile = await getProfile(session.user.id); } catch (e) { profileErr = e; }
+
+    if (profileErr && (!profileErr.code || /network_timeout|failed to fetch|timeout/i.test(String(profileErr.message || profileErr.code || '')))) {
+      $('deniedSub').textContent = humanError(profileErr);
+      show($('denied'));
+    } else if (!profile || !profile.is_admin) {
+      $('deniedSub').textContent = 'Этот аккаунт не администратор';
+      show($('denied'));
+    } else {
+      show($('panel'));
+      // Панель длинная — режем её на разделы: метки data-sect стоят прямо
+      // на заголовках, см. assets/pixset-ui.js.
+      adminSections($('panel'));
+      // Подсказки ника — всем полям сразу: выдача бейджа, блокировка и всё,
+      // что появится в админке потом (нужен только атрибут data-nick-input).
+      nickSuggestAll($('panel'));
+      // Версия модуля видна сразу: если браузер подсунул старую копию из кэша,
+      // это заметно до того, как «ничего не работает без ошибок».
+      $('me').textContent = profile.nickname + ' · ' + session.user.email
+        + ' · сборка ' + SDK_VERSION;
+      await fillGames();
+      await refresh();
+    }
   }
+} catch (err) {
+  hide($('loading'));
+  $('deniedSub').textContent = humanError(err);
+  show($('denied'));
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'btn quiet';
+  retry.style.marginTop = '10px';
+  retry.textContent = 'Повторить';
+  retry.onclick = () => location.reload();
+  $('denied').querySelector('.panel')?.appendChild(retry);
 }
 </script>
 

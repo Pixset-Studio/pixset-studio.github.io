@@ -946,37 +946,38 @@ $('pointsToggle').onchange = () => {
 };
 $('walletBtn').onclick = payWallet;
 
-const [{ data }, loadedSettings] = await Promise.all([
-  supabase.auth.getSession(),
-  getSettings(),
-]);
-session = data.session;
-settings = loadedSettings;
+try {
+  const [sesRes, loadedSettings] = await Promise.all([
+    supabase.auth.getSession().catch(() => ({ data: { session: null } })),
+    getSettings(),
+  ]);
+  session = sesRes?.data?.session || null;
+  settings = loadedSettings;
 
-if (session) {
-  try {
-    const profile = await getProfile(session.user.id);
-    if (profile.currency) currency = profile.currency;
-    if (profile.country) country = profile.country;
-  } catch { /* fallback */ }
-  try { [wallet, points] = await Promise.all([getWallet(), getPoints()]); }
-  catch { /* zeros */ }
-}
+  if (session) {
+    try {
+      const profile = await getProfile(session.user.id);
+      if (profile.currency) currency = profile.currency;
+      if (profile.country) country = profile.country;
+    } catch { /* fallback */ }
+    try { [wallet, points] = await Promise.all([getWallet(), getPoints()]); }
+    catch { /* zeros */ }
+  }
 
-if (currency === 'USD' && window.PixsetRates) {
-  try { await window.PixsetRates.prime(); } catch { /* ignore */ }
-}
+  if (currency === 'USD' && window.PixsetRates) {
+    try { await window.PixsetRates.prime(); } catch { /* ignore */ }
+  }
 
-try { await render(); }
-catch (err) {
-  $('loadingBox').hidden = true;
-  say(humanError(err), 'Failed to load checkout.');
-}
+  await render();
 
-const fromUrl = (params.get('promo') || '').trim().toUpperCase();
-if (fromUrl && !$('promoBox').hidden) {
-  openPromoForm(fromUrl);
-  if (session) await applyPromo();
+  const fromUrl = (params.get('promo') || '').trim().toUpperCase();
+  if (fromUrl && !$('promoBox').hidden) {
+    openPromoForm(fromUrl);
+    if (session) await applyPromo();
+  }
+} catch (err) {
+  if ($('loadingBox')) $('loadingBox').hidden = true;
+  say(humanError(err), humanError(err));
 }
 </script>
 

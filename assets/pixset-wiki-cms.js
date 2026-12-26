@@ -1,10 +1,11 @@
 /* Общие иконки и динамический загрузчик статей Вики Pixset Studio + всех игр.
  * Хранит встроенный каталог разделов (для быстрого выбора в админке), рендерит
  * новые статьи и правки из public.wiki_articles без переписывания статического HTML. */
-import { renderSafeWikiMarkdown } from '/assets/pixset-store-utils.js';
+import { renderSafeWikiMarkdown, createTimeoutFetch, DEFAULT_SUPABASE_URL, resolveSupabaseEndpoints } from '/assets/pixset-store-utils.js';
 
-const API = 'https://zyjhvuhovimorpokiwty.supabase.co';
 const KEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
+const apiFetch = createTimeoutFetch({ timeoutMs: 8000, defaultUrl: DEFAULT_SUPABASE_URL });
+const API = resolveSupabaseEndpoints()[0] || DEFAULT_SUPABASE_URL;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -84,7 +85,7 @@ export const BUILTIN_WIKI_PRESETS = {
 
 async function fetchPublicWiki(scope = null) {
   const q = scope ? `&scope=eq.${encodeURIComponent(scope)}` : '';
-  const r = await fetch(
+  const r = await apiFetch(
     `${API}/rest/v1/wiki_articles?select=*&is_published=eq.true${q}&order=sort_order.asc,created_at.asc`,
     { headers: { apikey: KEY } }
   ).catch(() => null);
@@ -94,7 +95,7 @@ async function fetchPublicWiki(scope = null) {
 }
 
 async function fetchPublicGames() {
-  const r = await fetch(
+  const r = await apiFetch(
     `${API}/rest/v1/games?select=slug,title,tagline,tagline_en,page_url,is_published&is_published=eq.true&order=sort_order.asc`,
     { headers: { apikey: KEY } }
   ).catch(() => null);
@@ -176,7 +177,7 @@ export async function bootStudioWikiCms({ onDomUpdated } = {}) {
   const head = document.createElement('div');
   head.className = 'sidebar-title';
   head.style.marginTop = '18px';
-  head.innerHTML = '<span data-l="ru">// ВИКИ ИГР</span><span data-l="en">// GAME WIKIS</span>';
+  head.innerHTML = '<span data-l="ru">ВИКИ ИГР</span><span data-l="en">GAME WIKIS</span>';
   sidebar.appendChild(head);
   for (const [slug, info] of gameScopes.entries()) {
     const link = document.createElement('a');

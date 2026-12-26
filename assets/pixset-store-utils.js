@@ -645,4 +645,184 @@ export function computeGameCompletionPct(gameSlug, data) {
   return null;
 }
 
+export const DEFAULT_SUPABASE_URL = 'https://zyjhvuhovimorpokiwty.supabase.co';
+/** Дополнительные официальные зеркала / reverse-proxy (приоритетнее прямого хоста, если заданы). */
+export const SUPABASE_FALLBACK_URLS = [];
 
+function normalizeSafeOriginUrl(raw) {
+  const s = String(raw ?? '').trim().replace(/\/+$/, '');
+  if (!s) return null;
+  try {
+    const u = new URL(s);
+    const isHttps = u.protocol === 'https:';
+    const isLocalHttp = u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1');
+    if ((!isHttps && !isLocalHttp) || u.username || u.password) return null;
+    if (u.pathname && u.pathname !== '/') {
+      return (u.origin + u.pathname).replace(/\/+$/, '');
+    }
+    return u.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Возвращает упорядоченный список URL Supabase:
+ * 1) opts.primary / window.PIXSET_SUPABASE_URL / localStorage.pixsetSupabaseProxy
+ * 2) официальные зеркала SUPABASE_FALLBACK_URLS
+ * 3) базовый адрес DEFAULT_SUPABASE_URL
+ */
+export function resolveSupabaseEndpoints(opts = {}) {
+  const list = [];
+  const push = (val) => {
+    const norm = normalizeSafeOriginUrl(val);
+    if (norm && !list.includes(norm)) list.push(norm);
+  };
+  push(opts.primary);
+  try {
+    if (typeof window !== 'undefined' && window.PIXSET_SUPABASE_URL) {
+      push(window.PIXSET_SUPABASE_URL);
+    }
+  } catch {}
+  try {
+    if (typeof localStorage !== 'undefined') {
+      push(localStorage.getItem('pixsetSupabaseProxy'));
+    }
+  } catch {}
+  const fallbacks = Array.isArray(opts.fallbacks) ? opts.fallbacks : SUPABASE_FALLBACK_URLS;
+  for (const fb of fallbacks) push(fb);
+  push(opts.defaultUrl || DEFAULT_SUPABASE_URL);
+  return list;
+}
+
+/** Проверяет, вызвана ли ошибка обрывом сети или таймаутом (блокировка провайдера / офлайн). */
+export function isNetworkTimeoutError(err) {
+  if (!err) return false;
+  if (err.code === 'network_timeout' || err.name === 'AbortError' || err.name === 'TimeoutError') {
+    return true;
+  }
+  const msg = String(err.message || err || '').toLowerCase();
+  return /network_timeout|aborterror|timed?\s*out|failed to fetch|networkerror|load failed|fetch failed|err_connection|econnreset|enotfound/.test(msg);
+}
+
+/** Ограничивает ожидание любого промиса заданным таймаутом, чтобы загрузчик страницы не висел вечно. */
+export function withTimeout(promise, ms = 9500, label = 'network_timeout') {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      const err = new Error(label);
+      err.code = 'network_timeout';
+      reject(err);
+    }, Math.max(100, Number(ms) || 9500));
+
+    Promise.resolve(promise).then(
+      (val) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+function getRequestUrl(input) {
+  if (typeof input === 'string') return input;
+  if (input && typeof input.url === 'string') return input.url;
+  return String(input || '');
+}
+
+/**
+ * Создаёт обёртку над fetch с жёстким AbortController-таймаутом и
+ * автоматическим переключением на резервные прокси-зеркала Supabase.
+ */
+export function createTimeoutFetch(opts = {}) {
+  const timeoutMs = Math.max(200, Number(opts.timeoutMs) || 9000);
+  const defaultOrigin = normalizeSafeOriginUrl(opts.defaultUrl || DEFAULT_SUPABASE_URL) || DEFAULT_SUPABASE_URL;
+  let preferredOrigin = null;
+
+  return async function pixsetTimeoutFetch(input, init = {}) {
+    const fetchFn = opts.fetchImpl || globalThis.fetch;
+    if (typeof fetchFn !== 'function') {
+      throw new Error('fetch_unavailable');
+    }
+
+    const rawUrl = getRequestUrl(input);
+    const configured = (Array.isArray(opts.endpoints) && opts.endpoints.length)
+      ? opts.endpoints.map(normalizeSafeOriginUrl).filter(Boolean)
+      : resolveSupabaseEndpoints(opts);
+    const endpoints = configured.length ? configured : [defaultOrigin];
+
+    const matchedOrigin = endpoints.find((ep) => rawUrl.startsWith(ep))
+      || (rawUrl.startsWith(defaultOrigin) ? defaultOrigin : null);
+
+    // Если запрос адресован не в Supabase — просто защищаем его таймаутом без переписывания URL.
+    const candidates = matchedOrigin
+      ? (preferredOrigin && endpoints.includes(preferredOrigin)
+          ? [preferredOrigin, ...endpoints.filter((e) => e !== preferredOrigin)]
+          : endpoints)
+      : [null];
+
+    let lastErr = null;
+    for (let i = 0; i < candidates.length; i++) {
+      const targetOrigin = candidates[i];
+      const finalUrl = targetOrigin
+        ? targetOrigin + rawUrl.slice(matchedOrigin.length)
+        : rawUrl;
+      const targetInput = (typeof input === 'string' || !targetOrigin)
+        ? (targetOrigin ? finalUrl : input)
+        : new Request(finalUrl, (input && typeof input.clone === 'function' && i + 1 < candidates.length) ? input.clone() : input);
+
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      let timedOut = false;
+      const extSignal = init && init.signal;
+      const onExtAbort = () => { if (ctrl) ctrl.abort(); };
+      if (extSignal) {
+        if (extSignal.aborted) {
+          if (ctrl) ctrl.abort();
+        } else if (typeof extSignal.addEventListener === 'function') {
+          extSignal.addEventListener('abort', onExtAbort, { once: true });
+        }
+      }
+      const timer = ctrl
+        ? setTimeout(() => { timedOut = true; try { ctrl.abort(); } catch {} }, timeoutMs)
+        : null;
+
+      try {
+        const nextInit = ctrl ? { ...init, signal: ctrl.signal } : init;
+        const res = await fetchFn(targetInput, nextInit);
+        // Если зеркало вернуло шлюзовую ошибку 502/503/504, пробуем следующий адрес.
+        if (targetOrigin && i + 1 < candidates.length && (res.status === 502 || res.status === 503 || res.status === 504)) {
+          lastErr = new Error('proxy_' + res.status);
+          continue;
+        }
+        if (targetOrigin) preferredOrigin = targetOrigin;
+        return res;
+      } catch (err) {
+        if (timedOut) {
+          const toErr = new Error('network_timeout');
+          toErr.code = 'network_timeout';
+          lastErr = toErr;
+        } else {
+          lastErr = err;
+        }
+        if (extSignal && extSignal.aborted) throw lastErr;
+      } finally {
+        if (timer) clearTimeout(timer);
+        if (extSignal && typeof extSignal.removeEventListener === 'function') {
+          extSignal.removeEventListener('abort', onExtAbort);
+        }
+      }
+    }
+
+    throw lastErr || new Error('network_timeout');
+  };
+}

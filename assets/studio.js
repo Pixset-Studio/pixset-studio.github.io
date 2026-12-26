@@ -148,9 +148,32 @@
      Это подарок, а не платный контент: тему можно «включить» правкой
      localStorage, и это осознанно — за ней не стоит ничего, кроме внешнего
      вида. Проверка нужна, чтобы не предлагать её тем, у кого игры нет. */
-  var API = 'https://zyjhvuhovimorpokiwty.supabase.co';
+  var DEFAULT_API = 'https://zyjhvuhovimorpokiwty.supabase.co';
   var PUBKEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
   var OWN_TTL = 24 * 60 * 60 * 1000;
+
+  function resolveApiBase() {
+    var cand = '';
+    try { if (window.PIXSET_SUPABASE_URL) cand = String(window.PIXSET_SUPABASE_URL); } catch (e) {}
+    if (!cand) {
+      try { cand = localStorage.getItem('pixsetSupabaseProxy') || ''; } catch (e) {}
+    }
+    cand = String(cand || '').trim().replace(/\/+$/, '');
+    if (cand && (/^https:\/\//i.test(cand) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cand))) {
+      return cand;
+    }
+    return DEFAULT_API;
+  }
+
+  function sbFetch(path, init, timeoutMs) {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, timeoutMs || 7000) : null;
+    var opts = init ? Object.assign({}, init) : {};
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(resolveApiBase() + path, opts).finally(function () {
+      if (tm) clearTimeout(tm);
+    });
+  }
 
   function ownedSlugsCached() {
     var slugs = [];
@@ -242,9 +265,9 @@
       }
       rememberOwnedSlugs([]); if (done) done([]); return;
     }
-    fetch(API + '/rest/v1/my_entitlements?select=game_slug', {
+    sbFetch('/rest/v1/my_entitlements?select=game_slug', {
       headers: { apikey: PUBKEY, Authorization: 'Bearer ' + token },
-    })
+    }, 7000)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (rows) {
         if (!rows) return;                      // сервер отказал — кэш не трогаем
@@ -501,9 +524,9 @@
     try {
       if (sessionStorage.getItem('pixsetGameTabsMissing') === '1') return;
     } catch (e) {}
-    fetch(API + '/rest/v1/game_tabs?select=id,label,href,game_slug,icon_url,visible,sort_order&visible=eq.true&order=sort_order.asc,created_at.asc', {
+    sbFetch('/rest/v1/game_tabs?select=id,label,href,game_slug,icon_url,visible,sort_order&visible=eq.true&order=sort_order.asc,created_at.asc', {
       headers: { apikey: PUBKEY },
-    })
+    }, 7000)
       .then(function (r) {
         if (r.status === 404) {
           try { sessionStorage.setItem('pixsetGameTabsMissing', '1'); } catch (e) {}

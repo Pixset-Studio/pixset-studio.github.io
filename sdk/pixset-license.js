@@ -10,8 +10,21 @@
 (function () {
   'use strict';
 
-  const SUPABASE_URL = 'https://zyjhvuhovimorpokiwty.supabase.co';
+  const DEFAULT_SUPABASE_URL = 'https://zyjhvuhovimorpokiwty.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
+
+  function resolveSbUrl() {
+    let cand = '';
+    try { if (typeof window !== 'undefined' && window.PIXSET_SUPABASE_URL) cand = String(window.PIXSET_SUPABASE_URL); } catch {}
+    if (!cand) {
+      try { if (typeof localStorage !== 'undefined') cand = localStorage.getItem('pixsetSupabaseProxy') || ''; } catch {}
+    }
+    cand = String(cand || '').trim().replace(/\/+$/, '');
+    if (cand && (/^https:\/\//i.test(cand) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cand))) {
+      return cand;
+    }
+    return DEFAULT_SUPABASE_URL;
+  }
 
   // Публичный ключ подписи (SPKI, base64). Приватная половина — только на сервере.
   const PUBLIC_KEY_SPKI = 'MCowBQYDK2VwAyEA6Ikvs6jnDH38jJwUe1zxdwxArzAgryXd8PRdtkabJHw=';
@@ -107,9 +120,14 @@
   function authFetch(path, body, token) {
     const headers = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
     if (token) headers.Authorization = 'Bearer ' + token;
-    return fetch(SUPABASE_URL + path, {
-      method: 'POST', headers, body: JSON.stringify(body),
-    });
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tm = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch {} }, 9000) : null;
+    return fetch(resolveSbUrl() + path, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined,
+    }).finally(() => { if (tm) clearTimeout(tm); });
   }
 
   async function login(email, password) {

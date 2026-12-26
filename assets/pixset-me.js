@@ -19,11 +19,24 @@
 (function () {
   'use strict';
 
-  var API = 'https://zyjhvuhovimorpokiwty.supabase.co';
+  var DEFAULT_API = 'https://zyjhvuhovimorpokiwty.supabase.co';
   var PUBKEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
   var SESSION_KEY = 'sb-zyjhvuhovimorpokiwty-auth-token';
   var CACHE_KEY = 'pixsetMe';
   var TTL = 6 * 60 * 60 * 1000;          // полсуток: аватар меняют нечасто
+
+  function resolveApiBase() {
+    var cand = '';
+    try { if (window.PIXSET_SUPABASE_URL) cand = String(window.PIXSET_SUPABASE_URL); } catch (e) {}
+    if (!cand) {
+      try { cand = localStorage.getItem('pixsetSupabaseProxy') || ''; } catch (e) {}
+    }
+    cand = String(cand || '').trim().replace(/\/+$/, '');
+    if (cand && (/^https:\/\//i.test(cand) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cand))) {
+      return cand;
+    }
+    return DEFAULT_API;
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -125,9 +138,14 @@
   /* ── Данные ───────────────────────────────────────────────────────────── */
 
   function get(path) {
-    return fetch(API + '/rest/v1/' + path, { headers: { apikey: PUBKEY } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; });
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var tm = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 7000) : null;
+    return fetch(resolveApiBase() + '/rest/v1/' + path, {
+      headers: { apikey: PUBKEY },
+      signal: ctrl ? ctrl.signal : undefined,
+    })
+      .then(function (r) { if (tm) clearTimeout(tm); return r.ok ? r.json() : null; })
+      .catch(function () { if (tm) clearTimeout(tm); return null; });
   }
 
   /** Спрашивает сервер и перерисовывает кнопку. */

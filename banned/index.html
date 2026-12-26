@@ -273,7 +273,11 @@ $('logout').onclick = async () => {
 };
 
 (async () => {
-  const { data: { session } } = await supabase.auth.getSession();
+  let session = null;
+  try {
+    const res = await supabase.auth.getSession();
+    session = res?.data?.session || null;
+  } catch { session = null; }
   $('loading').hidden = true;
   // Гостю показывать нечего: блокировка — часть его собственного аккаунта.
   if (!session) { location.replace('/account/'); return; }

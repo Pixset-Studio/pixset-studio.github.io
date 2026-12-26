@@ -4,17 +4,20 @@
  * участвуют в этой распродаже.
  */
 import { loadSales, saleGameNames } from '/assets/pixset-sales.js';
-import { formatSaleEndDate } from '/assets/pixset-store-utils.js';
+import {
+  formatSaleEndDate, createTimeoutFetch, DEFAULT_SUPABASE_URL, resolveSupabaseEndpoints,
+} from '/assets/pixset-store-utils.js';
 
-const API = 'https://zyjhvuhovimorpokiwty.supabase.co';
 const KEY = 'sb_publishable_1bj04J3qsO1EqsKPQeSbmg_cBDEtreK';
+const apiFetch = createTimeoutFetch({ timeoutMs: 7500, defaultUrl: DEFAULT_SUPABASE_URL });
+const API = resolveSupabaseEndpoints()[0] || DEFAULT_SUPABASE_URL;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 async function gameTitles() {
   try {
-    const r = await fetch(API + '/rest/v1/games?select=slug,title', { headers: { apikey: KEY } });
+    const r = await apiFetch(API + '/rest/v1/games?select=slug,title', { headers: { apikey: KEY } });
     const rows = r.ok ? await r.json() : [];
     return new Map(rows.map((g) => [g.slug, g.title]));
   } catch { return new Map(); }

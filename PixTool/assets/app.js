@@ -1125,7 +1125,7 @@ function route(){
     pushRecent(id);
     setCrumbs(tool);
     const head = el('div', { class: 'page-head' }, [
-      el('p', { class: 'eyebrow', text: '// ' + (PT.cats.find(c => c.id === tool.cat) || {}).title }),
+      el('p', { class: 'eyebrow', text: (PT.cats.find(c => c.id === tool.cat) || {}).title || '' }),
       el('h1', { text: tool.title }),
       el('p', { text: tool.desc })
     ]);

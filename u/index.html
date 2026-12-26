@@ -691,7 +691,22 @@ async function render() {
 
   let profile = null;
   try { profile = await getPublicProfile(nickParam); }
-  catch (err) { $('loading').hidden = true; say(humanError(err)); return; }
+  catch (err) {
+    $('loading').hidden = true;
+    const msgBox = $('msg');
+    msgBox.textContent = '';
+    const sp = document.createElement('span');
+    sp.textContent = humanError(err) + ' ';
+    const rb = document.createElement('button');
+    rb.type = 'button';
+    rb.className = 'btn quiet';
+    rb.style.cssText = 'width:auto;display:inline-block;margin-left:8px;padding:4px 12px;font-size:13px';
+    rb.textContent = L('Повторить', 'Retry');
+    rb.onclick = () => location.reload();
+    msgBox.append(sp, rb);
+    msgBox.className = 'msg show err';
+    return;
+  }
 
   $('loading').hidden = true;
   if (!profile) { say(L('Игрок с таким ником не найден.', 'No player with that nickname.')); return; }
@@ -716,7 +731,11 @@ async function render() {
   // профиле. Проверяем и по идентификатору, и по нику: сравнивать себя с собой
   // или слать себе заявку в друзья бессмысленно, и один промах здесь выглядит
   // как поломка. Ник берём из кнопки аккаунта в шапке — она его уже знает.
-  const { data: { session } } = await supabase.auth.getSession();
+  let session = null;
+  try {
+    const res = await supabase.auth.getSession();
+    session = res?.data?.session || null;
+  } catch { session = null; }
   if (!session) return;
   const me = window.PixsetMe && window.PixsetMe.get ? window.PixsetMe.get() : null;
   const myNick = String((me && me.nick) || '').toLowerCase();

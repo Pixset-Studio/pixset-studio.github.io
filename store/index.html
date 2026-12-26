@@ -535,31 +535,40 @@ async function render() {
     </div>`;
 }
 
-const [{ data }, loadedSettings, loadedAppCfg] = await Promise.all([
-  supabase.auth.getSession(),
-  getSettings(),
-  getAppConfig(['hh_web_open']).catch(() => []),
-]);
-session = data.session;
-settings = loadedSettings;
-appConfigRows = loadedAppCfg;
+try {
+  const [sesRes, loadedSettings, loadedAppCfg] = await Promise.all([
+    supabase.auth.getSession().catch(() => ({ data: { session: null } })),
+    getSettings(),
+    getAppConfig(['hh_web_open']).catch(() => []),
+  ]);
+  session = sesRes?.data?.session || null;
+  settings = loadedSettings;
+  appConfigRows = loadedAppCfg;
 
-if (session) {
-  try {
-    const profile = await getProfile(session.user.id);
-    if (profile.currency) currency = profile.currency;
-    if (profile.country) country = profile.country;
-  } catch { /* цена останется предварительной */ }
+  if (session) {
+    try {
+      const profile = await getProfile(session.user.id);
+      if (profile.currency) currency = profile.currency;
+      if (profile.country) country = profile.country;
+    } catch { /* цена останется предварительной */ }
+  }
+
+  // Курс подгружаем до первой отрисовки: он лежит в localStorage сутки, так что
+  // обычно это мгновенно и без запроса.
+  if (currency === 'USD' && window.PixsetRates) {
+    try { await window.PixsetRates.prime(); } catch { /* без подсказки обойдёмся */ }
+  }
+
+  await render();
+} catch (err) {
+  say(humanError(err));
+  const shelf = $('shelf');
+  if (shelf && !shelf.querySelector('.tile .title')) {
+    shelf.innerHTML = `<div class="tile hero"><p class="empty">${esc(humanError(err))}</p><p style="text-align:center"><button type="button" class="btn solid" id="storeRetryBtn" style="width:auto">${esc(L('Повторить', 'Retry'))}</button></p></div>`;
+    const rb = document.getElementById('storeRetryBtn');
+    if (rb) rb.onclick = () => location.reload();
+  }
 }
-
-// Курс подгружаем до первой отрисовки: он лежит в localStorage сутки, так что
-// обычно это мгновенно и без запроса.
-if (currency === 'USD' && window.PixsetRates) {
-  try { await window.PixsetRates.prime(); } catch { /* без подсказки обойдёмся */ }
-}
-
-try { await render(); }
-catch (err) { say(humanError(err)); }
 
 // Витрину рисует JS — при смене языка пересобираем её целиком.
 document.addEventListener('pixset:lang', () => { render().catch(() => {}); });
