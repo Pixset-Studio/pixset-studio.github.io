@@ -118,6 +118,16 @@ window.PIXSET_ACCOUNT_URL = '/byte-blaster/account/';
           <button type="submit" class="btn primary"><span data-l="ru">СОЗДАТЬ АККАУНТ</span><span data-l="en">CREATE ACCOUNT</span></button>
         </form>
       </div>
+      <div id="guestAchievementsSlot">
+        <div class="panel wide" id="bbAchievementsCard" style="margin-top:24px">
+          <h3><span data-l="ru">ДОСТИЖЕНИЯ BYTE BLASTER</span><span data-l="en">BYTE BLASTER ACHIEVEMENTS</span></h3>
+          <p class="dim" style="font-size:13px;margin-bottom:12px">
+            <span data-l="ru">Все 100 достижений (8 категорий, бронза, серебро и золото). Прогресс с этого устройства объединяется с облаком Pixset Studio после входа.</span>
+            <span data-l="en">All 100 achievements across 8 categories and Bronze, Silver, and Gold ranks. Sign in to merge local progress with Pixset Studio Cloud.</span>
+          </p>
+          <div id="bbAchievementsMount"></div>
+        </div>
+      </div>
     </div>
 
     <!-- ── Код из письма ─────────────────────────────────────────────────
@@ -219,6 +229,54 @@ window.PIXSET_ACCOUNT_URL = '/byte-blaster/account/';
         <button class="btn small" id="saveBio">
           <span data-l="ru">СОХРАНИТЬ ОПИСАНИЕ</span><span data-l="en">SAVE DESCRIPTION</span>
         </button>
+
+        <h3 data-sect="saves" data-sect-title="СОХРАНЕНИЯ" data-sect-title-en="SAVES">
+          <span data-l="ru">Облачное сохранение</span><span data-l="en">Cloud save</span>
+        </h3>
+        <p class="dim" style="font-size:14px;margin-bottom:12px" id="cloudMeta">
+          <span data-l="ru">Проверка облачного снимка Byte Blaster…</span>
+          <span data-l="en">Checking Byte Blaster cloud save…</span>
+        </p>
+        <div class="msg" id="cloudMsg"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px">
+          <button type="button" class="btn primary small" id="cloudPushBtn">
+            <span data-l="ru">ОТПРАВИТЬ В ОБЛАКО</span><span data-l="en">UPLOAD TO CLOUD</span>
+          </button>
+          <button type="button" class="btn small" id="cloudPullBtn">
+            <span data-l="ru">ЗАГРУЗИТЬ ИЗ ОБЛАКА</span><span data-l="en">RESTORE FROM CLOUD</span>
+          </button>
+          <button type="button" class="btn small" id="jsonExportBtn">
+            <span data-l="ru">СКАЧАТЬ .JSON БЭКАП</span><span data-l="en">DOWNLOAD .JSON BACKUP</span>
+          </button>
+          <label class="btn small" style="cursor:pointer;display:inline-flex;align-items:center">
+            <span data-l="ru">ВОССТАНОВИТЬ ИЗ .JSON</span><span data-l="en">RESTORE FROM .JSON</span>
+            <input type="file" id="jsonImportInput" accept=".json,application/json" hidden>
+          </label>
+        </div>
+
+        <h3 data-sect="saves" style="margin-top:24px"><span data-l="ru">Витрина прогресса в профиле</span><span data-l="en">Profile stats showcase</span></h3>
+        <p class="dim" style="font-size:14px;margin-bottom:12px" id="statsMeta">
+          <span data-l="ru">Подсчёт прогресса игры…</span>
+          <span data-l="en">Reading game progress…</span>
+        </p>
+        <div class="msg" id="statsMsg"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <button type="button" class="btn small" id="statsPublishBtn">
+            <span data-l="ru">ОПУБЛИКОВАТЬ В ПРОФИЛЕ</span><span data-l="en">PUBLISH TO PROFILE</span>
+          </button>
+          <a class="btn small" href="/byte-blaster/leaderboard/">
+            <span data-l="ru">ТАБЛИЦА РЕКОРДОВ</span><span data-l="en">LEADERBOARD</span>
+          </a>
+        </div>
+
+        <h3 data-sect="achievements" data-sect-title="ДОСТИЖЕНИЯ" data-sect-title-en="ACHIEVEMENTS">
+          <span data-l="ru">Достижения Byte Blaster</span><span data-l="en">Byte Blaster Achievements</span>
+        </h3>
+        <p class="dim" style="font-size:14px;margin-bottom:14px">
+          <span data-l="ru">Все 100 достижений (8 категорий, бронза, серебро и золото). Прогресс с этого устройства объединяется с облаком Pixset Studio без потери наград.</span>
+          <span data-l="en">All 100 achievements (8 categories across Bronze, Silver, and Gold ranks). Local progress merges additively with Pixset Studio Cloud.</span>
+        </p>
+        <div id="achievementsTabSlot"></div>
 
         <h3 data-sect="games" data-sect-title="ИГРЫ" data-sect-title-en="GAMES">
           <span data-l="ru">Лицензии</span><span data-l="en">Licences</span>
@@ -430,7 +488,7 @@ window.PIXSET_ACCOUNT_URL = '/byte-blaster/account/';
 
 <footer class="site">
   <div class="wrap">
-    <div>© 2022–2026 <a href="/">Pixset Studio</a> · BYTE BLASTER v1.0.3</div>
+    <div>© 2022–2026 <a href="/">Pixset Studio</a> · BYTE BLASTER v1.0.4</div>
     <div>
       <a href="/byte-blaster/"><span data-l="ru">Главная</span><span data-l="en">Home</span></a> ·
       <a href="/byte-blaster/buy/"><span data-l="ru">Купить</span><span data-l="en">Buy</span></a> ·
@@ -449,12 +507,14 @@ window.PIXSET_ACCOUNT_URL = '/byte-blaster/account/';
 
 <script src="/byte-blaster/assets/config.js"></script>
 <script src="/byte-blaster/assets/site.js"></script>
+<script src="/byte-blaster/assets/bb-achievements.js"></script>
 <script src="/byte-blaster/assets/pixset-me.js?v=822f1690"></script>
 <script type="module">
 // Модуль аккаунтов лежит на сайте студии, домен тот же — сессия у сайта игры и
 // сайта студии общая, вход достаточно выполнить один раз.
 import {
-  supabase, register, login, logout, resetPassword,
+  supabase, SUPABASE_URL, SUPABASE_KEY, publishGameStats,
+  register, login, logout, resetPassword,
   getProfile, getGames, getEntitlements, getDevices, revokeDevice,
   updateNickname, updateBio, BIO_MAX, changeEmail, changePassword, requestPasswordCode,
   deleteAccount, getMyOrders, promoPreview, promoRedeem,
@@ -1112,6 +1172,115 @@ async function renderWallet(user) {
 }
 
 // ── Профиль ─────────────────────────────────────────────────────────────
+const BB_SAVE_KEYS = ['bbAdv3','bbAdvH','bbInfRun','bbRecords','bbAchievements','bbAch','bbAchTimes','bbAchStats','bbStats','bbRainbow','bbSaveSlot','bbPlaytime','bbSettings'];
+let bbAchCtl = null;
+function collectBbSaves() {
+  const out = {};
+  for (const k of BB_SAVE_KEYS) {
+    try {
+      const v = localStorage.getItem(k);
+      if (v != null) out[k] = JSON.parse(v);
+    } catch {
+      try {
+        const v = localStorage.getItem(k);
+        if (v != null) out[k] = v;
+      } catch {}
+    }
+  }
+  return out;
+}
+function applyBbSaves(data) {
+  if (!data || typeof data !== 'object') return 0;
+  let applied = 0;
+  for (const k of Object.keys(data)) {
+    if (!/^bb[A-Z]/.test(k)) continue;
+    try {
+      localStorage.setItem(k, typeof data[k] === 'string' ? data[k] : JSON.stringify(data[k]));
+      applied++;
+    } catch {}
+  }
+  return applied;
+}
+function buildLocalBbStatsSnapshot() {
+  const adv = JSON.parse(localStorage.getItem('bbAdv3') || 'null') || {};
+  const advH = JSON.parse(localStorage.getItem('bbAdvH') || 'null') || {};
+  const rec = JSON.parse(localStorage.getItem('bbRecords') || 'null') || {};
+  const st = Object.assign({}, JSON.parse(localStorage.getItem('bbStats') || 'null') || {}, JSON.parse(localStorage.getItem('bbAchStats') || 'null') || {});
+  const rb = JSON.parse(localStorage.getItem('bbRainbow') || 'null') || {};
+  const done = Array.isArray(adv.done) ? adv.done.map(Number) : [];
+  const doneH = Array.isArray(advH.done) ? advH.done.map(Number) : [];
+  const sum = (window.ByteBlasterAchievements && window.ByteBlasterAchievements.buildSummaryCounts)
+    ? window.ByteBlasterAchievements.buildSummaryCounts(localStorage)
+    : { unlockedCount: 0, totalCount: 100, unlockedMap: {}, timesMap: {} };
+  const sumObj = (o) => { let t = 0; if (o && typeof o === 'object') for (const k in o) t += Number(o[k]) || 0; return t; };
+  return {
+    levels: done.filter((n) => n >= 1 && n <= 100).length,
+    levelsMax: 100,
+    hardcore: doneH.filter((n) => n >= 1 && n <= 100).length,
+    hardcoreMax: 100,
+    bosses: done.filter((n) => n >= 1 && n <= 100 && n % 10 === 0).length,
+    bossesMax: 10,
+    bossesHard: doneH.filter((n) => n >= 1 && n <= 100 && n % 10 === 0).length,
+    stars: sumObj(adv.stars),
+    starsMax: 300,
+    crystals: sumObj(adv.shards),
+    crystalsMax: 300,
+    rainbow: Object.keys(rb).filter((k) => rb[k]).length,
+    rainbowMax: 10,
+    ach: sum.unlockedCount,
+    achMax: sum.totalCount || 100,
+    achIds: Object.keys(sum.unlockedMap || {}),
+    achTimes: sum.timesMap || {},
+    logs: Array.isArray(st.cutscenes) ? st.cutscenes.length : 0,
+    logsMax: 90,
+    score: Math.max(sumObj(adv.scores), Number(rec.infinite) || 0, Number(rec.adventure) || 0),
+    bestInf: Number(rec.infiniteLevel) || 0,
+    coins: Number(st.coins) || 0,
+  };
+}
+function paintBbStatsMeta() {
+  const box = $('statsMeta');
+  if (!box) return;
+  const s = buildLocalBbStatsSnapshot();
+  box.textContent = txt(
+    `Уровней: ${s.levels}/100 · Хардкор: ${s.hardcore}/100 · Достижения: ${s.ach}/${s.achMax} · Звёзд: ${s.stars}/300`,
+    `Levels: ${s.levels}/100 · Hardcore: ${s.hardcore}/100 · Achievements: ${s.ach}/${s.achMax} · Stars: ${s.stars}/300`
+  );
+}
+function placeAchievementsCard(signedIn) {
+  const card = $('bbAchievementsCard');
+  const target = signedIn ? $('achievementsTabSlot') : $('guestAchievementsSlot');
+  if (card && target) {
+    target.appendChild(card);
+    card.classList.toggle('panel', !signedIn);
+    card.classList.toggle('wide', !signedIn);
+    card.style.marginTop = signedIn ? '0' : '24px';
+  }
+  const host = $('bbAchievementsMount');
+  const api = window.ByteBlasterAchievements;
+  if (host && api && api.mountShowcase) {
+    if (!bbAchCtl) bbAchCtl = api.mountShowcase(host, { atlasUrl: '/byte-blaster/assets/ach-atlas.webp' });
+    else bbAchCtl.refresh();
+  }
+}
+async function loadBbCloudInfo(uid) {
+  const box = $('cloudMeta');
+  if (!box || !uid) return;
+  try {
+    const { data, error } = await supabase.from('cloud_saves').select('updated_at,device').eq('user_id', uid).eq('game_slug', 'byte-blaster').maybeSingle();
+    if (error) throw error;
+    if (data && data.updated_at) {
+      box.textContent = txt(
+        'В облаке есть сохранение от ' + new Date(data.updated_at).toLocaleString('ru-RU') + (data.device ? ' (' + data.device + ')' : ''),
+        'Cloud save available from ' + new Date(data.updated_at).toLocaleString('en-GB') + (data.device ? ' (' + data.device + ')' : '')
+      );
+    } else {
+      box.textContent = txt('В облаке пока нет сохранения Byte Blaster.', 'No Byte Blaster cloud save yet.');
+    }
+  } catch {
+    box.textContent = txt('Облако временно недоступно — локальный JSON-бэкап всегда работает.', 'Cloud is temporarily unavailable — local JSON backup always works.');
+  }
+}
 async function renderProfile(user) {
   currentAccountUser = user;
   $('mail').textContent = user.email;
@@ -1143,6 +1312,9 @@ async function renderProfile(user) {
   pageSections($('acctSections'));
   nickSuggestAll(document);   // поле «добавить друга» и всё, где вводится ник
 
+  placeAchievementsCard(true);
+  paintBbStatsMeta();
+  loadBbCloudInfo(user.id);
   await renderLibrary();
   renderDevices();
   renderFriends();
@@ -1390,8 +1562,7 @@ supabase.auth.onAuthStateChange((event, session) => {
     if (returnTo()) { location.replace(returnTo()); return; }
     hide($('guest')); hide($('confirm')); show($('profile')); renderProfile(session.user);
   }
-  // Пока игрок вводит код, гостевую форму не показываем — он уже на полпути.
-  else { hide($('profile')); if ($('confirm').hidden) show($('guest')); }
+  else { hide($('profile')); if ($('confirm').hidden) { show($('guest')); placeAchievementsCard(false); } }
 });
 
 // Куда вернуть игрока после входа (?next=/byte-blaster/buy/). Принимаем только
@@ -1413,7 +1584,81 @@ if (!recovery) {
     else if (returnTo()) location.replace(returnTo());
     else { show($('profile')); renderProfile(session.user); }
   }
-  else { show($('guest')); }
+  else { show($('guest')); placeAchievementsCard(false); }
+}
+
+if ($('cloudPushBtn')) {
+  $('cloudPushBtn').onclick = () => busy($('cloudPushBtn'), async () => {
+    clear($('cloudMsg'));
+    if (!currentAccountUser) return;
+    const payload = collectBbSaves();
+    if (!Object.keys(payload).length) {
+      say($('cloudMsg'), 'В браузере пока нет сохранений Byte Blaster.', 'No local Byte Blaster saves found in browser yet.');
+      return;
+    }
+    try {
+      const { data: ses } = await supabase.auth.getSession();
+      const token = ses?.session?.access_token;
+      const r = await fetch(SUPABASE_URL + '/rest/v1/cloud_saves?on_conflict=user_id,game_slug', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify({ user_id: currentAccountUser.id, game_slug: 'byte-blaster', data: payload, device: 'Браузер', updated_at: new Date().toISOString() })
+      });
+      if (!r.ok) throw new Error('cloud_saves error');
+      say($('cloudMsg'), 'Сохранения Byte Blaster записаны в облако Pixset Studio.', 'Byte Blaster saves uploaded to Pixset Cloud.', 'ok');
+      await loadBbCloudInfo(currentAccountUser.id);
+    } catch (err) { fail($('cloudMsg'), err); }
+  });
+}
+if ($('cloudPullBtn')) {
+  $('cloudPullBtn').onclick = () => busy($('cloudPullBtn'), async () => {
+    clear($('cloudMsg'));
+    if (!currentAccountUser) return;
+    try {
+      const { data: row, error } = await supabase.from('cloud_saves').select('data').eq('user_id', currentAccountUser.id).eq('game_slug', 'byte-blaster').maybeSingle();
+      if (error) throw error;
+      if (!row || !row.data) { say($('cloudMsg'), 'В облаке нет сохранения для загрузки.', 'No cloud save found to restore.'); return; }
+      const n = applyBbSaves(row.data);
+      placeAchievementsCard(true);
+      paintBbStatsMeta();
+      say($('cloudMsg'), `Восстановлено разделов сохранения: ${n}.`, `Restored save sections: ${n}.`, 'ok');
+    } catch (err) { fail($('cloudMsg'), err); }
+  });
+}
+if ($('jsonExportBtn')) {
+  $('jsonExportBtn').onclick = () => {
+    const payload = { game: 'byte-blaster', exportedAt: new Date().toISOString(), data: collectBbSaves() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'byte-blaster-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  };
+}
+if ($('jsonImportInput')) {
+  $('jsonImportInput').onchange = async (e) => {
+    clear($('cloudMsg'));
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      const n = applyBbSaves(parsed && parsed.data ? parsed.data : parsed);
+      placeAchievementsCard(!!currentAccountUser);
+      paintBbStatsMeta();
+      say($('cloudMsg'), `Импортировано разделов из файла: ${n}.`, `Imported sections from backup: ${n}.`, 'ok');
+    } catch { say($('cloudMsg'), 'Некорректный JSON-файл бэкапа.', 'Invalid JSON backup file.'); }
+    e.target.value = '';
+  };
+}
+if ($('statsPublishBtn')) {
+  $('statsPublishBtn').onclick = () => busy($('statsPublishBtn'), async () => {
+    clear($('statsMsg'));
+    try {
+      await publishGameStats('byte-blaster', buildLocalBbStatsSnapshot());
+      say($('statsMsg'), 'Статистика и витрина 100 достижений опубликованы в профиле.', 'Stats and 100-achievement showcase published to profile.', 'ok');
+    } catch (err) { fail($('statsMsg'), err); }
+  });
 }
 </script>
 

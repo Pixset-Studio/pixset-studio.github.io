@@ -4,18 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>BYTE BLASTER</title>
-
-<!-- ШЛЮЗ ВЕБ-ВЕРСИИ.
-     Работает ТОЛЬКО когда игра открыта со страницы сайта (/byte-blaster/game/):
-     в .exe, .apk и при локальном запуске модуля шлюза рядом нет, а импорт с
-     чужого адреса и не нужен. Проверяет две вещи — открыта ли веб-версия
-     (app_config.bb_web_open) и есть ли лицензия. Не выполнено — уводит на
-     главную, даже если игрок пришёл прямо по адресу игры.
-
-     Страницу до ответа держим невидимой, чтобы гость не успел увидеть меню.
-     ЛЮБАЯ ошибка (нет сети, Supabase лежит, модуль не загрузился) снимает
-     занавес и пускает: падение сервиса не должно отбирать доступ у тех, кто
-     честно купил. -->
 <script>
 (function () {
   var onSite = /^https?:$/.test(location.protocol) && /\/byte-blaster\/game\//.test(location.pathname);
@@ -36,30 +24,28 @@
   document.head.appendChild(s);
 })();
 </script>
-
-<!-- App / tab icons (favicon + mobile home-screen). Files live in icons/. -->
-<link rel="icon" href="icons/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="icons/site.webmanifest">
-
-<!-- Mobile / PWA chrome -->
+<link rel="icon" href="icons/favicon.ico?v=1.0.4" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png?v=1.0.4">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16x16.png?v=1.0.4">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1.0.4">
+<link rel="manifest" href="icons/site.webmanifest?v=1.0.4">
 <meta name="theme-color" content="#04040f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Byte Blaster">
-
-<link rel="stylesheet" href="assets/styles.css">
-<link rel="stylesheet" href="assets/ui-fix.css">
-<link rel="stylesheet" href="assets/touch.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Tektur:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Mono:wght@400;600&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Armenian:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Georgian:wght@400;600;700&family=Noto+Sans+Hebrew:wght@400;600;700&family=Noto+Sans+Thai:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&family=Noto+Sans+KR:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&family=Noto+Sans+TC:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="assets/styles.css?v=1.0.4">
+<link rel="stylesheet" href="assets/ui-fix.css?v=1.0.4">
+<link rel="stylesheet" href="assets/touch.css?v=1.0.4">
 <script>
   /* Размеры текста (--bbText) и интерфейса (--bbUI) выставляем ДО первой
      отрисовки: settings.js грузится позже, и без этого экран загрузки и меню
      на мгновение показались бы стандартным размером, а потом дёрнулись бы к
      выбранному.
-
      Формулы «подстроить под экран» здесь намеренно повторяют settings.js
      (autoUiScale / autoTextScale). Позвать оттуда нечего — ни один скрипт
      ещё не загружен, — а любое расхождение будет видно как рывок размера
@@ -70,7 +56,6 @@
       var vw = document.documentElement.clientWidth || window.innerWidth || 1280;
       var vh = document.documentElement.clientHeight || window.innerHeight || 720;
       var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(v, hi)); };
-
       // Во сколько раз экран больше эталона 1280×720.
       var big = Math.min(vw / 1280, vh / 720);
       var autoUI = big <= 1 ? 1 : clamp(1 + (big - 1) * 0.5, 0.8, 2);
@@ -78,16 +63,111 @@
       // считается, насколько надо укрупнить текст, чтобы он остался читаемым.
       var k = Math.min(1, big);
       var autoText = k < 0.95 ? clamp(0.72 / k, 0.8, 2.5) : clamp(autoUI, 0.8, 2.5);
-
       var ui = (s.uiScaleAuto === false) ? clamp(parseFloat(s.uiScale) || 1, 0.8, 2) : autoUI;
       var tx = (s.textScaleAuto === false) ? clamp(parseFloat(s.textScale) || 1, 0.8, 2.5) : autoText;
-
       document.documentElement.style.setProperty('--bbUI', String(ui));
       document.documentElement.style.setProperty('--bbText', String(tx));
     } catch (e) { /* нет сохранённых настроек — остаются единицы */ }
   })();
 </script>
-<script src="assets/version.js"></script>
+<script src="assets/version.js?v=1.0.4"></script>
+<script>
+  // Synchronous corner-button coordinator: eliminates independent 250/400ms
+  // polling races that made corner buttons flicker, overlap, or vanish.
+  (function () {
+    var updaters = [];
+    var raf = 0;
+    function runAll() {
+      raf = 0;
+      for (var pass = 0; pass < 2; pass++) {
+        for (var i = 0; i < updaters.length; i++) {
+          try { updaters[i](); } catch (e) {}
+        }
+      }
+    }
+    window.bbRegisterCornerUpdater = function (fn) {
+      if (typeof fn === 'function' && updaters.indexOf(fn) === -1) updaters.push(fn);
+    };
+    window.bbSyncCornerChrome = function () {
+      if (raf) return;
+      if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(runAll);
+      else runAll();
+    };
+    window.bbHasSubOverlayOpen = function () {
+      var stage = document.getElementById('stage');
+      if (stage && stage.children) {
+        for (var i = 0; i < stage.children.length; i++) {
+          var el = stage.children[i];
+          if (!el || el.id === 'mainOv' || !el.classList || !el.classList.contains('fov')) continue;
+          if (el.style && el.style.display === 'none') continue;
+          var cs = getComputedStyle(el);
+          if (cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0') return true;
+        }
+      }
+      return false;
+    };
+    function watchChromeOverlays() {
+      if (typeof MutationObserver === 'undefined' || !document.body) return;
+      var seen = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+      var SKIP_IDS = {
+        bbAccBtn: 1, bbSlotBtn: 1, bbSetBtn: 1, bbLbBtn: 1,
+        stars: 1, stage: 1, fpsCounter: 1, netToasts: 1, bbVeil: 1,
+        notifyContainer: 1, fatalErrorOverlay: 1
+      };
+      var attrObs = new MutationObserver(function () { window.bbSyncCornerChrome(); });
+      function attach() {
+        var main = document.getElementById('mainOv');
+        if (main && (!seen || !seen.has(main))) {
+          if (seen) seen.add(main);
+          attrObs.observe(main, { attributes: true, attributeFilter: ['style', 'class'] });
+        }
+        var stage = document.getElementById('stage');
+        if (stage && stage.children) {
+          for (var s = 0; s < stage.children.length; s++) {
+            var se = stage.children[s];
+            if (!se || (seen && seen.has(se))) continue;
+            if (se.id === 'mainOv' || (se.classList && se.classList.contains('fov'))) {
+              if (seen) seen.add(se);
+              attrObs.observe(se, { attributes: true, attributeFilter: ['style', 'class'] });
+            }
+          }
+        }
+        var kids = document.body.children;
+        for (var i = 0; i < kids.length; i++) {
+          var el = kids[i];
+          if (!el || (seen && seen.has(el))) continue;
+          if (el.id && SKIP_IDS[el.id]) continue;
+          if (seen) seen.add(el);
+          attrObs.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
+        }
+      }
+      attach();
+      new MutationObserver(function (muts) {
+        var relevant = false;
+        for (var m = 0; m < muts.length; m++) {
+          var added = muts[m].addedNodes;
+          for (var a = 0; a < added.length; a++) {
+            var nd = added[a];
+            if (nd && nd.nodeType === 1 && !(nd.id && SKIP_IDS[nd.id])) { relevant = true; break; }
+          }
+          if (!relevant && muts[m].removedNodes) {
+            var rem = muts[m].removedNodes;
+            for (var r = 0; r < rem.length; r++) {
+              var rnd = rem[r];
+              if (rnd && rnd.nodeType === 1 && !(rnd.id && SKIP_IDS[rnd.id])) { relevant = true; break; }
+            }
+          }
+          if (relevant) break;
+        }
+        if (relevant) { attach(); window.bbSyncCornerChrome(); }
+      }).observe(document.body, { childList: true });
+      window.addEventListener('resize', window.bbSyncCornerChrome);
+      window.addEventListener('bb-i18n-ready', window.bbSyncCornerChrome);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchChromeOverlays, { once: true });
+    else watchChromeOverlays();
+  })();
+</script>
 <script>
   // ── Global error catcher ────────────────────────────────────────────────
   // Without this, ANY uncaught error while the game's scripts load or run
@@ -107,12 +187,15 @@
         el.style.cssText = 'position:fixed;inset:0;z-index:999999;background:#0a0208;color:#fff;'
           + 'font-family:monospace;display:flex;flex-direction:column;align-items:center;'
           + 'justify-content:center;padding:24px;text-align:center;gap:14px;';
+        var esc = function (s) {
+          return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        };
         el.innerHTML =
-          '<div style="font-size:calc(20px * var(--bbText, 1));color:#f55;letter-spacing:2px;">⚠ BYTE BLASTER FAILED TO START</div>' +
-          '<div style="font-size:calc(13px * var(--bbText, 1));color:#faa;max-width:640px;">' + title + '</div>' +
+          '<div style="font-size:calc(20px * var(--bbText, 1));color:#f55;letter-spacing:2px;">BYTE BLASTER FAILED TO START</div>' +
+          '<div style="font-size:calc(13px * var(--bbText, 1));color:#faa;max-width:640px;">' + esc(title) + '</div>' +
           '<pre style="font-size:calc(11px * var(--bbText, 1));color:#999;max-width:800px;max-height:240px;overflow:auto;' +
             'background:#000;border:1px solid #500;padding:10px;text-align:left;white-space:pre-wrap;">' +
-            detail + '</pre>' +
+            esc(detail) + '</pre>' +
           '<div style="font-size:calc(11px * var(--bbText, 1));color:#8cf;max-width:640px;">' +
             'Please screenshot this AND send byte-blaster-log.txt (next to the game .exe) — together they tell us exactly what broke.' +
           '</div>' +
@@ -147,520 +230,413 @@
   };
   window.__chk('inline error-handler script done');
 </script>
-
-<!-- Build edition (full / demo) + the demo gating module. Loaded before every
-     other game script so window.Demo exists for all of them, and AFTER the
-     error catcher above so a failure here is shown rather than silent. -->
-<script src="assets/edition.js"></script>
-<!-- Лицензия аккаунта Pixset Studio. Грузится ДО demo.js: модуль Demo
-     спрашивает у License, куплена ли игра, и без лицензии включает демо-режим. -->
-<script src="assets/license.js"></script>
-<!-- Вход поверх файла, а не только localStorage: профиль браузера уезжает
-     вместе со старой версией при обновлении. Строго ПОСЛЕ license.js (подменяет
-     его хранилище) и ДО всех, кто спрашивает про аккаунт. -->
-<script src="assets/persist-login.js"></script>
-<!-- Встроенный браузер. Грузится ДО всех, кто открывает ссылки (магазин,
-     аккаунт, обновления, уведомления): они зовут window.BBBrowser.open. -->
-<script src="assets/webview.js"></script>
-<script src="assets/demo.js"></script>
-<!-- Прогресс в аккаунте. Раньше account-ui.js: экран аккаунта рисует его
-     кнопки, а перехват записи в localStorage должен стоять до игры. -->
-<script src="assets/cloudsave.js"></script>
-<script src="assets/account-ui.js"></script>
-<script src="assets/updater.js"></script>
+<script src="assets/edition.js?v=1.0.4"></script>
+<script src="assets/supabase-net.js?v=1.0.4"></script>
+<script src="assets/license.js?v=1.0.4"></script>
+<script src="assets/persist-login.js?v=1.0.4"></script>
+<script src="assets/webview.js?v=1.0.4"></script>
+<script src="assets/demo.js?v=1.0.4"></script>
+<script src="assets/cloudsave.js?v=1.0.4"></script>
+<script src="assets/account-ui.js?v=1.0.4"></script>
+<script src="assets/updater.js?v=1.0.4"></script>
 <script>window.__chk('after demo.js');</script>
-
-<!-- Enemy-inflicted status effects on the player. Loaded before game.js so the
-     hooks in it can call window.Status without a load-order guard. -->
-<script src="assets/status.js"></script>
+<script src="assets/status.js?v=1.0.4"></script>
 <script>window.__chk('after status.js');</script>
-
-<!-- Infinite mode: saved run + continue/new choice. -->
-<script src="assets/infsave.js"></script>
+<script src="assets/infsave.js?v=1.0.4"></script>
 <script>window.__chk('after infsave.js');</script>
 </head>
 <body>
-<!-- Boot/loading screen: covers everything until scripts, fonts and locales are
-     ready, so the player never sees a half-built menu. Removed by the script at
-     the bottom of <body>. Inline-styled so it shows before any CSS/JS parses. -->
-<div id="bootScreen" style="position:fixed;inset:0;z-index:99999;background:#04040f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:'Press Start 2P',monospace;transition:opacity .45s ease">
-  <div style="font-size:calc(22px * var(--bbText, 1));color:#0ff;text-shadow:0 0 18px #0ff,0 0 40px #0ff;letter-spacing:5px;text-align:center">⚡ BYTE BLASTER</div>
-  <!-- Крупные проценты: раньше полоса дёргалась четырьмя рывками и цифр не было вовсе. -->
-  <div id="bootPct" style="font-size:calc(30px * var(--bbText, 1));color:#ffd24a;text-shadow:0 0 20px #ffd24a;letter-spacing:3px">0%</div>
-  <div style="width:min(420px,72vw);height:14px;background:#0a0a22;border:1px solid #0ff5;border-radius:4px;overflow:hidden">
-    <div id="bootBar" style="height:100%;width:0%;background:linear-gradient(90deg,#0af,#0ff,#ffd24a);box-shadow:0 0 12px #0ff;transition:width .3s ease"></div>
-  </div>
-  <div id="bootMsg" style="font-family:'Share Tech Mono',monospace;font-size:calc(10px * var(--bbText, 1));color:#4af;letter-spacing:2px">LOADING…</div>
-  <!-- Этапы: видно, что уже готово, а что ещё идёт. Заполняются из скрипта внизу. -->
-  <div id="bootSteps" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:min(460px,86vw)"></div>
+<div id="bootScreen" style="position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 38%,#0c1b36 0%,#050914 62%,#03050c 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;font-family:var(--bbFontDisplay,'Press Start 2P',monospace);transition:opacity .45s ease;padding:24px">
+<div style="width:min(480px,90vw);display:flex;flex-direction:column;align-items:center;gap:18px;padding:30px 26px 24px;background:rgba(8,15,32,0.94);border:1px solid rgba(56,226,255,0.28);border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,0.68),inset 0 1px 0 rgba(255,255,255,0.08)">
+<img src="icons/apple-touch-icon.png?v=1.0.4" alt="Byte Blaster" width="76" height="76" style="width:76px;height:76px;border-radius:18px;border:1px solid rgba(56,226,255,0.45);box-shadow:0 8px 28px rgba(0,220,255,0.28)">
+<div style="font-family:var(--bbFontLogo,'Press Start 2P',monospace);font-size:calc(18px * var(--bbText, 1));color:#eaf9ff;text-shadow:0 0 18px rgba(0,225,255,0.45);letter-spacing:4px;text-align:center">BYTE BLASTER</div>
+<div id="bootPct" style="font-family:var(--bbFontMono,'JetBrains Mono',monospace);font-size:calc(28px * var(--bbText, 1));font-weight:700;color:#38f0ff;letter-spacing:2px;font-variant-numeric:tabular-nums">0%</div>
+<div style="width:100%;height:10px;background:rgba(3,8,20,0.95);border:1px solid rgba(56,226,255,0.25);border-radius:999px;overflow:hidden">
+<div id="bootBar" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#1c8cff,#2ee6ff,#78ffd2);transition:width .22s ease"></div>
+</div>
+<div id="bootMsg" style="font-family:var(--bbFontMono,'JetBrains Mono',monospace);font-size:calc(11px * var(--bbText, 1));color:#90b8db;letter-spacing:1.6px;text-transform:uppercase;text-align:center">LOADING…</div>
+<div id="bootSteps" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%"></div>
+</div>
 </div>
 <div id="stars"></div>
 <div id="stage">
 <div id="ui">
-  <div class="uib"><div class="uil" data-i18n="score">SCORE</div><div class="uiv" id="scoreEl">0</div></div>
-  <div class="uib" id="totalUi" style="display:none"><div class="uil" data-i18n="total">TOTAL</div><div class="uiv" id="totalEl">0</div></div>
-  <div class="uib"><div class="uil" data-i18n="lives">LIVES</div><div class="hearts" id="heartsEl"></div></div>
-  <div class="uib"><div class="uil" data-i18n="level">LEVEL</div><div class="uiv" id="levelEl">1</div></div>
-  <div id="timerUi" class="uib"><div class="uil" data-i18n="time">TIME</div><div id="timerVal">2:00</div></div>
-  <div class="uib" id="modeUI" style="display:none"><div class="uil" data-i18n="mode">MODE</div><div class="uiv" id="modeEl" style="font-size:calc(6px * var(--bbText, 1))">--</div></div>
-  <div class="uib" id="coinsUi"><div class="uil" data-i18n="coins">COINS</div><div class="uiv" id="coinsEl">0</div></div>
-  <div class="uib" id="keysUi" style="display:none"><div class="uil" data-i18n="keys">KEYS</div><div class="uiv" id="keysEl">0/3</div></div>
-  <div class="uib" id="shardsUi" style="display:none"><div class="uil" data-i18n="crystals">CRYSTALS</div><div class="uiv" id="shardsEl">0/3</div></div>
-  <div id="blasterUi" class="uib"><div class="uil" data-i18n="blaster">BLASTER</div><div id="blasterTrack"><div id="blasterFill"></div></div></div>
-  <div id="fireUi" class="uib bonusUi"><div class="uil" data-i18n="bonusFire">FIRE</div><div class="bonusTrack" id="fireTrack"><div class="bonusFill" id="fireFill"></div></div></div>
-  <div id="iceUi" class="uib bonusUi"><div class="uil" data-i18n="bonusIce">ICE</div><div class="bonusTrack" id="iceTrack"><div class="bonusFill" id="iceFill"></div></div></div>
-  <div id="starUi" class="uib bonusUi"><div class="uil" data-i18n="bonusStar">STAR</div><div class="bonusTrack" id="starTrack"><div class="bonusFill" id="starFill"></div></div></div>
-  <div id="bootsUi" class="uib bonusUi"><div class="uil" data-i18n="bonusBoots">BOOTS</div><div class="bonusTrack" id="bootsTrack"><div class="bonusFill" id="bootsFill"></div></div></div>
-  <!-- Status effect left on the player by an enemy hit (assets/status.js). Its
-       label and colour change with the effect, so the text is set at runtime. -->
-  <div id="statusUi" class="uib bonusUi" style="display:none"><div class="uil" id="statusLbl">—</div><div class="bonusTrack" id="statusTrack"><div class="bonusFill" id="statusFill"></div></div></div>
-  <button id="audioBtn" title="Sound">🔊</button>
+<div class="uib"><div class="uil"><span class="bb-ic-slot" data-icon="trophy" data-size="13"></span><span data-i18n="score">SCORE</span></div><div class="uiv" id="scoreEl">0</div></div>
+<div class="uib" id="totalUi" style="display:none"><div class="uil"><span class="bb-ic-slot" data-icon="crown" data-size="13"></span><span data-i18n="total">TOTAL</span></div><div class="uiv" id="totalEl">0</div></div>
+<div class="uib"><div class="uil"><span class="bb-ic-slot" data-icon="heart" data-size="13"></span><span data-i18n="lives">LIVES</span></div><div class="hearts" id="heartsEl"></div></div>
+<div class="uib"><div class="uil"><span class="bb-ic-slot" data-icon="map" data-size="13"></span><span id="levelLbl" data-i18n="level">LEVEL</span></div><div class="uiv" id="levelEl">1</div></div>
+<div id="timerUi" class="uib"><div class="uil"><span class="bb-ic-slot" data-icon="timer" data-size="13"></span><span data-i18n="time">TIME</span></div><div id="timerVal">2:00</div></div>
+<div class="uib" id="modeUI" style="display:none"><div class="uil"><span class="bb-ic-slot" data-icon="gamepad" data-size="13"></span><span data-i18n="mode">MODE</span></div><div class="uiv" id="modeEl" style="font-size:calc(6px * var(--bbText, 1))">--</div></div>
+<div class="uib" id="coinsUi"><div class="uil"><span class="bb-ic-slot" data-icon="coin" data-size="13"></span><span data-i18n="coins">COINS</span></div><div class="uiv" id="coinsEl">0</div></div>
+<div class="uib" id="keysUi" style="display:none"><div class="uil"><span class="bb-ic-slot" data-icon="key" data-size="13"></span><span data-i18n="keys">KEYS</span></div><div class="uiv" id="keysEl">0/3</div></div>
+<div class="uib" id="objUi" style="display:none"><div class="uil"><span class="objIcon" id="objIcon" aria-hidden="true"></span><span id="objTitle">GOAL</span></div><div class="uiv" id="objVal">0/0</div></div>
+<div class="uib" id="shardsUi" style="display:none"><div class="uil"><span data-i18n="crystals">CRYSTALS</span></div><div class="uiv shardSlots" id="shardsEl"><span class="shardSlot" data-idx="0"><span class="bb-ic-slot" data-icon="crystal" data-size="16"></span></span><span class="shardSlot" data-idx="1"><span class="bb-ic-slot" data-icon="crystal" data-size="16"></span></span><span class="shardSlot" data-idx="2"><span class="bb-ic-slot" data-icon="crystal" data-size="16"></span></span></div></div>
+<div id="blasterUi" class="uib bonusChip"><span class="bb-ic-slot" data-icon="target" data-size="16"></span><span class="bonusTimer" id="blasterTimer"></span></div>
+<div id="fireUi" class="uib bonusChip"><span class="bb-ic-slot" data-icon="fire" data-size="16"></span><span class="bonusTimer" id="fireTimer"></span></div>
+<div id="iceUi" class="uib bonusChip"><span class="bb-ic-slot" data-icon="ice" data-size="16"></span><span class="bonusTimer" id="iceTimer"></span></div>
+<div id="starUi" class="uib bonusChip"><span class="bb-ic-slot" data-icon="star" data-size="16"></span><span class="bonusTimer" id="starTimer"></span></div>
+<div id="bootsUi" class="uib bonusChip"><span class="bb-ic-slot" data-icon="wind" data-size="16"></span><span class="bonusTimer" id="bootsTimer"></span></div>
+<div id="statusUi" class="uib bonusChip" style="display:none"><span class="bb-ic-slot" id="statusIc" data-icon="warn" data-size="16"></span><span class="bonusTimer" id="statusTimer"></span></div>
+<button id="audioBtn" title="Sound" aria-label="Sound"><span class="bb-ic-slot" data-icon="volume" data-size="16"></span></button>
 </div>
-
 <div id="gameWrap">
-  <canvas id="c" width="800" height="420"></canvas>
-
-  <!-- Level modifier banner (top-center, shown only when a modifier is active) -->
-  <div id="modBanner"></div>
-
-  <!-- Main menu -->
-  <div id="mainOv" class="fov">
-    <canvas id="menuBot" width="132" height="162"></canvas>
-    <h1>⚡ BYTE BLASTER</h1>
-    <div class="ovSub" data-i18n="subtitle">CYBERPUNK NEON PLATFORMER</div>
-    <div class="ovScore" id="mainScore" style="display:none"></div>
-    <button class="ovBtn" id="mainBtn" data-i18n="play">▶ PLAY</button>
-    <!-- Кнопка «Что нового» вставляется сюда из whatsnew.js, поэтому порядок
-         меню — Играть / Что нового / Выход. Настройки переехали в правый
-         верхний угол экрана (см. assets/settings.js), как кнопка аккаунта. -->
-    <button class="ovBtn" id="exitBtn" data-i18n="exit" style="margin-top:8px;">🚪 EXIT</button>
-    <div class="ovLegend">
-      <span data-i18n="legend1">ARROWS / WASD — MOVE &nbsp;|&nbsp; SPACE / UP — JUMP (×2)</span><br>
-      <span data-i18n="legend2">Z / X / CTRL — SHOOT (needs blaster power-up) &nbsp;|&nbsp; ESC — PAUSE</span><br>
-      <span data-i18n="legend3">🟡 HIT GOLD BLOCKS FROM BELOW &nbsp;|&nbsp; STOMP ENEMIES FROM ABOVE</span>
-    </div>
-    <div id="verTag" style="font-family:'Share Tech Mono',monospace;font-size:calc(8px * var(--bbText, 1));color:#4af7;letter-spacing:2px;margin-top:6px"></div>
-  </div>
-
-  <!-- Play type select: Solo vs Online -->
-  <div id="playTypeOv" class="fov" style="background:#04040fee;gap:16px;display:none">
-    <h2 data-i18n="selectMode" style="font-size:calc(13px * var(--bbText, 1));color:#0ff;text-shadow:0 0 14px #0ff;letter-spacing:4px;margin:0">SELECT MODE</h2>
-    <div style="display:flex;gap:18px">
-      <div class="mCard" id="soloCard" style="cursor:pointer">
-        <div class="mIcon">👤</div>
-        <div class="mTitle" data-i18n="netSolo" style="color:#0ff">SOLO</div>
-        <div class="mDesc" data-i18n-html="netSoloDesc">1–2 players<br>local keyboard<br>adventure &amp; infinite</div>
-      </div>
-      <div class="mCard" id="onlineCard" style="cursor:pointer;border-color:#f0f4">
-        <div class="mIcon">🌐</div>
-        <div class="mTitle" data-i18n="netOnline" style="color:#f0f">ONLINE</div>
-        <div class="mDesc" data-i18n-html="netOnlineDesc">up to 5 players<br>local or global<br>room codes</div>
-      </div>
-    </div>
-    <button class="mBack" id="playTypeBackBtn" data-i18n="netBack">← BACK [ESC]</button>
-  </div>
-
-  <!-- Онлайн: уровень дня или мультиплеер.
-       Раньше здесь сразу спрашивали «создать или найти комнату». Уровень дня —
-       такая же онлайновая вещь (общий уровень и общая таблица), поэтому выбор
-       теперь делается на шаг раньше, а комнаты уехали в netRoomsOv ниже. -->
-  <div id="netTypeOv" class="fov" style="background:#04040fee;gap:16px;display:none">
-    <h2 data-i18n="netOnline" style="font-size:calc(12px * var(--bbText, 1));color:#f0f;text-shadow:0 0 14px #f0f;letter-spacing:3px;margin:0">🌐 ONLINE</h2>
-    <div style="display:flex;gap:18px">
-      <div class="mCard" id="dailyCard" style="cursor:pointer;border-color:#ffd24a55">
-        <div class="mIcon">📅</div>
-        <div class="mTitle" data-i18n="dailyTitle" style="color:#ffd24a">DAILY LEVEL</div>
-        <div class="mDesc" data-i18n-html="dailyCardDesc">five challenges<br>same for everyone<br>table resets daily</div>
-      </div>
-      <div class="mCard" id="multiplayerCard" style="cursor:pointer;border-color:#f0f4">
-        <div class="mIcon">🌐</div>
-        <div class="mTitle" data-i18n="netMultiplayer" style="color:#f0f">MULTIPLAYER</div>
-        <div class="mDesc" data-i18n-html="netOnlineDesc">up to 5 players<br>local or global<br>room codes</div>
-      </div>
-    </div>
-    <button class="mBack" id="netTypeBackBtn" data-i18n="netBack">← BACK [ESC]</button>
-  </div>
-
-  <!-- Комнаты: создать или найти -->
-  <div id="netRoomsOv" class="fov" style="background:#04040fee;gap:16px;display:none">
-    <h2 data-i18n="netMultiplayer" style="font-size:calc(12px * var(--bbText, 1));color:#f0f;text-shadow:0 0 14px #f0f;letter-spacing:3px;margin:0">🌐 ONLINE MULTIPLAYER</h2>
-    <div style="display:flex;gap:18px">
-      <div class="mCard" id="createRoomCard" style="cursor:pointer;border-color:#0f84">
-        <div class="mIcon">➕</div>
-        <div class="mTitle" data-i18n="netCreateRoom" style="color:#0f8">CREATE ROOM</div>
-        <div class="mDesc" data-i18n-html="netCreateRoomDesc">open or closed<br>set player limit<br>host a game</div>
-      </div>
-      <div class="mCard" id="findRoomCard" style="cursor:pointer;border-color:#f0f4">
-        <div class="mIcon">🔍</div>
-        <div class="mTitle" data-i18n="netFindRoom" style="color:#f0f">FIND ROOM</div>
-        <div class="mDesc" data-i18n-html="netFindRoomDesc">browse rooms<br>local or server<br>join by code</div>
-      </div>
-    </div>
-    <button class="mBack" id="netRoomsBackBtn" data-i18n="netBack">← BACK [ESC]</button>
-  </div>
-
-  <!-- Pause -->
-  <div id="pauseOv" class="fov">
-    <h2 data-i18n="paused">⏸ PAUSED</h2>
-    <button class="pBtn" id="resumeBtn" data-i18n="resume">▶ RESUME</button>
-    <button class="pBtn" id="pauseMapBtn" data-i18n="map" style="display:none">🗺 MAP</button>
-    <button class="pBtn" id="pauseMenuBtn" data-i18n="menu">⬅ MENU</button>
-    <div data-i18n="escResume" style="font-family:'Share Tech Mono',monospace;font-size:calc(7px * var(--bbText, 1));color:#4af6;margin-top:4px">ESC — RESUME</div>
-  </div>
-
-  <!-- Mode select -->
-  <div id="modeOv" class="fov">
-    <h2 data-i18n="selectMode">SELECT MODE</h2>
-    <!-- Player count toggle -->
-    <div id="playerToggle">
-      <button class="ptBtn active" id="btn1p" onclick="setPlayers(1)" data-i18n="onePlayer">👤 1 PLAYER</button>
-      <button class="ptBtn" id="btn2p" onclick="setPlayers(2)" data-i18n="twoPlayer">👥 2 PLAYERS</button>
-    </div>
-    <div id="p2hint" data-i18n="p2hint" style="font-family:'Share Tech Mono',monospace;font-size:calc(7px * var(--bbText, 1));color:#4af8;display:none;margin-top:-6px">
-      P1: WASD + Z/X shoot &nbsp;|&nbsp; P2: ← → ↑ + . / , shoot
-    </div>
-    <div id="modeCards">
-      <div class="mCard" id="advCard">
-        <div class="mIcon">🗺️</div><div class="mTitle" data-i18n="adventure">ADVENTURE</div>
-        <div class="mDesc" data-i18n-html="advDesc">100 unique levels<br>10 themed worlds<br>timer per level<br>save progress</div>
-      </div>
-      <div class="mCard locked" id="infCard">
-        <div class="mIcon">♾️</div><div class="mTitle" data-i18n="infinite">INFINITE</div>
-        <div class="mDesc">endless maps<br>difficulty scales<br>beat the clock<br>top your score</div>
-      </div>
-    </div>
-    <button class="mBack" id="modeBackBtn" data-i18n="back">← BACK [ESC]</button>
-  </div>
-
-  <!-- Difficulty select overlay (Normal vs Hardcore) -->
-  <div id="diffOv" class="fov" style="background:#04040fee;gap:16px">
-    <h2 data-i18n="selectDiff" style="font-size:calc(13px * var(--bbText, 1));color:#0ff;text-shadow:0 0 14px #0ff;letter-spacing:4px">SELECT DIFFICULTY</h2>
-    <div style="display:flex;gap:18px" id="diffCards">
-      <div class="mCard" id="normalCard">
-        <div class="mIcon">⚔️</div><div class="mTitle" data-i18n="normal" style="color:#0ff">NORMAL</div>
-        <div class="mDesc" id="normDesc">standard enemies<br>3 lives to start<br>save progress</div>
-      </div>
-      <div class="mCard locked" id="hardCard">
-        <div class="mIcon">💀</div><div class="mTitle" data-i18n="hardcore" style="color:#f44">HARDCORE</div>
-        <div class="mDesc" id="hardDesc">complete normal<br>mode first<br>to unlock</div>
-      </div>
-    </div>
-    <button class="mBack" onclick="hideDiff()" data-i18n="back">← BACK [ESC]</button>
-  </div>
-
-  <!-- Adventure map -->
-  <div id="mapOv" class="fov">
-    <div id="mapHeader">
-      <h2 data-i18n="advMap">🗺 ADVENTURE MAP</h2>
-      <div id="mapProg">0 / 100</div>
-    <button id="mapBackBtn" data-i18n="back">← BACK [ESC]</button>
-      <div style="font-family:monospace;font-size:calc(8px * var(--bbText, 1));color:#ffffff33;margin-top:4px;letter-spacing:1px"> </div>
-    </div>
-    <div id="mapGrid"></div>
-    <div id="mapFoot" data-i18n="mapFoot">CLICK UNLOCKED LEVEL • COMPLETE IN TIME • RESPAWN IN PLACE ON HIT</div>
-  </div>
+<canvas id="c" width="800" height="420"></canvas>
+<div id="modBanner"></div>
+<div id="mainOv" class="fov">
+<canvas id="menuBot" width="132" height="162"></canvas>
+<h1>BYTE BLASTER</h1>
+<div class="ovSub" data-i18n="subtitle">CYBERPUNK NEON PLATFORMER</div>
+<div class="ovScore" id="mainScore" style="display:none"></div>
+<button class="ovBtn" id="mainBtn" data-start="true"><span class="bb-ic-slot" data-icon="play" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="play">PLAY</span></button>
+<button class="ovBtn" id="whatsNewBtn" style="position:relative"><span class="wnBtnIcon"><span class="bb-ic-slot" data-icon="book" data-size="1.15em"></span></span><span class="bb-btn-lbl" data-i18n="whatsNew">WHAT'S NEW</span></button>
+<button class="ovBtn" id="exitBtn"><span class="bb-ic-slot" data-icon="exit" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="exit">EXIT</span></button>
+<div id="verTag" style="font-family:var(--bbFontMono);font-size:calc(8px * var(--bbText, 1));color:#4af7;letter-spacing:2px;margin-top:6px"></div>
 </div>
-
-  <div id="hint" data-i18n="hintBar">ARROWS/WASD — MOVE &nbsp;|&nbsp; SPACE — JUMP &nbsp;|&nbsp; Z/X — SHOOT (blaster) &nbsp;|&nbsp; ESC — PAUSE</div>
-
-<!-- Boss intro overlay -->
+<div id="playTypeOv" class="fov" style="background:#04040fee;gap:16px;display:none">
+<h2 data-i18n="selectMode" style="font-size:calc(13px * var(--bbText, 1));color:#0ff;text-shadow:0 0 14px #0ff;letter-spacing:4px;margin:0">SELECT MODE</h2>
+<div style="display:flex;gap:18px">
+<div class="mCard" id="soloCard" role="button" tabindex="0" style="cursor:pointer">
+<div class="mIcon"><span class="bb-ic-slot" data-icon="user" data-size="34"></span></div>
+<div class="mTitle" data-i18n="netSolo" style="color:#0ff">SOLO</div>
+<div class="mDesc" data-i18n-html="netSoloDesc">1–2 players<br>local keyboard<br>campaign &amp; black hole</div>
+</div>
+<div class="mCard" id="onlineCard" role="button" tabindex="0" style="cursor:pointer;border-color:#f0f4">
+<div class="mIcon"><span class="bb-ic-slot" data-icon="server" data-size="34"></span></div>
+<div class="mTitle" data-i18n="netOnline" style="color:#f0f">ONLINE</div>
+<div class="mDesc" data-i18n-html="netOnlineDesc">up to 5 players<br>host on your PC<br>room codes</div>
+</div>
+</div>
+<button class="mBack" id="playTypeBackBtn"><span class="bb-ic-slot" data-icon="back" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="netBack">BACK [ESC]</span></button>
+</div>
+<div id="netTypeOv" class="fov" style="background:#04040fee;gap:20px;display:none">
+<h2 data-i18n="netOnline" style="font-size:calc(22px * var(--bbText, 1));color:#f0f;text-shadow:0 0 14px #f0f;letter-spacing:4px;margin:0">ONLINE</h2>
+<div style="display:flex;gap:18px">
+<div class="mCard" id="dailyCard" role="button" tabindex="0" style="cursor:pointer;border-color:#ffd24a55">
+<div class="mIcon"><span class="bb-ic-slot" data-icon="calendar" data-size="34"></span></div>
+<div class="mTitle" data-i18n="dailyTitle" style="color:#ffd24a">DAILY LEVEL</div>
+<div class="mDesc" data-i18n-html="dailyCardDesc">five challenges<br>same for everyone<br>table resets daily</div>
+</div>
+<div class="mCard" id="multiplayerCard" role="button" tabindex="0" style="cursor:pointer;border-color:#f0f4">
+<div class="mIcon"><span class="bb-ic-slot" data-icon="server" data-size="34"></span></div>
+<div class="mTitle" data-i18n="netMultiplayer" style="color:#f0f">MULTIPLAYER</div>
+<div class="mDesc" data-i18n-html="netOnlineDesc">up to 5 players<br>host on your PC<br>room codes</div>
+</div>
+</div>
+<button class="mBack" id="netTypeBackBtn"><span class="bb-ic-slot" data-icon="back" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="netBack">BACK [ESC]</span></button>
+</div>
+<div id="netRoomsOv" class="fov" style="background:#04040fee;gap:20px;display:none">
+<h2 data-i18n="netMultiplayer" style="font-size:calc(22px * var(--bbText, 1));color:#f0f;text-shadow:0 0 14px #f0f;letter-spacing:4px;margin:0">PC MULTIPLAYER</h2>
+<div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;max-width:1200px">
+<div class="mCard" id="createRoomCard" role="button" tabindex="0" style="cursor:pointer;border-color:#0f84">
+<div class="mIcon"><span class="bb-ic-slot" data-icon="plus" data-size="34"></span></div>
+<div class="mTitle" data-i18n="netCreateRoom" style="color:#0f8">HOST SERVER</div>
+<div class="mDesc" data-i18n-html="netCreateRoomDesc">your PC is the server<br>choose port &amp; limit<br>share IP &amp; code</div>
+</div>
+<div class="mCard" id="findRoomCard" role="button" tabindex="0" style="cursor:pointer;border-color:#f0f4">
+<div class="mIcon"><span class="bb-ic-slot" data-icon="search" data-size="34"></span></div>
+<div class="mTitle" data-i18n="netFindRoom" style="color:#f0f">JOIN SERVER</div>
+<div class="mDesc" data-i18n-html="netFindRoomDesc">enter host IP:port<br>browse PC rooms<br>join by code</div>
+</div>
+<div class="mCard" id="lanRoomCard" role="button" tabindex="0" style="cursor:pointer;border-color:#0ff5">
+<div class="mIcon"><span class="bb-ic-slot" data-icon="lan" data-size="34"></span></div>
+<div class="mTitle" id="lanRoomCardTitle" style="color:#0ff">LOCAL LAN</div>
+<div class="mDesc" id="lanRoomCardDesc">same Wi-Fi or router<br>auto LAN IP:port<br>zero cloud delay</div>
+</div>
+</div>
+<button class="mBack" id="netRoomsBackBtn"><span class="bb-ic-slot" data-icon="back" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="netBack">BACK [ESC]</span></button>
+</div>
+<div id="pauseOv" class="fov">
+<h2 data-i18n="paused">PAUSED</h2>
+<button class="pBtn" id="resumeBtn"><span class="bb-ic-slot" data-icon="play" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="resume">RESUME</span></button>
+<button class="pBtn" id="pauseMapBtn" style="display:none"><span class="bb-ic-slot" data-icon="map" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="map">MAP</span></button>
+<button class="pBtn" id="pauseMenuBtn"><span class="bb-ic-slot" data-icon="exit" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="menu">MENU</span></button>
+<div data-i18n="escResume" style="font-family:var(--bbFontMono);font-size:calc(7px * var(--bbText, 1));color:#4af6;margin-top:4px">ESC — RESUME</div>
+</div>
+<div id="diffOv" class="fov" style="background:#04040fee;gap:16px">
+<h2 data-i18n="selectDiff" style="font-size:calc(13px * var(--bbText, 1));color:#0ff;text-shadow:0 0 14px #0ff;letter-spacing:4px">SELECT DIFFICULTY</h2>
+<div id="playerToggle">
+<button class="ptBtn active" id="btn1p" onclick="setPlayers(1)"><span class="bb-ic-slot" data-icon="user" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="onePlayer">1 PLAYER</span></button>
+<button class="ptBtn" id="btn2p" onclick="setPlayers(2)"><span class="bb-ic-slot" data-icon="users" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="twoPlayer">2 PLAYERS</span></button>
+</div>
+<div style="display:flex;gap:18px" id="diffCards">
+<div class="mCard" id="normalCard" role="button" tabindex="0">
+<div class="mIcon"><span class="bb-ic-slot" data-icon="sword" data-size="34"></span></div><div class="mTitle" data-i18n="normal" style="color:#0ff">NORMAL</div>
+<div class="mDesc" id="normDesc">standard enemies<br>3 lives to start<br>save progress</div>
+</div>
+<div class="mCard locked" id="hardCard" role="button" tabindex="0">
+<div class="mIcon"><span class="bb-ic-slot" data-icon="skull" data-size="34"></span></div><div class="mTitle" data-i18n="hardcore" style="color:#f44">HARDCORE</div>
+<div class="mDesc" id="hardDesc">complete normal<br>mode first<br>to unlock</div>
+</div>
+</div>
+<button class="mBack" id="diffBackBtn" onclick="hideDiff()"><span class="bb-ic-slot" data-icon="back" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="back">BACK [ESC]</span></button>
+</div>
+<div id="mapOv" class="fov">
+<div id="mapHeader">
+<h2 data-i18n="advMap">ADVENTURE MAP</h2>
+<div id="mapProg">0 / 100</div>
+<button id="mapBackBtn"><span class="bb-ic-slot" data-icon="back" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="back">BACK [ESC]</span></button>
+<div style="font-family:monospace;font-size:calc(8px * var(--bbText, 1));color:#ffffff33;margin-top:4px;letter-spacing:1px">
+</div>
+</div>
+<div id="mapGrid"></div>
+</div>
+</div>
 <div id="bossIntroOv" style="display:none;position:fixed;inset:0;background:#000c;z-index:30;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none">
-  <div id="bossIntroName" style="font-family:'Press Start 2P',monospace;font-size:calc(22px * var(--bbText, 1));color:#f44;text-shadow:0 0 30px #f44,0 0 60px #f44;letter-spacing:4px;animation:bossShake .1s infinite"></div>
-  <div id="bossIntroHint" style="font-family:'Press Start 2P',monospace;font-size:calc(7px * var(--bbText, 1));color:#ff8;text-align:center;max-width:500px;line-height:1.8"></div>
-  <div style="font-family:'Press Start 2P',monospace;font-size:calc(6px * var(--bbText, 1));color:#888;margin-top:6px" data-i18n="getReady">GET READY...</div>
+<div id="bossIntroName" style="font-family:var(--bbFontDisplay);font-size:calc(22px * var(--bbText, 1));color:#f44;text-shadow:0 0 30px #f44,0 0 60px #f44;letter-spacing:4px;animation:bossShake .1s infinite"></div>
+<div id="bossIntroHint" style="font-family:var(--bbFontDisplay);font-size:calc(7px * var(--bbText, 1));color:#ff8;text-align:center;max-width:500px;line-height:1.8"></div>
+<div style="font-family:var(--bbFontDisplay);font-size:calc(6px * var(--bbText, 1));color:#888;margin-top:6px" data-i18n="getReady">GET READY...</div>
 </div>
-
-<!-- Cutscene overlay -->
 <div id="csOv">
-  <div id="csBars"></div>
-  <div id="csMid">
-    <canvas id="csBg"></canvas>
-    <canvas id="csDecor"></canvas>
-    <canvas id="csLeftP" width="200" height="260"></canvas>
-    <canvas id="csRightP" width="200" height="260"></canvas>
-    <div id="csBanner"><div id="csBannerBig"></div><div id="csBannerLine"></div><div id="csBannerSub"></div></div>
-    <div id="csDlg">
-      <div id="csSpk"></div>
-      <div id="csTxt"></div>
-      <div id="csHint" data-i18n="csHint">▶ ПРОБЕЛ / КЛИК — ДАЛЕЕ</div>
-    </div>
-    <div id="csLogTag" data-i18n="classifiedLog">// NEXUM GRID ACCESS LOG</div>
-    <button id="csSkipBtn" onclick="csSkip()" data-i18n="skipBtn">SKIP ▶▶</button>
-  </div>
-  <div id="csBarsBot"></div>
+<div id="csBars"></div>
+<div id="csMid">
+<canvas id="csBg"></canvas>
+<canvas id="csDecor"></canvas>
+<canvas id="csLeftP" width="200" height="260"></canvas>
+<canvas id="csRightP" width="200" height="260"></canvas>
+<div id="csBanner"><div id="csBannerBig"></div><div id="csBannerLine"></div><div id="csBannerSub"></div></div>
+<div id="csDlg">
+<div id="csSpk"></div>
+<div id="csTxt"></div>
 </div>
-
-<!-- Партитуры и звуки — раньше всех, кто ими пользуется: audiofiles.js берёт
-     отсюда список файлов для загрузки, game.js — ноты для живого синтеза. -->
-<script src="assets/music-data.js"></script>
-<script src="assets/sfx-data.js"></script>
-<script src="assets/backdrops.js"></script>
-<script src="assets/juice.js"></script>
+<div id="csLogTag" data-i18n="classifiedLog">NEXUM GRID ACCESS LOG</div>
+<button id="csSkipBtn" onclick="csSkip()"><span class="bb-ic-slot" data-icon="play" data-size="1.15em"></span><span class="bb-btn-lbl" data-i18n="skipBtn">SKIP</span></button>
+</div>
+<div id="csBarsBot"></div>
+</div>
+<script src="assets/music-data.js?v=1.0.4"></script>
+<script src="assets/sfx-data.js?v=1.0.4"></script>
+<script src="assets/backdrops.js?v=1.0.4"></script>
+<script src="assets/juice.js?v=1.0.4"></script>
 <script>window.__chk('after music-data.js');</script>
-<script src="assets/audiofiles.js"></script>
+<script src="assets/audiofiles.js?v=1.0.4"></script>
 <script>window.__chk('after audiofiles.js');</script>
-<!-- Десятка цветов роботов: один список на лобби и на аватары профиля. -->
-<script src="assets/robots.js"></script>
-<script src="assets/game.js"></script>
+<script src="assets/robots.js?v=1.0.4"></script>
+<script src="assets/icons.js?v=1.0.4"></script>
+<script src="assets/textures.js?v=1.0.4"></script>
+<script src="assets/preloader.js?v=1.0.4"></script>
+<script src="assets/v104-rules.js?v=1.0.4"></script>
+<script src="assets/game.js?v=1.0.4"></script>
+<script src="assets/portraits-hd.js?v=1.0.4"></script>
+<script src="assets/story-v104.js?v=1.0.4"></script>
 <script>window.__chk('after game.js');</script>
-<script src="assets/i18n-new.js"></script>
+<script src="assets/i18n-new.js?v=1.0.4"></script>
 <script>window.__chk('after i18n-new.js');</script>
-<script src="assets/settings.js"></script>
-<script src="assets/whatsnew.js"></script>
-<script src="assets/leaderboard.js"></script>
-<!-- Уровень дня. После game.js: зовёт startDailyLevel оттуда, а game.js зовёт
-     Daily.finish в ответ — связь двусторонняя, и порядок здесь не важен. -->
-<script src="assets/daily.js"></script>
-<!-- Призрак лучшего забега. Знает про Daily (день) и про уровни кампании. -->
-<script src="assets/ghost.js"></script>
-<script src="assets/dlbar.js"></script>
-<script src="assets/tutorial.js"></script>
-<!-- Геймпады (Gamepad API): игра за одного и за двоих, навигация по меню. -->
-<script src="assets/gamepad.js"></script>
+<script src="assets/settings.js?v=1.0.4"></script>
+<script src="assets/whatsnew.js?v=1.0.4"></script>
+<script src="assets/leaderboard.js?v=1.0.4"></script>
+<script src="assets/daily.js?v=1.0.4"></script>
+<script src="assets/ghost.js?v=1.0.4"></script>
+<script src="assets/dlbar.js?v=1.0.4"></script>
+<script src="assets/tutorial.js?v=1.0.4"></script>
 <script>window.__chk('after settings.js');</script>
-<script src="assets/worldmap.js"></script>
+<script src="assets/worldmap.js?v=1.0.4"></script>
 <script>window.__chk('after worldmap.js');</script>
-<script src="assets/achievements.js"></script>
+<script src="assets/achievements.js?v=1.0.4"></script>
 <script>window.__chk('after achievements.js');</script>
-<script src="assets/saveslots.js"></script>
+<script src="assets/saveslots.js?v=1.0.4"></script>
 <script>window.__chk('after saveslots.js');</script>
-<script src="assets/bugfixes.js"></script>
+<script src="assets/bugfixes.js?v=1.0.4"></script>
 <script>window.__chk('after bugfixes.js');</script>
-<script src="assets/cinematics.js"></script>
+<script src="assets/cinematics.js?v=1.0.4"></script>
 <script>window.__chk('after cinematics.js');</script>
-<script src="assets/logarchive.js"></script>
+<script src="assets/logarchive.js?v=1.0.4"></script>
 <script>window.__chk('after logarchive.js');</script>
-<script src="assets/profile.js"></script>
+<script src="assets/profile.js?v=1.0.4"></script>
 <script>window.__chk('after profile.js');</script>
-
-<!-- Друзья и публичная сводка прогресса. После profile.js: сводку берёт
-     window.Profile.snapshot(), второй такой же счётчик тут же с ним разошёлся бы. -->
-<script src="assets/friends.js"></script>
+<script src="assets/friends.js?v=1.0.4"></script>
 <script>window.__chk('after friends.js');</script>
-
-<!-- Уведомления: приглашения друзей в комнату и объявления студии. После
-     friends.js — берёт данные оттуда. -->
-<script src="assets/notify.js"></script>
+<script src="assets/notify.js?v=1.0.4"></script>
 <script>window.__chk('after notify.js');</script>
-
-<!-- Экран итогов уровня и поражения. Грузится после game.js: тот зовёт
-     window.Results уже во время игры, а не при разборе файла. -->
-<script src="assets/results.js"></script>
+<script src="assets/results.js?v=1.0.4"></script>
 <script>window.__chk('after results.js');</script>
-
-<!-- ══════════════════════════════════════════════════════════════
-     BYTE BLASTER — NETWORK MULTIPLAYER MODULE
-     Relay server: wss://ws.byte-blaster-server.run.place
-     ══════════════════════════════════════════════════════════════ -->
-<link rel="stylesheet" href="assets/network.css">
-
-<!-- Lobby DOM -->
+<script src="assets/devmenu.js?v=1.0.4"></script>
+<script>window.__chk('after devmenu.js');</script>
+<link rel="stylesheet" href="assets/network.css?v=1.0.4">
 <div id="netLobby">
-  <h2 id="netLobbyTitle">⚡ ONLINE MULTIPLAYER</h2>
-
-  <!-- Step: connect screen -->
-  <!-- Панель разложена на колонки: «кто я» слева, «что делаем» справа, общий
-       низ со статусом и кнопкой. На узком экране колонки просто встают в
-       столбик — см. .net-panel в network.css. Вертикальная простыня не влезала
-       по высоте, и лобби приходилось ужимать до нечитаемого. -->
-  <div class="net-panel" id="netConnect">
-    <div class="net-col" id="netIdCol">
-    <div class="net-label" data-i18n="netNickname">NICKNAME</div>
-    <input class="net-input" id="netNick" maxlength="16" data-i18n-ph="netNickPlaceholder" placeholder="YOUR NAME" value="PLAYER"/>
-    <div class="net-label" data-i18n="netRobotColour">ROBOT COLOUR</div>
-    <div class="net-color-ring" id="netColorPicker"></div>
-    </div>
-    <div class="net-col" id="netModeCol">
-    <!-- ════ CREATE ROOM view ════ -->
-    <div id="netCreateView" style="display:none;flex-direction:column;gap:10px">
-      <div class="net-label" data-i18n="netRoomSource">ROOM SOURCE</div>
-      <div class="net-toggle-row">
-        <button class="net-btn secondary" id="netCreateSrcServerBtn" data-i18n="netServer" style="flex:1;font-size:calc(6px * var(--bbText, 1))">☁️ SERVER</button>
-        <button class="net-btn secondary" id="netCreateSrcLocalBtn" data-i18n="netLocal" style="flex:1;font-size:calc(6px * var(--bbText, 1))">📡 LOCAL</button>
-      </div>
-      <div class="net-status net-local-web-hint" style="display:none;color:#4af9"></div>
-      <div class="net-label" data-i18n="netRoomVisibility">ROOM TYPE</div>
-      <div class="net-toggle-row">
-        <button class="net-btn" id="netVisOpenBtn" data-i18n="netOpen" style="flex:1;font-size:calc(6px * var(--bbText, 1))">🌍 OPEN</button>
-        <button class="net-btn secondary" id="netVisClosedBtn" data-i18n="netClosed" style="flex:1;font-size:calc(6px * var(--bbText, 1))">🔒 CLOSED</button>
-      </div>
-      <div class="net-status" id="netVisHint" style="color:#4af9">🌍 anyone can find this room</div>
-      <div class="net-label" data-i18n="netPlayerLimit">PLAYER LIMIT</div>
-      <div class="net-toggle-row" id="netMaxRow">
-        <button class="net-btn secondary net-max-btn" data-max="2" style="flex:1">2</button>
-        <button class="net-btn secondary net-max-btn" data-max="3" style="flex:1">3</button>
-        <button class="net-btn secondary net-max-btn" data-max="4" style="flex:1">4</button>
-        <button class="net-btn secondary net-max-btn" data-max="5" style="flex:1">5</button>
-      </div>
-      <button class="net-btn" id="netDoCreateBtn" data-i18n="netCreateBtn" style="margin-top:2px">▶ CREATE ROOM</button>
-    </div>
-
-    <!-- ════ FIND ROOM view ════ -->
-    <div id="netFindView" style="display:none;flex-direction:column;gap:10px">
-      <div class="net-label" data-i18n="netRoomSource">ROOM SOURCE</div>
-      <div class="net-toggle-row">
-        <button class="net-btn secondary" id="netSrcServerBtn" data-i18n="netServer" style="flex:1;font-size:calc(6px * var(--bbText, 1))">☁️ SERVER</button>
-        <button class="net-btn secondary" id="netSrcLocalBtn" data-i18n="netLocal" style="flex:1;font-size:calc(6px * var(--bbText, 1))">📡 LOCAL</button>
-      </div>
-      <div class="net-status net-local-web-hint" style="display:none;color:#4af9"></div>
-      <div id="netLanHostRow" style="display:none;flex-direction:column;gap:4px">
-        <div class="net-label" data-i18n="netLanHostLabel">HOST ADDRESS (LAN)</div>
-        <input class="net-input" id="netLanHost" data-i18n-ph="netLanHostPlaceholder" placeholder="192.168.x.x / localhost" value="localhost"/>
-        <div class="net-status" id="netLanIps" style="color:#4af9"></div>
-      </div>
-      <div id="netJoinRow" style="display:flex;flex-direction:column;gap:6px">
-        <div class="net-label" data-i18n="netRoomCodeLabel">ROOM CODE</div>
-        <div style="display:flex;gap:6px">
-          <input class="net-input" id="netCodeInput" maxlength="6" data-i18n-ph="netCodePlaceholder" placeholder="XXXXXX" style="flex:1"/>
-          <button class="net-btn" id="netJoinBtn" data-i18n="netJoinBtn" style="flex:0 0 auto">▶ JOIN</button>
-        </div>
-      </div>
-      <div class="net-label" style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
-        <span id="netRoomsListTitle" data-i18n="netRoomsListTitle">AVAILABLE ROOMS</span>
-        <button class="net-btn secondary" id="netReloadRoomsBtn" data-i18n="netReload" style="font-size:calc(5px * var(--bbText, 1));padding:3px 7px">↻ RELOAD</button>
-      </div>
-      <div id="netRoomsList" style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto"></div>
-    </div>
-    </div>
-    <div class="net-foot">
-    <div class="net-status" id="netConnStatus">connecting to server…</div>
-    <button class="net-btn secondary" id="netBackBtn" data-i18n="netBack" style="margin-top:4px">← BACK</button>
-    </div>
-  </div>
-
-  <!-- Step: room lobby -->
-  <div class="net-panel" id="netRoom" style="display:none">
-    <!-- Слева комната и кто в ней, справа переписка и выбор уровня, внизу
-         кнопки. Раньше всё это шло одним столбцом высотой в полтора экрана. -->
-    <div class="net-col" id="netRoomLeft">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <div>
-        <div class="net-label" data-i18n="netRoomCodeLabel">ROOM CODE</div>
-        <div class="net-code" id="netRoomCode">------</div>
-      </div>
-      <div id="netPing" title="ping">-- ms</div>
-    </div>
-    <div class="net-label" id="netPlayersLabel">PLAYERS (max 5)</div>
-    <div id="netPlayerList"></div>
-    <!-- Друзья: позвать в эту комнату одним нажатием. Список берётся из того
-         же аккаунта, что и на сайте (assets/friends.js). -->
-    <div id="netFriendsBox" style="display:none;flex-direction:column;gap:6px;margin-top:4px">
-      <div class="net-label" data-i18n="netInviteFriends">INVITE FRIENDS</div>
-      <div id="netFriendList"></div>
-      <div class="net-status" id="netInviteStatus"></div>
-    </div>
-    </div>
-    <div class="net-col" id="netRoomRight">
-    <div class="net-label" data-i18n="netChatLabel" style="margin-top:4px">CHAT</div>
-    <div id="netChat"></div>
-    <input class="net-input" id="netChatInput" maxlength="80" data-i18n-ph="netChatPlaceholder" placeholder="TYPE + ENTER"/>
-    <!-- Level picker (host only) -->
-    <div id="netLevelPicker" style="display:none;flex-direction:column;gap:8px;border-top:1px solid #0ff2;padding-top:10px">
-      <div class="net-label" data-i18n="netGameMode">GAME MODE</div>
-      <div style="display:flex;gap:8px">
-        <button class="net-btn" id="netModeAdv" data-i18n="netModeAdventure" style="flex:1;font-size:calc(6px * var(--bbText, 1))">🗺 ADVENTURE</button>
-        <button class="net-btn secondary" id="netModeInf" data-i18n="netModeInfinite" style="flex:1;font-size:calc(6px * var(--bbText, 1))">∞ INFINITE</button>
-      </div>
-      <div id="netLvlRow" style="display:none;flex-direction:column;gap:6px">
-        <div class="net-label" data-i18n="netLevelRange">LEVEL (1–100)</div>
-        <input class="net-input" id="netLvlInput" type="number" min="1" max="110" value="1" style="width:80px"/>
-      </div>
-      <div class="net-status" id="netLevelStatus" style="color:#ff0">⚡ choose a mode</div>
-    </div>
-
-    </div>
-    <div class="net-foot">
-    <!-- Пускать ли новых игроков в уже идущий уровень. Решает хост. -->
-    <label id="netAllowJoinRow" style="display:none;align-items:center;gap:8px;margin-top:2px;cursor:pointer">
-      <input type="checkbox" id="netAllowJoinBox" style="width:16px;height:16px;cursor:pointer;flex:0 0 auto">
-      <span class="net-label" data-i18n="netAllowLateJoin" style="letter-spacing:1px">ALLOW JOINING MID-GAME</span>
-    </label>
-    <div style="display:flex;gap:8px;margin-top:4px">
-      <button class="net-btn" id="netReadyBtn" data-i18n="netReady">✔ READY</button>
-      <button class="net-btn" id="netStartBtn" data-i18n="netStart" style="display:none">▶ START</button>
-      <button class="net-btn danger" id="netLeaveBtn" data-i18n="netLeave">✕ LEAVE</button>
-    </div>
-    <div class="net-status" id="netRoomStatus"></div>
-    </div>
-  </div>
-</div><!-- /#netLobby -->
-
-<!-- Co-op overlays MUST live outside #netLobby: the lobby is display:none once the
-     game starts, and a hidden parent would hide these too (that's why the "waiting
-     for players" screen never appeared mid-game). As body-level siblings they show
-     correctly while the game canvas is up. -->
-  <!-- Loading / countdown overlay -->
-  <div id="netLoading" style="display:none;position:fixed;inset:0;z-index:950;background:#04040ff5;flex-direction:column;align-items:center;justify-content:center;gap:20px;font-family:'Press Start 2P',monospace">
-    <div style="font-size:calc(11px * var(--bbText, 1));color:#0ff;text-shadow:0 0 18px #0ff;letter-spacing:4px" id="netLoadTitle">LOADING LEVEL</div>
-    <div style="font-size:calc(28px * var(--bbText, 1));color:#ff0;text-shadow:0 0 24px #ff0" id="netLoadCount">3</div>
-    <div style="font-size:calc(7px * var(--bbText, 1));color:#4af8;letter-spacing:2px" id="netLoadSub">get ready…</div>
-  </div>
-
-  <!-- Connection-lost overlay (shown if the socket drops mid-game) -->
-  <div id="netConnLost" style="display:none;position:fixed;inset:0;z-index:960;background:#0a0208f8;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:'Press Start 2P',monospace">
-    <div style="font-size:calc(11px * var(--bbText, 1));color:#f55;text-shadow:0 0 18px #f00;letter-spacing:3px" id="netConnLostTitle">⚠ CONNECTION LOST</div>
-    <div style="font-size:calc(7px * var(--bbText, 1));color:#fa8;letter-spacing:2px" id="netConnLostSub">trying to reconnect…</div>
-    <button class="net-btn danger" id="netConnLostBtn" style="margin-top:6px">← RETURN TO LOBBY</button>
-  </div>
-
-  <!-- Co-op "waiting for the other players to finish" overlay (dims the game). -->
-  <div id="netWaiting" style="display:none;position:fixed;inset:0;z-index:940;background:#04040fcc;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:'Press Start 2P',monospace">
-    <div style="font-size:calc(10px * var(--bbText, 1));color:#0ff;text-shadow:0 0 16px #0ff;letter-spacing:3px" id="netWaitingTitle" data-i18n="netWaitingTitle">✓ LEVEL CLEARED</div>
-    <div style="font-size:calc(9px * var(--bbText, 1));color:#ff0;text-shadow:0 0 18px #ff0;letter-spacing:2px" id="netWaitingTxt">WAITING FOR PLAYERS 1/2</div>
-    <div style="font-size:calc(6px * var(--bbText, 1));color:#4af8;letter-spacing:2px" id="netWaitingSub" data-i18n="netWaitingSub">the level continues once everyone reaches the flag</div>
-  </div>
-
-  <!-- In-game ping readout (top-right). Shown only during a network game. -->
-  <div id="netGamePing" style="display:none;position:fixed;top:8px;right:10px;z-index:920;font-family:'Press Start 2P',monospace;font-size:calc(8px * var(--bbText, 1));color:#0f8;text-shadow:0 0 6px #000,0 0 3px #000;pointer-events:none;letter-spacing:1px">📶 -- ms</div>
-
-</div><!-- /#stage -->
-
-<!-- Кто зашёл и кто вышел. Левый верхний угол: справа сверху уже висят пинг и
-     угловые кнопки. Как и панель наблюдателя, стоит СНАРУЖИ #stage и меряется
-     через --bbFix — внутри сцены её ужимал бы transform. -->
-<div id="netToasts" style="position:fixed;left:calc(10px * var(--bbFix, 1));top:calc(10px * var(--bbFix, 1));z-index:944;display:flex;flex-direction:column;gap:calc(6px * var(--bbFix, 1));pointer-events:none;max-width:70vw"></div>
-
-<!-- Наблюдатель: игрок выбыл на этом уровне и смотрит за остальными. Экран НЕ
-     гасим (в отличие от #netWaiting) — смотреть и есть смысл этого состояния.
-     Панель стоит СНАРУЖИ #stage намеренно: сцену на телефоне ужимает
-     transform:scale, и вложенная в неё кнопка превращалась в 13-пиксельную
-     полоску, в которую не попасть пальцем. Снаружи её размер задаёт --bbFix —
-     та же переменная, что у кнопок аккаунта, рекордов и настроек.
-     Снизу по центру: по краям экрана на телефоне лежит управление, центр пуст. -->
-<div id="netSpectate" style="display:none;position:fixed;left:50%;bottom:calc(8px * var(--bbFix, 1));transform:translateX(-50%);z-index:945;flex-direction:column;align-items:center;gap:calc(6px * var(--bbFix, 1));padding:calc(8px * var(--bbFix, 1)) calc(12px * var(--bbFix, 1));max-width:94vw;background:#04040fe6;border:1px solid #f4446d;border-radius:calc(5px * var(--bbFix, 1));font-family:'Press Start 2P',monospace">
-  <!-- Текст заголовка и подписи ставит _specRefresh: он зависит от того, выбыл
-       игрок или прошёл уровень, поэтому data-i18n тут был бы вреден — при смене
-       языка он затирал бы правильный вариант вариантом «ты выбыл». -->
-  <div style="font-size:calc(8px * var(--bbFix, 1));color:#f55;text-shadow:0 0 10px #f00;letter-spacing:1px" id="netSpecTitle">☠ YOU ARE OUT</div>
-  <div style="display:flex;align-items:center;gap:calc(10px * var(--bbFix, 1))">
-    <button class="net-btn" id="netSpecPrev" style="font-size:calc(11px * var(--bbFix, 1));padding:calc(6px * var(--bbFix, 1)) calc(11px * var(--bbFix, 1));min-height:calc(32px * var(--bbFix, 1))">‹</button>
-    <span style="font-size:calc(9px * var(--bbFix, 1));color:#0ff;text-shadow:0 0 8px #0ff;letter-spacing:1px;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="netSpecName">—</span>
-    <button class="net-btn" id="netSpecNext" style="font-size:calc(11px * var(--bbFix, 1));padding:calc(6px * var(--bbFix, 1)) calc(11px * var(--bbFix, 1));min-height:calc(32px * var(--bbFix, 1))">›</button>
-  </div>
-  <div style="font-size:calc(7px * var(--bbFix, 1));color:#4af8;letter-spacing:1px;text-align:center;line-height:1.4;max-width:70vw" id="netSpecNote">you come back with fresh lives on the next level</div>
-  <button class="net-btn danger" id="netSpecLeave" style="font-size:calc(8px * var(--bbFix, 1));padding:calc(7px * var(--bbFix, 1)) calc(12px * var(--bbFix, 1));min-height:calc(32px * var(--bbFix, 1))" data-i18n="netSpecLeave">✕ LEAVE ROOM</button>
+<h2 id="netLobbyTitle">PC MULTIPLAYER</h2>
+<div class="net-panel" id="netConnect">
+<div class="net-col" id="netIdCol">
+<div class="net-label" data-i18n="netNickname">NICKNAME</div>
+<input class="net-input" id="netNick" maxlength="16" data-i18n-ph="netNickPlaceholder" placeholder="YOUR NAME" value="PLAYER"/>
+<div class="net-label" data-i18n="netRobotColour">ROBOT COLOUR</div>
+<div class="net-color-ring" id="netColorPicker"></div>
 </div>
-
-<!-- Запасной канал мультиплеера через Supabase. Строго ДО network.js: тот при
-     загрузке проверяет адреса релея и должен уже знать про подменный сокет. -->
-<script src="assets/relay-supabase.js"></script>
-<script src="assets/network.js"></script>
+<div class="net-col" id="netModeCol">
+<div class="net-conn-mode-bar" id="netConnModeBar">
+<button class="net-seg-btn active" id="netSrcOnlineBtn" type="button"><span class="bb-ic-slot" data-icon="globe" data-size="15"></span><span class="bb-btn-lbl" id="netSrcOnlineLbl">ONLINE</span></button>
+<button class="net-seg-btn" id="netSrcLanBtn" type="button"><span class="bb-ic-slot" data-icon="lan" data-size="15"></span><span class="bb-btn-lbl" id="netSrcLanLbl">LAN</span></button>
+</div>
+<div class="net-conn-mode-bar" id="netViewSwitchBar">
+<button class="net-seg-btn active" id="netTabCreateBtn" type="button"><span class="bb-ic-slot" data-icon="plus" data-size="15"></span><span class="bb-btn-lbl" id="netTabCreateLbl">CREATE</span></button>
+<button class="net-seg-btn" id="netTabFindBtn" type="button"><span class="bb-ic-slot" data-icon="search" data-size="15"></span><span class="bb-btn-lbl" id="netTabFindLbl">JOIN</span></button>
+</div>
+<div id="netCreateView" style="display:none;flex-direction:column;gap:12px">
+<div class="net-label" data-i18n="netHostYourPc">YOUR PC SERVER</div>
+<div class="net-host-card">
+<div class="net-host-addr-row">
+<span class="net-host-addr" id="netHostAddrBox">127.0.0.1:3000</span>
+<button class="net-btn secondary" id="netCopyAddrBtn" type="button" style="flex:0 0 auto;font-size:calc(11px * var(--bbText, 1));padding:7px 11px;min-height:32px"><span class="bb-ic-slot" data-icon="copy" data-size="14"></span><span class="bb-btn-lbl" data-i18n="netCopyAddr">COPY</span></button>
+</div>
+<div id="netLanQuickChips" class="net-recent-hosts" style="display:none"></div>
+<div id="netHostPortRow" style="display:flex;align-items:center;gap:10px;margin-top:6px">
+<span class="net-label" data-i18n="netServerPort" style="margin:0">PORT</span>
+<input class="net-input" id="netHostPort" type="number" min="1024" max="65535" value="3000" style="width:112px;padding:7px 10px"/>
+</div>
+<div class="net-status" style="color:#4af9;margin-top:4px;text-align:left" data-i18n="netHostPcHint">Friends connect directly to your IP:PORT over LAN or forwarded port.</div>
+</div>
+<div class="net-label" data-i18n="netRoomVisibility">ROOM TYPE</div>
+<div class="net-toggle-row">
+<button class="net-btn" id="netVisOpenBtn" style="flex:1;font-size:calc(11px * var(--bbText, 1))"><span class="bb-ic-slot" data-icon="unlock" data-size="14"></span><span class="bb-btn-lbl" data-i18n="netOpen">OPEN</span></button>
+<button class="net-btn secondary" id="netVisClosedBtn" style="flex:1;font-size:calc(11px * var(--bbText, 1))"><span class="bb-ic-slot" data-icon="lock" data-size="14"></span><span class="bb-btn-lbl" data-i18n="netClosed">CLOSED</span></button>
+</div>
+<div class="net-status" id="netVisHint" style="color:#4af9">anyone on your server can find this room</div>
+<div class="net-label" data-i18n="netPlayerLimit">PLAYER LIMIT</div>
+<div class="net-toggle-row" id="netMaxRow">
+<button class="net-btn secondary net-max-btn" data-max="2" style="flex:1"><span class="bb-ic-slot" data-icon="users" data-size="14"></span><span class="bb-btn-lbl">2</span></button>
+<button class="net-btn secondary net-max-btn" data-max="3" style="flex:1"><span class="bb-ic-slot" data-icon="users" data-size="14"></span><span class="bb-btn-lbl">3</span></button>
+<button class="net-btn secondary net-max-btn" data-max="4" style="flex:1"><span class="bb-ic-slot" data-icon="users" data-size="14"></span><span class="bb-btn-lbl">4</span></button>
+<button class="net-btn secondary net-max-btn" data-max="5" style="flex:1"><span class="bb-ic-slot" data-icon="users" data-size="14"></span><span class="bb-btn-lbl">5</span></button>
+</div>
+<button class="net-btn" id="netDoCreateBtn" style="margin-top:4px"><span class="bb-ic-slot" data-icon="server" data-size="16"></span><span class="bb-btn-lbl" data-i18n="netCreateBtn">START SERVER &amp; CREATE ROOM</span></button>
+</div>
+<div id="netFindView" style="display:none;flex-direction:column;gap:12px">
+<div id="netLanHostRow" style="display:flex;flex-direction:column;gap:6px">
+<div class="net-label" data-i18n="netLanHostLabel">HOST PC ADDRESS (IP:PORT)</div>
+<div style="display:flex;gap:8px">
+<input class="net-input" id="netLanHost" data-i18n-ph="netLanHostPlaceholder" placeholder="192.168.1.10:3000" value="localhost:3000" style="flex:1"/>
+<button class="net-btn secondary" id="netHostConnectBtn" type="button" style="flex:0 0 auto;font-size:calc(11px * var(--bbText, 1));padding:8px 13px"><span class="bb-ic-slot" data-icon="lan" data-size="14"></span><span class="bb-btn-lbl" data-i18n="netConnectHost">CONNECT</span></button>
+</div>
+<div id="netRecentHosts" class="net-recent-hosts" style="display:none"></div>
+<div class="net-status" id="netLanIps" style="color:#4af9;text-align:left"></div>
+<div class="net-scope-note" data-i18n="netServerScopeHint">Address picks the host server; the list and 6-char codes apply inside that server.</div>
+</div>
+<div id="netJoinRow" style="display:flex;flex-direction:column;gap:6px">
+<div class="net-label" data-i18n="netRoomCodeLabel">ROOM CODE</div>
+<div style="display:flex;gap:8px">
+<input class="net-input" id="netCodeInput" maxlength="6" data-i18n-ph="netCodePlaceholder" placeholder="XXXXXX" style="flex:1"/>
+<button class="net-btn" id="netJoinBtn" style="flex:0 0 auto"><span class="bb-ic-slot" data-icon="play" data-size="15"></span><span class="bb-btn-lbl" data-i18n="netJoinBtn">JOIN</span></button>
+</div>
+</div>
+<div class="net-label" style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:8px">
+<span id="netRoomsListTitle" data-i18n="netRoomsListTitle">ROOMS ON THIS SERVER</span>
+<button class="net-btn secondary" id="netReloadRoomsBtn" style="font-size:calc(10.5px * var(--bbText, 1));padding:5px 10px;min-height:30px"><span class="bb-ic-slot" data-icon="refresh" data-size="13"></span><span class="bb-btn-lbl" data-i18n="netReload">RELOAD</span></button>
+</div>
+<div id="netRoomsList" style="display:flex;flex-direction:column;gap:8px;max-height:210px;overflow-y:auto"></div>
+</div>
+</div>
+<div class="net-foot">
+<div class="net-status" id="netConnStatus">connecting to host server…</div>
+<button class="net-btn secondary" id="netBackBtn" style="margin-top:4px"><span class="bb-ic-slot" data-icon="back" data-size="15"></span><span class="bb-btn-lbl" data-i18n="netBack">BACK</span></button>
+</div>
+</div>
+<div class="net-panel" id="netRoom" style="display:none">
+<div class="net-col" id="netRoomLeft">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<div>
+<div class="net-label" data-i18n="netRoomCodeLabel">ROOM CODE</div>
+<div class="net-code" id="netRoomCode">------</div>
+</div>
+<div id="netPing" title="ping">-- ms</div>
+</div>
+<div class="net-host-addr-row" style="margin-top:2px">
+<span class="net-host-addr" id="netRoomHostAddr" style="font-size:calc(12.5px * var(--bbText, 1))">127.0.0.1:3000</span>
+<button class="net-btn secondary" id="netCopyInviteBtn" type="button" style="flex:0 0 auto;font-size:calc(10.5px * var(--bbText, 1));padding:6px 10px;min-height:32px"><span class="bb-ic-slot" data-icon="copy" data-size="14"></span><span class="bb-btn-lbl" data-i18n="netCopyInvite">COPY IP + CODE</span></button>
+</div>
+<div class="net-label" id="netPlayersLabel">PLAYERS (max 5)</div>
+<div id="netPlayerList"></div>
+<div id="netFriendsBox" style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+<div class="net-friends-head">
+<div class="net-label" data-i18n="netInviteFriends">INVITE FRIENDS</div>
+<button class="net-btn secondary" id="netCopyInviteLinkBtn" type="button" style="flex:0 0 auto;font-size:calc(10.5px * var(--bbText, 1));padding:5px 10px;min-height:30px"><span class="bb-ic-slot" data-icon="copy" data-size="13"></span><span class="bb-btn-lbl" data-i18n="netCopyInviteLink">COPY LINK</span></button>
+</div>
+<div id="netFriendList"></div>
+<div class="net-status" id="netInviteStatus"></div>
+</div>
+</div>
+<div class="net-col" id="netRoomRight">
+<div class="net-label" data-i18n="netChatLabel" style="margin-top:4px">CHAT</div>
+<div id="netChat"></div>
+<input class="net-input" id="netChatInput" maxlength="80" data-i18n-ph="netChatPlaceholder" placeholder="TYPE + ENTER"/>
+<div id="netLevelPicker" style="display:none;flex-direction:column;gap:10px;border-top:1px solid #0ff2;padding-top:12px">
+<div class="net-label" data-i18n="netGameMode">GAME MODE</div>
+<div style="display:flex;gap:8px">
+<button class="net-btn" id="netModeAdv" style="flex:1;font-size:calc(11.5px * var(--bbText, 1))"><span class="bb-ic-slot" data-icon="map" data-size="15"></span><span class="bb-btn-lbl" data-i18n="netModeAdventure">ADVENTURE</span></button>
+<button class="net-btn secondary" id="netModeInf" style="flex:1;font-size:calc(11.5px * var(--bbText, 1))"><span class="bb-ic-slot" data-icon="blackhole" data-size="15"></span><span class="bb-btn-lbl" data-i18n="netModeInfinite">INFINITE</span></button>
+</div>
+<div id="netInfSubRow" style="display:flex;flex-direction:column;gap:6px">
+<div class="net-label" data-i18n="bhModeSub">Выберите бесконечный режим</div>
+<div class="net-inf-sub-grid">
+<button class="net-btn secondary net-inf-sub-btn" id="netInfClassic" type="button" data-infmode="classic"><span class="bb-ic-slot" data-icon="infinity" data-size="15" data-color="#c084fc"></span><span class="bb-btn-lbl" data-i18n="bhModeClassic">CLASSIC</span></button>
+<button class="net-btn secondary net-inf-sub-btn" id="netInfPortal" type="button" data-infmode="portal"><span class="bb-ic-slot" data-icon="shield" data-size="15" data-color="#38e8ff"></span><span class="bb-btn-lbl" data-i18n="bhModePortal">PORTAL DEFENSE</span></button>
+<button class="net-btn secondary net-inf-sub-btn" id="netInfTower" type="button" data-infmode="tower"><span class="bb-ic-slot" data-icon="crown" data-size="15" data-color="#ff8c24"></span><span class="bb-btn-lbl" data-i18n="bhModeTower">TOWER</span></button>
+</div>
+</div>
+<div id="netLvlRow" style="display:none;flex-direction:column;gap:8px">
+<div class="net-adv-diff-grid">
+<button class="net-btn secondary net-adv-diff-btn" id="netAdvNormal" type="button" data-hard="0"><span class="bb-ic-slot" data-icon="shield" data-size="15" data-color="#00e5ff"></span><span class="bb-btn-lbl" data-i18n="normal">NORMAL</span></button>
+<button class="net-btn secondary net-adv-diff-btn" id="netAdvHardcore" type="button" data-hard="1"><span class="bb-ic-slot" data-icon="skull" data-size="15" data-color="#ff4d6a"></span><span class="bb-btn-lbl" data-i18n="hardcore">HARDCORE</span></button>
+</div>
+<div style="display:flex;align-items:center;gap:10px">
+<div class="net-label" data-i18n="netLevelRange">LEVEL (1–100)</div>
+<input class="net-input" id="netLvlInput" type="number" min="1" max="110" value="1" style="width:96px"/>
+</div>
+</div>
+<div class="net-status" id="netLevelStatus" style="color:#ff0">choose a mode</div>
+</div>
+</div>
+<div class="net-foot">
+<label id="netAllowJoinRow" style="display:none;align-items:center;gap:10px;margin-top:2px;cursor:pointer">
+<input type="checkbox" id="netAllowJoinBox" style="width:18px;height:18px;cursor:pointer;flex:0 0 auto">
+<span class="net-label" data-i18n="netAllowLateJoin" style="letter-spacing:1px">ALLOW JOINING MID-GAME</span>
+</label>
+<div style="display:flex;gap:10px;margin-top:4px">
+<button class="net-btn" id="netReadyBtn"><span class="bb-ic-slot" data-icon="check" data-size="15"></span><span class="bb-btn-lbl" data-i18n="netReady">READY</span></button>
+<button class="net-btn" id="netStartBtn" style="display:none"><span class="bb-ic-slot" data-icon="play" data-size="15"></span><span class="bb-btn-lbl" data-i18n="netStart">START</span></button>
+<button class="net-btn danger" id="netLeaveBtn"><span class="bb-ic-slot" data-icon="exit" data-size="15"></span><span class="bb-btn-lbl" data-i18n="netLeave">LEAVE</span></button>
+</div>
+<div class="net-status" id="netRoomStatus"></div>
+</div>
+</div>
+</div>
+<div id="netLoading" style="display:none;position:fixed;inset:0;z-index:950;background:#04040ff5;flex-direction:column;align-items:center;justify-content:center;gap:20px;font-family:var(--bbFontDisplay)">
+<div style="font-size:calc(20px * var(--bbText, 1));color:#0ff;text-shadow:0 0 18px #0ff;letter-spacing:4px" id="netLoadTitle">LOADING LEVEL</div>
+<div style="font-size:calc(48px * var(--bbText, 1));color:#ff0;text-shadow:0 0 24px #ff0" id="netLoadCount">3</div>
+<div style="font-size:calc(13px * var(--bbText, 1));color:#4af8;letter-spacing:2px" id="netLoadSub">get ready…</div>
+</div>
+<div id="netConnLost" style="display:none;position:fixed;inset:0;z-index:960;background:#0a0208f8;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:var(--bbFontDisplay)">
+<div style="font-size:calc(20px * var(--bbText, 1));color:#f55;text-shadow:0 0 18px #f00;letter-spacing:3px" id="netConnLostTitle">CONNECTION LOST</div>
+<div style="font-size:calc(13px * var(--bbText, 1));color:#fa8;letter-spacing:2px" id="netConnLostSub">trying to reconnect…</div>
+<button class="net-btn danger" id="netConnLostBtn" style="margin-top:6px"><span class="bb-ic-slot" data-icon="back" data-size="15"></span><span class="bb-btn-lbl">RETURN TO LOBBY</span></button>
+</div>
+<div id="netWaiting" style="display:none;position:fixed;inset:0;z-index:940;background:#04040fcc;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:var(--bbFontDisplay)">
+<div style="font-size:calc(18px * var(--bbText, 1));color:#0ff;text-shadow:0 0 16px #0ff;letter-spacing:3px" id="netWaitingTitle" data-i18n="netWaitingTitle">LEVEL CLEARED</div>
+<div style="font-size:calc(15px * var(--bbText, 1));color:#ff0;text-shadow:0 0 18px #ff0;letter-spacing:2px" id="netWaitingTxt">WAITING FOR PLAYERS 1/2</div>
+<div style="font-size:calc(12px * var(--bbText, 1));color:#4af8;letter-spacing:2px" id="netWaitingSub" data-i18n="netWaitingSub">the level continues once everyone reaches the flag</div>
+</div>
+<div id="netGamePing" style="display:none;position:fixed;top:8px;right:10px;z-index:920;font-family:var(--bbFontMono);font-size:calc(12px * var(--bbText, 1));color:#0f8;text-shadow:0 0 6px #000,0 0 3px #000;pointer-events:none;letter-spacing:1px;align-items:center;gap:5px">-- ms</div>
+</div>
+<div id="netToasts" style="position:fixed;left:calc(10px * var(--bbFix, 1));top:calc(10px * var(--bbFix, 1));z-index:944;display:flex;flex-direction:column;gap:calc(6px * var(--bbFix, 1));pointer-events:none;max-width:70vw"></div>
+<div id="netSpectate" style="display:none;position:fixed;left:50%;bottom:calc(10px * var(--bbFix, 1));transform:translateX(-50%);z-index:945;flex-direction:column;align-items:center;gap:calc(8px * var(--bbFix, 1));padding:calc(10px * var(--bbFix, 1)) calc(14px * var(--bbFix, 1));max-width:94vw;background:#04040fe6;border:1px solid #f4446d;border-radius:calc(6px * var(--bbFix, 1));font-family:var(--bbFontDisplay)">
+<div style="font-size:calc(12px * var(--bbFix, 1));color:#f55;text-shadow:0 0 10px #f00;letter-spacing:1px" id="netSpecTitle">YOU ARE OUT</div>
+<div style="display:flex;align-items:center;gap:calc(10px * var(--bbFix, 1))">
+<button class="net-btn" id="netSpecPrev" style="font-size:calc(13px * var(--bbFix, 1));padding:calc(7px * var(--bbFix, 1)) calc(12px * var(--bbFix, 1));min-height:calc(36px * var(--bbFix, 1))"><span class="bb-ic-slot" data-icon="back" data-size="16"></span></button>
+<span style="font-size:calc(13px * var(--bbFix, 1));color:#0ff;text-shadow:0 0 8px #0ff;letter-spacing:1px;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="netSpecName">—</span>
+<button class="net-btn" id="netSpecNext" style="font-size:calc(13px * var(--bbFix, 1));padding:calc(7px * var(--bbFix, 1)) calc(12px * var(--bbFix, 1));min-height:calc(36px * var(--bbFix, 1))"><span class="bb-ic-slot" data-icon="back" data-size="16" data-flip="1"></span></button>
+</div>
+<div style="font-size:calc(11px * var(--bbFix, 1));color:#4af8;letter-spacing:1px;text-align:center;line-height:1.4;max-width:70vw" id="netSpecNote">you come back with fresh lives on the next level</div>
+<button class="net-btn danger" id="netSpecLeave" style="font-size:calc(11px * var(--bbFix, 1));padding:calc(8px * var(--bbFix, 1)) calc(14px * var(--bbFix, 1));min-height:calc(34px * var(--bbFix, 1))"><span class="bb-ic-slot" data-icon="exit" data-size="15"></span><span class="bb-btn-lbl" data-i18n="netSpecLeave">LEAVE ROOM</span></button>
+</div>
+<script src="assets/network.js?v=1.0.4"></script>
 <script>window.__chk('after network.js');</script>
-
-<!-- Touch / mobile virtual gamepad (phones & tablets, web + Android build) -->
-<script src="assets/touch.js"></script>
-<!-- Подгонка окон под экран: сначала уменьшить, потом разрешить прокрутку.
-     Грузится последним — ему нужны уже созданные оверлеи. -->
-<script src="assets/uifit.js"></script>
-<script src="assets/telemetry.js"></script>
+<script src="assets/touch.js?v=1.0.4"></script>
+<script src="assets/gamepad.js?v=1.0.4"></script>
+<script src="assets/uifit.js?v=1.0.4"></script>
+<script src="assets/telemetry.js?v=1.0.4"></script>
 <script>window.__chk('after touch.js');</script>
-
-<!-- Stamp the build version into the main-menu corner tag. -->
 <script>
 (function () {
   var el = document.getElementById('verTag');
   if (!el) return;
-
   function stamp() {
     var tag = 'v' + (window.BB_VERSION || '1.0.0');
     // Канал сборки. Релиз идёт без пометки — это «просто игра».
@@ -672,7 +648,6 @@
     el.textContent = tag;
   }
   stamp();
-
   // Этот скрипт выполняется раньше, чем загружены локали и проверена лицензия,
   // поэтому пометку «ДЕМО» надо проставить заново: иначе в углу останется
   // сырой ключ demoTag, а у купивших — лишняя пометка.
@@ -680,10 +655,6 @@
   if (window.License) window.License.init().then(stamp).catch(function () {});
 })();
 </script>
-
-<!-- Boot/loading screen controller: hide only once everything the player needs is
-     ready — all scripts/resources (window 'load'), web fonts, and the locale data.
-     A hard cap guarantees we never hang on a stuck resource. -->
 <script>
 (function () {
   var boot = document.getElementById('bootScreen');
@@ -693,52 +664,50 @@
   var pct = document.getElementById('bootPct');
   var stepsBox = document.getElementById('bootSteps');
   var hidden = false;
-
   // Этапы по именам, а не безымянный счётчик: игрок видит, ЧТО именно грузится.
   // Шаги завершаются в произвольном порядке, поэтому считаем по флагам.
   var STEPS = [
-    { id: 'res',     ru: 'Файлы игры',   en: 'Game files' },
-    { id: 'fonts',   ru: 'Шрифты',       en: 'Fonts' },
-    { id: 'i18n',    ru: 'Переводы',     en: 'Language' },
-    { id: 'license', ru: 'Профиль',      en: 'Profile' },
+    { id: 'res',     ru: 'Файлы игры',     en: 'Game files' },
+    { id: 'assets',  ru: 'Текстуры и фоны', en: 'Assets & worlds' },
+    { id: 'fonts',   ru: 'Шрифты',         en: 'Fonts' },
+    { id: 'i18n',    ru: 'Переводы',       en: 'Language' },
+    { id: 'license', ru: 'Профиль',        en: 'Profile' },
   ];
   var state = {};
   var chips = {};
-
-  // Русский интерфейс до загрузки переводов ещё не готов, поэтому подписи
-  // берём по языку системы — иначе первые секунды всё было бы по-английски.
+  var assetFrac = 0;
   var ru = (navigator.language || '').toLowerCase().indexOf('ru') === 0;
-
   (function buildChips() {
     if (!stepsBox) return;
     STEPS.forEach(function (st) {
       var el = document.createElement('div');
-      el.style.cssText = 'font-family:"Share Tech Mono",monospace;' +
-        'font-size:calc(10px * var(--bbText, 1));padding:6px 11px;' +
-        'border:1px solid #1a2a3a;color:#3a5a7a;background:#0a0a1c;transition:all .25s';
+      el.style.cssText = 'font-family:var(--bbFontMono);' +
+        'font-size:calc(10.5px * var(--bbText, 1));padding:6px 11px;border-radius:8px;' +
+        'border:1px solid rgba(110,160,210,0.22);color:#6a8dad;background:rgba(12,22,42,0.85);transition:all .22s ease';
       el.textContent = ru ? st.ru : st.en;
       chips[st.id] = el;
       stepsBox.appendChild(el);
     });
   })();
-
   function render() {
     var done = 0;
-    STEPS.forEach(function (st) { if (state[st.id]) done++; });
+    STEPS.forEach(function (st) {
+      if (state[st.id]) done += 1;
+      else if (st.id === 'assets') done += Math.max(0, Math.min(0.99, assetFrac));
+    });
     var frac = done / STEPS.length;
     if (bar) bar.style.width = Math.round(frac * 100) + '%';
     if (pct) pct.textContent = Math.round(frac * 100) + '%';
   }
-
   function step(id, label) {
-    if (id && state[id]) return;                 // тот же этап дважды не считаем
+    if (id && state[id]) return;
     if (id) {
       state[id] = true;
       var chip = chips[id];
       if (chip) {
-        chip.style.borderColor = '#4affa0';
-        chip.style.color = '#4affa0';
-        chip.style.background = 'rgba(74,255,160,0.10)';
+        chip.style.borderColor = 'rgba(72,240,170,0.52)';
+        chip.style.color = '#6dffbe';
+        chip.style.background = 'rgba(42,190,128,0.14)';
         chip.textContent = '\u2713 ' + chip.textContent;
       }
     }
@@ -751,54 +720,102 @@
   function finish() {
     if (hidden) return;
     hidden = true;
+    try { window.__bbBootFinishMs = Math.round(performance.now()); } catch (e) {}
     if (window.__chk) window.__chk('boot finish() — hiding boot screen, starting menu/game');
     if (bar) bar.style.width = '100%';
-    // The boot screen can finish before the locale files load, so fall back to
-    // English rather than printing a raw key.
+    if (pct) pct.textContent = '100%';
     if (msg) msg.textContent = (typeof window.t === 'function') ? window.t('bootReady') : 'READY';
+    boot.style.pointerEvents = 'none';
     boot.style.opacity = '0';
+    if (window.bbSyncCornerChrome) window.bbSyncCornerChrome();
     setTimeout(function () {
       if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
+      try { window.__bbMenuVisibleMs = Math.round(performance.now()); } catch (e) {}
+      if (window.bbSyncCornerChrome) window.bbSyncCornerChrome();
       if (window.__chk) window.__chk('boot screen removed from DOM — menu should now be the visible paint');
-      // Confirm to the main process that we really painted. Two nested frames
-      // so the menu has been through a full compositor cycle, not just laid
-      // out — a renderer that can't produce frames (broken GPU backend) never
-      // gets here, which is exactly the signal main.js needs to fall back to
-      // software rendering on the next launch.
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
           try { if ((window.electronAPI || {}) && (window.electronAPI || {}).bootOk) (window.electronAPI || {}).bootOk(); } catch (e) {}
+          scheduleBackgroundPreload();
         });
       });
-    }, 500);
+    }, 120);
   }
-
+  function showOfflineBanner() {
+    if (document.getElementById('bbOfflineBanner')) return;
+    var b = document.createElement('div');
+    b.id = 'bbOfflineBanner';
+    b.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9000;padding:7px 14px;border-radius:6px;background:rgba(40,18,12,0.92);border:1px solid #f94;color:#ffd0a0;font-family:var(--bbFontMono,monospace);font-size:11px;';
+    b.textContent = ru ? 'Нет сети, играем офлайн' : 'Offline mode — continuing locally';
+    document.body.appendChild(b);
+    setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 5000);
+  }
+  function scheduleBackgroundPreload() {
+    if (!window.BBPreloader || typeof window.BBPreloader.preloadAll !== 'function') return;
+    var startBg = function () {
+      var pill = null;
+      var shown = false;
+      var slowTimer = setTimeout(function () {
+        if (shown) return;
+        shown = true;
+        pill = document.createElement('div');
+        pill.id = 'bbBgPreloadPill';
+        pill.style.cssText = 'position:fixed;bottom:12px;right:12px;z-index:8500;padding:6px 12px;border-radius:8px;background:rgba(8,16,34,0.88);border:1px solid rgba(56,232,255,0.4);color:#9eefff;font-family:var(--bbFontMono,monospace);font-size:10px;pointer-events:none;';
+        pill.textContent = ru ? 'Загрузка ресурсов…' : 'Loading assets…';
+        document.body.appendChild(pill);
+      }, 500);
+      window.BBPreloader.preloadAll(function (d, total) {
+        if (pill && total > 0) {
+          pill.textContent = (ru ? 'Ресурсы: ' : 'Assets: ') + Math.round((d / total) * 100) + '%';
+        }
+      }).then(function () {
+        clearTimeout(slowTimer);
+        if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
+      }).catch(function () {
+        clearTimeout(slowTimer);
+        if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
+      });
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(startBg, { timeout: 600 });
+    else setTimeout(startBg, 100);
+  }
+  function withTimeout(promise, ms, onTimeout) {
+    var timer;
+    return Promise.race([
+      Promise.resolve(promise),
+      new Promise(function (resolve) {
+        timer = setTimeout(function () {
+          if (typeof onTimeout === 'function') onTimeout();
+          resolve('timeout');
+        }, ms);
+      })
+    ]).finally(function () { clearTimeout(timer); });
+  }
   // 1) All page resources loaded.
   if (document.readyState === 'complete') step('res');
   else window.addEventListener('load', function () { step('res'); }, { once: true });
-
-  // 2) Web fonts ready (resolves on success OR failure, so it never hangs).
+  // 2) Assets preload moved to requestIdleCallback after menu visible (non-blocking TTI).
+  assetFrac = 1;
+  step('assets');
+  // 3) Web fonts ready (capped at 1000ms so slow fonts never delay menu).
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () { step('fonts'); }).catch(function () { step('fonts'); });
+    withTimeout(document.fonts.ready, 1000).then(function () { step('fonts'); }).catch(function () { step('fonts'); });
   } else { step('fonts'); }
-
-  // 3) Localisation data loaded.
+  // 4) Localisation data loaded (capped at 1500ms).
   if (window.i18nReady) step('i18n');
-  else window.addEventListener('bb-i18n-ready', function () { step('i18n'); }, { once: true });
-
-  // 4) Лицензия проверена (локально, по подписи — сеть не нужна).
-  //    Делается до показа меню, иначе игрок на долю секунды увидел бы
-  //    заблокированные карточки купленной игры.
+  else {
+    var i18nTimer = setTimeout(function () { step('i18n'); }, 1500);
+    window.addEventListener('bb-i18n-ready', function () { clearTimeout(i18nTimer); step('i18n'); }, { once: true });
+  }
+  // 5) License verified with strict 2000ms timeout (offline fallback).
   if (window.License) {
-    window.License.init()
+    withTimeout(window.License.init(), 2000, showOfflineBanner)
       .then(function () { step('license'); })
       .catch(function () { step('license'); });
-    // Продление срока — уже в фоне, за спиной у игрока.
-    setTimeout(function () { window.License.refreshQuietly(); }, 1500);
+    setTimeout(function () { if (window.License && window.License.refreshQuietly) window.License.refreshQuietly(); }, 2500);
   } else { step('license'); }
-
   // Safety net: never leave the player stuck behind the loader.
-  setTimeout(finish, 12000);
+  setTimeout(finish, 4000);
 })();
 </script>
 </body>

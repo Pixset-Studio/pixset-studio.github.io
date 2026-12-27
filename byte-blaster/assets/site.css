@@ -912,3 +912,68 @@ form button.btn,
   font-family: var(--pixel); font-size: clamp(18px, 4vw, 28px);
   color: var(--green); text-shadow: 0 0 16px rgba(0,255,136,.45); margin-bottom: 6px;
 }
+
+/* ── SVG-иконки вместо эмодзи и витрина достижений (Hearthhold parity) ── */
+.h-ico, .ico-svg { width: 1.05em; height: 1.05em; vertical-align: -0.15em; margin-right: 8px; flex: 0 0 auto; color: var(--cyan); }
+.btn .ico-svg { width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; color: currentColor; }
+.card .ico svg { width: 26px; height: 26px; color: var(--cyan); display: block; }
+h1 .h-ico, h2 .h-ico { display: inline-block; }
+
+.hh-ach-host { margin-top: 12px; }
+.hh-ach-panel { --hh-ach-styled: 1; display: flex; flex-direction: column; gap: 14px; }
+.hh-ach-ico { flex: 0 0 auto; display: block; }
+.hh-ach-summary { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card, rgba(10,16,32,.78)); }
+.hh-ach-summary-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hh-ach-summary-nums { display: flex; align-items: center; gap: 9px; font-size: 16px; }
+.hh-ach-summary-nums .hh-ach-ico { color: var(--cyan); }
+.hh-ach-summary-pct { font-family: var(--font-mono, monospace); font-size: 13px; color: var(--cyan); }
+.hh-ach-rarity-counts { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.hh-ach-rcount { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--line); font-size: 12px; background: var(--bg); }
+.hh-ach-rcount.rarity-bronze { border-color: rgba(217,144,88,.45); color: #f3b37d; }
+.hh-ach-rcount.rarity-silver { border-color: rgba(186,206,232,.48); color: #e2e8f0; }
+.hh-ach-rcount.rarity-gold { border-color: var(--gold, #ffd700); color: var(--gold, #ffd700); }
+.hh-ach-summary-note { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--dim); }
+.hh-ach-summary-note .hh-ach-ico { color: var(--cyan); }
+.hh-ach-summary-track { width: 100%; height: 6px; border-radius: 2px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.hh-ach-summary-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--gold, #ffd700)); transition: width .24s ease; }
+.hh-ach-filters { display: flex; flex-direction: column; gap: 8px; }
+.hh-ach-subfilters { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.hh-ach-cat-tabs, .hh-ach-status-tabs, .hh-ach-rarity-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.hh-ach-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--card, rgba(10,16,32,.75)); color: var(--dim); font-family: var(--font-mono, monospace); font-size: 11px; cursor: pointer; transition: .15s ease; }
+.hh-ach-btn:hover { border-color: var(--cyan); color: var(--text); }
+.hh-ach-btn.active { border-color: var(--cyan); background: var(--cyan); color: #04040f; font-weight: 700; }
+.hh-ach-btn.rarity-bronze.active { border-color: #e89b5d; background: rgba(217,144,88,.22); color: #f3b37d; font-weight: 700; }
+.hh-ach-btn.rarity-silver.active { border-color: #cbd5e1; background: rgba(186,206,232,.22); color: #f1f5f9; font-weight: 700; }
+.hh-ach-btn.rarity-gold.active { border-color: var(--gold, #ffd700); background: var(--gold, #ffd700); color: #04040f; font-weight: 700; }
+.hh-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 10px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
+.hh-ach-card { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card, rgba(10,16,32,.75)); min-width: 0; box-sizing: border-box; }
+.hh-ach-card.unlocked { border-color: var(--cyan); }
+.hh-ach-card.unlocked.rarity-bronze { border-color: rgba(217,144,88,.6); }
+.hh-ach-card.unlocked.rarity-silver { border-color: rgba(186,206,232,.6); }
+.hh-ach-card.unlocked.rarity-gold { border-color: var(--gold, #ffd700); }
+.hh-ach-card.locked { opacity: .82; }
+.hh-ach-icon-wrap { position: relative; width: 48px; height: 48px; flex-shrink: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.hh-ach-card.unlocked .hh-ach-icon-wrap { border-color: var(--cyan); }
+.hh-ach-sprite { display: block; width: 44px; height: 44px; background-repeat: no-repeat; user-select: none; pointer-events: none; }
+.hh-ach-sprite.locked { filter: grayscale(.84) brightness(.68); opacity: .76; }
+.bb-ach-emblem { width: 40px; height: 40px; border-radius: 6px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--card, rgba(12,20,40,.9)); }
+.bb-ach-emblem.tier-bronze { border-color: rgba(217,144,88,.6); color: #f3b37d; }
+.bb-ach-emblem.tier-silver { border-color: rgba(186,206,232,.6); color: #e2e8f0; }
+.bb-ach-emblem.tier-gold { border-color: var(--gold, #ffd700); color: var(--gold, #ffd700); }
+.bb-ach-emblem.locked { filter: grayscale(.84) brightness(.68); opacity: .76; }
+.hh-ach-lock-corner { position: absolute; right: 1px; bottom: 1px; width: 16px; height: 16px; border-radius: 3px; background: var(--bg); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--dim); }
+.hh-ach-body { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.hh-ach-title { font-family: var(--font-head, inherit); font-size: 12px; color: var(--text); line-height: 1.3; overflow-wrap: break-word; }
+.hh-ach-card.unlocked .hh-ach-title { color: var(--cyan); }
+.hh-ach-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 3px 8px; font-family: var(--font-mono, monospace); font-size: 11px; color: var(--dim); }
+.hh-ach-meta-item { display: inline-flex; align-items: center; gap: 4px; }
+.hh-ach-meta-item.rarity-bronze { color: #e8a774; }
+.hh-ach-meta-item.rarity-silver { color: #cbd5e1; }
+.hh-ach-meta-item.rarity-gold { color: var(--gold, #ffd700); }
+.hh-ach-card.unlocked .hh-ach-meta-item.prog { color: #86efac; }
+.hh-ach-desc { margin: 0; font-size: 12px; line-height: 1.4; color: var(--dim); overflow-wrap: break-word; }
+.hh-ach-prog { margin-top: auto; width: 100%; }
+.hh-ach-prog-track { width: 100%; height: 4px; margin-top: 3px; border-radius: 2px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.hh-ach-prog-fill { height: 100%; background: var(--cyan); transition: width .2s ease; }
+.hh-ach-empty { padding: 18px 14px; text-align: center; border-radius: 8px; border: 1px dashed var(--line); color: var(--dim); font-size: 13px; }
+@media (max-width: 540px) { .hh-ach-grid { grid-template-columns: 1fr; } }

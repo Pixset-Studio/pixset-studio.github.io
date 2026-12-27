@@ -1,944 +1,22 @@
-// ===============================================
-//  SETTINGS SYSTEM
-// ===============================================
-
-(function() {
-  'use strict';
-
-  console.log('⚙️ Loading settings system...');
-
-  /* «Играют ли на этом устройстве пальцем» — один ответ на всю игру, живёт в
-     game.js. Здесь короткие обёртки: если game.js почему-то не загрузился,
-     остаётся прежняя (грубая) проверка, чтобы настройки не сломались совсем.
-       touchDevice()  — про само устройство;
-       wantsTouchUI() — с поправкой на выбор игрока в «Сенсорное управление». */
-  const touchDevice = () => (typeof window.bbIsTouchDevice === 'function')
-    ? window.bbIsTouchDevice()
-    : (('ontouchstart' in window) || navigator.maxTouchPoints > 0);
-  const wantsTouchUI = () => (typeof window.bbWantsTouchUI === 'function')
-    ? window.bbWantsTouchUI()
-    : (touchDevice() || !!(window.gameSettings && window.gameSettings.touchControls === 'on'));
-
-  // ── Non-blocking confirm ──────────────────────────────────────────
-  // window.confirm() blocks the whole JS thread until the user clicks — and a
-  // blocking dialog on a network HOST freezes the enemy AI for the entire room
-  // (the bug this whole change set fixes). This overlay is a drop-in async
-  // replacement: it never blocks the event loop, so the game loop / network
-  // snapshots keep running underneath it. `onYes` fires only if the user accepts.
-  function nonBlockingConfirm(message, onYes, onNo) {
-    const tt = (k, fb) => {
-      const v = (typeof window.t === 'function') ? window.t(k) : k;
-      return (v && v !== k) ? v : fb;
-    };
-    // Re-use one overlay node if called repeatedly.
-    let ov = document.getElementById('nbConfirmOv');
-    if (ov) ov.remove();
-    ov = document.createElement('div');
-    ov.id = 'nbConfirmOv';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;'+
-      'align-items:center;justify-content:center;background:rgba(0,0,0,.72);'+
-      'backdrop-filter:blur(2px);font-family:inherit;';
-    const box = document.createElement('div');
-    box.style.cssText = 'max-width:420px;width:86%;background:#0d1117;'+
-      'border:2px solid #2dd4bf;border-radius:12px;padding:24px 22px;'+
-      'box-shadow:0 0 24px rgba(45,212,191,.35);color:#e6edf3;text-align:center;';
-    const p = document.createElement('p');
-    p.textContent = message;
-    p.style.cssText = 'margin:0 0 20px;font-size:calc(16px * var(--bbText, 1));line-height:1.5;';
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:12px;justify-content:center;';
-    const mkBtn = (label, primary) => {
-      const b = document.createElement('button');
-      b.textContent = label;
-      b.style.cssText = 'flex:1;max-width:160px;padding:10px 14px;border-radius:8px;'+
-        'font-size:calc(15px * var(--bbText, 1));cursor:pointer;border:2px solid '+(primary?'#2dd4bf':'#444c56')+';'+
-        'background:'+(primary?'#0f766e':'transparent')+';color:#e6edf3;transition:all .12s;';
-      b.onmouseenter = () => { b.style.transform='scale(1.05)'; b.style.boxShadow='0 0 12px currentColor'; };
-      b.onmouseleave = () => { b.style.transform='scale(1)';   b.style.boxShadow='none'; };
-      return b;
-    };
-    const yes = mkBtn(tt('restartNow', 'Restart now'), true);
-    const no  = mkBtn(tt('later', 'Later'), false);
-    const close = () => { ov.remove(); };
-    yes.onclick = () => { close(); if (window.SFX && window.SFX.menu) window.SFX.menu(); if (typeof onYes === 'function') onYes(); };
-    no.onclick  = () => { close(); if (window.SFX && window.SFX.menu) window.SFX.menu(); if (typeof onNo  === 'function') onNo();  };
-    ov.onclick  = (e) => { if (e.target === ov) no.onclick(); };
-    row.appendChild(yes); row.appendChild(no);
-    box.appendChild(p); box.appendChild(row);
-    ov.appendChild(box);
-    (document.getElementById('stage') || document.body).appendChild(ov);
-  }
-  window.nonBlockingConfirm = nonBlockingConfirm;
-
-  // Default settings
-  const defaultSettings = {
-    resolution: '1600x900',
-    customResolution: '1600x900',
-    gameScale: 0,            // 0 = auto-fit to window (preserve aspect ratio)
-    mobileZoom: 0,           // phone/tablet world magnification: 0 = auto by screen width, else 1.0–2.5
-    textScale: 1,            // interface text size multiplier (0.8–2.5) — see applyTextScale()
-    textScaleAuto: true,     // pick textScale from the screen instead of the slider
-    uiScale: 1,              // interface (windows/buttons/padding) multiplier (0.8–2.0)
-    uiScaleAuto: true,       // pick uiScale from the screen instead of the slider
-    showFPS: false,
-    fpsLimit: 'auto',        // 'auto' = detect the screen's refresh rate on first run (60Hz→60fps, 90Hz→90fps…), or a number, or 0 = unlimited
-    adaptiveQuality: 'auto', // auto-lower gfx under sustained low FPS: 'auto' | 'on' | 'off'
-    vsync: true,             // V-Sync (applied at startup; off = uncapped FPS)
-    graphicsQuality: 'auto', // preset name, 'auto' (detect on first run) or 'custom'
-    prismFx: 'auto',         // world 11 per-object refraction: 'auto' | 'on' | 'off' — see prismFxOn() in game.js
-    notifications: true,     // show friend invites / studio news (needs OS permission too)
-    // Individually tunable graphics parameters (multipliers). A preset just
-    // pre-fills these; the player can then change any of them (→ 'custom').
-    gfx: { glow:1.0, particleMul:1.0, bgDetail:1.0, trails:1.0, bossFx:1.0, decorMul:1.0, renderScale:2.0 },
-    windowMode: 'windowed',
-    mapEnvironment: 'themed', // world-map backdrop: 'themed' (per-world) | 'space' (classic orbit-in-space)
-    bossAutoScrollCamera: false, // boss fights: camera auto-scrolls left→right instead of following the player. Off by default.
-    enemyEffects: 'on',          // enemies leave a status effect (burn/chill/emp/corrode) on a hit. See assets/status.js.
-    language: 'auto',        // 'auto' = detect from system on first run
-    cutscenes: true,         // story dialogue cutscenes on/off
-    // Audio settings
-    masterVolume: 100,
-    musicVolume: 100,
-    sfxVolume: 100,
-    // Стиль звучания музыки: 'modern' — обычный состав, 'chip' — чиптюн.
-    // Композиции одни и те же, отличается только запись.
-    musicStyle: 'modern',
-    // Gameplay settings
-    screenShake: true,
-    // Замирание кадра на удар. Своя настройка, а не общая с тряской: одним
-    // оно даёт вес, другим читается как подтормаживание.
-    hitStop: true,
-    // Экраны итогов. Каждый отключается отдельно: одни хотят видеть счёт и
-    // звёзды, другим важнее темп и мгновенный перезапуск.
-    showWinScreen: true,
-    showGameOverScreen: true,
-    // Режим прохождения. 'normal' — как было; 'easy' сохраняет чекпоинт даже
-    // после потери всех жизней, поэтому длинный уровень не приходится
-    // переигрывать с начала. На сложность врагов не влияет.
-    gameMode: 'normal',      // 'normal' | 'easy'
-    // Призрак лучшего забега. Выключен по умолчанию: это режим для тех, кто
-    // хочет гонки, а не общая деталь оформления — рядом бегущий силуэт мешает
-    // тем, кто просто проходит уровень.
-    //   'off'         — никого
-    //   'mine'        — свой рекорд на этом уровне (хранится на устройстве)
-    //   'dailyLeader' — лидер уровня дня (только там)
-    //   'anyLeader'   — лидер любого уровня: кампания и хардкор считаются
-    //                   отдельно, у дня — свой на каждый слот
-    ghost: 'off',
-    shakeIntensity: 100,     // 0-150% multiplier on screen shake strength
-    particles: true,
-    combatText: true,        // floating damage/pickup text
-    autoSave: true,
-    showHints: true,         // bottom control-hint bar
-    touchControls: 'auto',   // on-screen gamepad: 'auto' | 'on' | 'off'
-    touchStyle: 'arrows',    // movement on phone: 'arrows' (◀ ▶) | 'joystick' (full, up=jump) | 'joystickLR' (left/right only)
-    touchArrowsSplit: false, // ◀ ▶ move/size as a linked pair (false) or separately (true)
-    touchJoyFloat: false,    // joystick: static base (false) or floating — follows the finger, springs back (true)
-    touchLayout: null,       // custom on-screen button positions keyed by unit {x,y} as viewport fractions; null = default
-    touchScale: 1,           // on-screen button size multiplier (0.6–2.0), applied to controls with no per-button override
-    touchScales: null,       // per-button size overrides keyed by unit (dpad/left/right/fire/jump/pause/joy); null = use touchScale
-    // Control settings (key codes)
-    controls: {
-      p1Left: 'KeyA',
-      p1Right: 'KeyD',
-      p1Jump: 'Space',
-      p1Shoot: 'KeyZ',
-      p2Left: 'ArrowLeft',
-      p2Right: 'ArrowRight',
-      p2Jump: 'ArrowUp',
-      p2Shoot: 'Period',
-      // Геймпад: номера кнопок (стандартная раскладка Gamepad API: 0=A, 1=B, 2=X, 3=Y, …) строкой
-      // через запятую. Несколько — значит «любая из них». Пустая строка — не назначено.
-      padJump: '0,3',
-      padShoot: '2,1,7,5',
-      padPause: '9'
-    }
-  };
-
-  // Human-readable label for a KeyboardEvent.code (e.g. 'KeyA' → 'A').
-  function keyLabel(code) {
-    if (!code) return '—';
-    const map = {
-      Space: 'SPACE', Enter: 'ENTER', Escape: 'ESC', Tab: 'TAB', Backspace: '⌫',
-      ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
-      Period: '.', Comma: ',', Slash: '/', Backslash: '\\', Semicolon: ';',
-      Quote: "'", BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=',
-      ControlLeft: 'L-CTRL', ControlRight: 'R-CTRL', ShiftLeft: 'L-SHIFT',
-      ShiftRight: 'R-SHIFT', AltLeft: 'L-ALT', AltRight: 'R-ALT',
-    };
-    if (map[code]) return map[code];
-    if (/^Key[A-Z]$/.test(code)) return code.slice(3);
-    if (/^Digit\d$/.test(code)) return code.slice(5);
-    if (/^Numpad/.test(code)) return 'NUM ' + code.slice(6);
-    return code.toUpperCase();
-  }
-
-  // Load settings from localStorage
-  function loadSettings() {
-    try {
-      const saved = localStorage.getItem('bbSettings');
-      if (saved) {
-        const settings = JSON.parse(saved);
-        if (settings && typeof settings === 'object' && !Array.isArray(settings)) {
-          const merged = { ...defaultSettings, ...settings };
-          // Merge controls separately to ensure all keys exist
-          merged.controls = { ...defaultSettings.controls, ...(settings.controls || {}) };
-          // Merge gfx the same way so any missing parameter keeps a sane default.
-          merged.gfx = { ...defaultSettings.gfx, ...(settings.gfx || {}) };
-          // Свечение когда-то доходило до 200%, и на таких значениях картинку
-          // просто заливает. Потолок теперь 100%, и у тех, у кого стояло больше,
-          // значение опускается само — молча, без разговора с игроком.
-          const glowMax = (typeof window.GLOW_MAX === 'number') ? window.GLOW_MAX : 1;
-          if (!(merged.gfx.glow >= 0)) merged.gfx.glow = glowMax;
-          if (merged.gfx.glow > glowMax) merged.gfx.glow = glowMax;
-          // Clamp volumes to 0..100. 0 is allowed (the player may fully mute a bus);
-          // only a missing/invalid value falls back to 100.
-          ['masterVolume', 'musicVolume', 'sfxVolume'].forEach(k => {
-            const v = parseInt(merged[k], 10);
-            merged[k] = isNaN(v) ? 100 : Math.max(0, Math.min(v, 100));
-          });
-          return merged;
-        }
-      }
-    } catch (e) {
-      console.error('Failed to load settings:', e);
-    }
-    return { ...defaultSettings };
-  }
-
-  // Save settings to localStorage
-  function saveSettings(settings) {
-    try {
-      localStorage.setItem('bbSettings', JSON.stringify(settings));
-      console.log('✔ Settings saved:', settings);
-    } catch (e) {
-      console.error('Failed to save settings:', e);
-    }
-  }
-
-  // Current settings
-  window.gameSettings = loadSettings();
-
-  // Persist the live settings object (used by modules like touch.js that mutate
-  // gameSettings directly, e.g. saving a custom on-screen button layout).
-  window.saveGameSettings = function () { saveSettings(window.gameSettings); };
-
-  // Apply window mode
-  function applyWindowMode(mode) {
-    if (window.electronAPI && window.electronAPI.setWindowMode) {
-      window.electronAPI.setWindowMode(mode).catch(() => {});
-    } else if (mode === 'fullscreen' && document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else if (mode === 'windowed' && document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
-  }
-
-  // Автодетект качества графики
-  function detectGraphicsQuality() {
-    let score = 0;
-    const cores = navigator.hardwareConcurrency || 2;
-    if (cores >= 16) score += 3; else if (cores >= 8) score += 2; else if (cores >= 4) score += 1;
-
-    // deviceMemory is GiB (Chrome/Android only; undefined on iOS/Firefox). When
-    // present it's our most honest weak-device signal — a 2 GB phone is pulled
-    // down hard so it lands on the cheap tiers.
-    const ram = navigator.deviceMemory || 0;
-    if (ram >= 16) score += 3;
-    else if (ram >= 8) score += 2;
-    else if (ram >= 4) score += 1;
-    else if (ram > 0 && ram <= 2) score -= 2;
-
-    // Mobile / touch bias: a phone GPU at a given core count is far weaker than a
-    // desktop one and must fill a high-DPI screen. Without this, an octa-core
-    // budget phone rides its core count up to 'high' and stutters. Pull it down so
-    // weak phones land on low/verylow (the "runs on a microwave" goal).
-    const coarse = touchDevice();
-    const smallVp = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) < 480;
-    if (coarse) score -= 2;
-    if (smallVp) score -= 1;
-
-    // Micro-benchmark: real 2D-canvas gradient-fill throughput. Best proxy for the
-    // actual GPU and catches throttled/old devices that report healthy core counts.
-    try {
-      const bc = document.createElement('canvas');
-      bc.width = 128; bc.height = 128;
-      const bx = bc.getContext('2d');
-      if (bx) {
-        const t0 = performance.now();
-        for (let i = 0; i < 200; i++) {
-          const g = bx.createRadialGradient(64,64,0,64,64,64);
-          g.addColorStop(0,'#ff0'); g.addColorStop(1,'#00f');
-          bx.fillStyle = g; bx.fillRect(0,0,128,128);
-        }
-        const ms = performance.now() - t0;
-        if (ms < 20) score += 3;
-        else if (ms < 50) score += 2;
-        else if (ms < 120) score += 1;
-        else if (ms > 260) score -= 2; // genuinely slow canvas → microwave tier
-      }
-    } catch(e) { score += 1; }
-
-    if (score >= 8) return 'ultra';
-    if (score >= 6) return 'high';
-    if (score >= 4) return 'medium';
-    if (score >= 2) return 'low';
-    return 'verylow';
-  }
-
-  // Apply the per-parameter graphics settings (gameSettings.gfx) to the engine.
-  function applyGfxSettings() {
-    const g = (window.gameSettings && window.gameSettings.gfx) ||
-              (window.GFX_TIERS && window.GFX_TIERS.high) || {};
-    // Particle cap derives from the particle-amount multiplier (high≈160).
-    const pm = (g.particleMul != null) ? g.particleMul : 1;
-    window.GFX_MAX_PARTICLES = Math.max(20, Math.round(160 * pm));
-    if (typeof window.applyGfxValues === 'function') window.applyGfxValues(g);
-    else if (typeof window.applyGfxTier === 'function') window.applyGfxTier(window.gameSettings.graphicsQuality || 'high');
-    // Player just set the baseline — restart adaptive quality from the full picture.
-    if (typeof window._aqResetBaseline === 'function') window._aqResetBaseline();
-    console.log('✔ Graphics applied:', g, '| max particles:', window.GFX_MAX_PARTICLES);
-  }
-  // Legacy alias (kept so any external caller still works).
-  function applyGraphicsQuality() { applyGfxSettings(); }
-
-  // Apply resolution (changes WINDOW size only)
-  function applyResolution(resolution) {
-    let resString = resolution;
-    if (resolution === 'custom') {
-      resString = window.gameSettings.customResolution || '1600x900';
-    }
-
-    // Validate format strictly to avoid setSize(NaN, NaN) crashing Electron
-    if (!/^\d{3,4}x\d{3,4}$/.test(resString)) {
-      console.warn('Invalid resolution, falling back to 1600x900:', resString);
-      resString = '1600x900';
-    }
-    let [width, height] = resString.split('x').map(Number);
-    width = Math.max(800, Math.min(width, 3840));
-    height = Math.max(600, Math.min(height, 2160));
-
-    if (window.electronAPI && window.electronAPI.resizeWindow) {
-      // Electron environment - change WINDOW size
-      window.electronAPI.resizeWindow(width, height)
-        .then(() => {
-          console.log('✔ Window resolution applied:', width + 'x' + height);
-        })
-        .catch(e => {
-          console.log('Could not change window size:', e.message);
-        });
-    }
-  }
-
-  // ── Размер текста интерфейса ──────────────────────────────────────────
-  // Все размеры шрифтов в стилях и в инлайновых стилях записаны как
-  // calc(Npx * var(--bbText, 1)), поэтому одна переменная меняет текст сразу
-  // везде: HUD, меню, карта мира, лобби, профиль, настройки.
-  //
-  // Зачем: на телефоне вся сцена (#stage) верстается в «настольном» размере
-  // 1280×720 и одним transform:scale вписывается в экран. Множитель экрана
-  // бывает 0.3–0.5, поэтому 8-пиксельная подпись превращается в 3 физических
-  // пикселя. Настройка возвращает читаемость, не ломая раскладку.
-  function clampTextScale(v) {
-    const n = parseFloat(v);
-    if (isNaN(n)) return 1;
-    return Math.max(0.8, Math.min(n, 2.5));
-  }
-  function clampUiScale(v) {
-    const n = parseFloat(v);
-    if (isNaN(n)) return 1;
-    return Math.max(0.8, Math.min(n, 2));
-  }
-
-  /* ── Подгонка под экран ────────────────────────────────────────────────
-     Игра сверстана под «настольный» эталон 1280×720. На 1920×1080 всё
-     оказывалось мелким островком посреди большого канваса, на 4K — вдвое
-     мельче, а на телефоне вся сцена ужимается одним transform-ом, и подпись
-     HUD доезжает до игрока четырьмя физическими пикселями.
-
-     Отсюда две разные формулы. Интерфейс растёт вместе с экраном, но вдвое
-     осторожнее самого экрана: буквальный ×3 на 4K превратил бы меню в
-     плакат. Текст на телефоне считается иначе — от того, во сколько раз
-     ужата сцена, потому что именно это и делает его нечитаемым. */
-  function viewport() {
-    const vv = window.visualViewport;
-    let w = (vv && vv.width) ? vv.width : window.innerWidth;
-    let h = (vv && vv.height) ? vv.height : window.innerHeight;
-    if (!w || w < 100) w = document.documentElement.clientWidth || 1280;
-    if (!h || h < 100) h = document.documentElement.clientHeight || 720;
-    return { w, h };
-  }
-
-  /** Во сколько раз сцена ужата под экран. 1 — не ужата (обычный ПК). */
-  function stageScale() {
-    const st = document.getElementById('stage');
-    if (!st) return 1;
-    try {
-      const m = new DOMMatrixReadOnly(getComputedStyle(st).transform);
-      return (m.a > 0.05 && m.a <= 1) ? m.a : 1;
-    } catch (e) { return 1; }
-  }
-
-  function autoUiScale() {
-    const { w, h } = viewport();
-    const s = Math.min(w / 1280, h / 720);      // во сколько раз экран больше эталона
-    if (s <= 1) return 1;                        // меньше эталона — не мельчим
-    return clampUiScale(1 + (s - 1) * 0.5);
-  }
-
-  function autoTextScale() {
-    const k = stageScale();
-    // Телефон: сцену ужали, буквы надо вернуть к читаемому физическому размеру.
-    if (k < 0.95) return clampTextScale(0.72 / k);
-    return clampTextScale(autoUiScale());        // ПК: растём вместе с интерфейсом
-  }
-
-  /* ── Масштаб для того, что живёт ВНЕ сцены ─────────────────────────────
-     Кнопки в углах (аккаунт, рекорды, настройки) и полноэкранные окна —
-     прямые дети body с position:fixed. Их не ужимает transform сцены, а
-     значит компенсация этого ужатия им не нужна: --bbText на телефоне
-     доходит до 2.4, и кнопки вырастали втрое, перекрывая меню.
-
-     Здесь считаем от РЕАЛЬНОГО экрана: на большом растём заодно с
-     интерфейсом, на маленьком слегка ужимаемся, чтобы три кнопки в ряд и
-     любое окно помещались целиком без прокрутки. */
-  function autoFixedScale() {
-    const { w, h } = viewport();
-    const k = Math.min(w / 1280, h / 720);
-    if (k >= 1) return clampUiScale(1 + (k - 1) * 0.5);
-    // 460 — ширина, на которой три подписанные кнопки ещё стоят свободно;
-    // ниже неё ужимаем пропорционально, но не мельче 0.62, иначе не нажать.
-    return Math.max(0.62, Math.min(1, w / 460));
-  }
-
-  /** Значения, которые реально применяются сейчас (с учётом авторежимов). */
-  function effectiveTextScale() {
-    const s = window.gameSettings || {};
-    return s.textScaleAuto !== false ? autoTextScale() : clampTextScale(s.textScale);
-  }
-  function effectiveUiScale() {
-    const s = window.gameSettings || {};
-    return s.uiScaleAuto !== false ? autoUiScale() : clampUiScale(s.uiScale);
-  }
-
-  // Запись переменных отделена от пересчёта раскладки: обработчик resize
-  // сначала подгоняет сцену, потом считает от неё авторазмеры, и только потом
-  // подгоняет ещё раз. Если бы запись сама дёргала пересчёт, получилась бы
-  // рекурсия «подогнали → пересчитали размер → снова подгоняем».
-  function setTextVar(v) {
-    const n = clampTextScale(v);
-    document.documentElement.style.setProperty('--bbText', String(n));
-    return n;
-  }
-  function setUiVar(v) {
-    const n = clampUiScale(v);
-    document.documentElement.style.setProperty('--bbUI', String(n));
-    return n;
-  }
-  /** --bbFix: размер того, что вне сцены. Всегда считается от экрана — ползунок
-      размера текста управляет содержимым игры, а не физическими кнопками. */
-  function setFixVar() {
-    const n = autoFixedScale();
-    document.documentElement.style.setProperty('--bbFix', String(n));
-    return n;
-  }
-  function refit() { if (typeof window.refitGame === 'function') window.refitGame(); }
-
-  // Крупный текст меняет высоту HUD, а от неё считается размер канваса; HUD
-  // растёт тем же zoom-ом, а его ширину в пикселях ставит applyGameScale —
-  // поэтому после любого изменения размеров раскладку надо пересчитать.
-  function applyTextScale(v) { const n = setTextVar(v); refit(); return n; }
-  function applyUiScale(v) { const n = setUiVar(v); refit(); return n; }
-
-  /** Применяет оба размера разом — с учётом того, включён ли авторежим. */
-  function applyScales() {
-    setTextVar(effectiveTextScale());
-    setUiVar(effectiveUiScale());
-    setFixVar();
-    refit();
-  }
-
-  /** Пересчёт авторазмеров после смены размера окна. Без пересчёта раскладки. */
-  function syncAutoScales() {
-    const s = window.gameSettings || {};
-    let changed = false;
-    if (s.textScaleAuto !== false) {
-      const want = String(autoTextScale());
-      const have = document.documentElement.style.getPropertyValue('--bbText');
-      if (have !== want) { setTextVar(want); changed = true; }
-    }
-    if (s.uiScaleAuto !== false) {
-      const want = String(autoUiScale());
-      const have = document.documentElement.style.getPropertyValue('--bbUI');
-      if (have !== want) { setUiVar(want); changed = true; }
-    }
-    // --bbFix зависит только от размера окна, поэтому пересчитывается всегда,
-    // независимо от того, включены авторежимы текста и интерфейса или нет.
-    {
-      const want = String(autoFixedScale());
-      const have = document.documentElement.style.getPropertyValue('--bbFix');
-      if (have !== want) { setFixVar(); changed = true; }
-    }
-    return changed;
-  }
-
-  window.applyTextScale = applyTextScale;
-  window.applyUiScale = applyUiScale;
-  window.applyScales = applyScales;
-  window.bbSyncAutoScales = syncAutoScales;
-  window.bbAutoScales = () => ({ text: autoTextScale(), ui: autoUiScale() });
-
-  // Apply game scale — auto-fit canvas to viewport while preserving 800:420 aspect ratio.
-  // The `scale` argument is now a "max scale ceiling" (1.0 = native pixel size, 0 = unlimited).
-  // The actual rendered size is computed from window.innerWidth/innerHeight every resize.
-  function applyGameScale(scale) {
-    const canvas = document.getElementById('c');
-    if (!canvas) {
-      setTimeout(() => applyGameScale(scale), 100);
-      return;
-    }
-
-    // Logical (coordinate) resolution is fixed at 800×420. The canvas backing
-    // store may be larger (HiDPI) — never read canvas.width here or the fit math
-    // would feed the scaled-up backing size back in and compound on each resize.
-    const baseW = 800;
-    const baseH = 420;
-
-    // Высота HUD именно в тех пикселях, в которых считается всё остальное.
-    // offsetHeight здесь не годится: панель увеличена zoom-ом, и он на это
-    // свойство не влияет — канвасу доставалось бы больше места, чем есть.
-    function _uiHeight(ui) {
-      if (!ui) return 0;
-      const h = ui.getBoundingClientRect().height;
-      return h ? h + 12 : 0;
-    }
-
-    // Lay out the canvas + HUD for a given available area (the usual desktop fit
-    // math). Returns the displayed canvas width so the caller can size the HUD.
-    function layoutCanvas(availW, availH, useCeiling) {
-      const ui = document.getElementById('ui');
-      let s = Math.min(availW / baseW, availH / baseH);
-      if (useCeiling) {
-        const ceiling = (typeof scale === 'number' && scale > 0) ? scale : 99;
-        s = Math.min(s, ceiling);
-        const intS = Math.floor(s);
-        if (intS >= 1 && (s - intS) < 0.15) s = intS;   // snap to integer for sharp pixels
-      }
-      const dispW = Math.floor(baseW * s);
-      const dispH = Math.floor(baseH * s);
-      canvas.style.width  = dispW + 'px';
-      canvas.style.height = dispH + 'px';
-      canvas.style.display = 'block';
-      canvas.style.margin  = '0 auto';
-      canvas.style.maxWidth = '';
-      canvas.style.maxHeight = '';
-      canvas.style.objectFit = '';
-      canvas.style.imageRendering = 'auto';
-      // HUD растёт вместе с интерфейсом (zoom), поэтому его ширину задаём
-      // «до увеличения» — иначе панель стала бы шире канваса ровно во столько
-      // раз, во сколько увеличен интерфейс.
-      if (ui) {
-        const uz = effectiveUiScale();
-        ui.style.zoom = String(uz);
-        ui.style.width = (dispW / uz) + 'px';
-        ui.style.boxSizing = 'border-box';
-      }
-      window._gameScale = s;
-      if (typeof window.applyRenderResolution === 'function') window.applyRenderResolution();
-      return dispW;
-    }
-
-    function fit() {
-      const ui = document.getElementById('ui');
-      const stage = document.getElementById('stage');
-      // Visual viewport = real visible area (window.innerWidth can be a bloated
-      // layout-viewport width in a WebView and would scale the game too large).
-      const vv = window.visualViewport;
-      let vpW = (vv && vv.width)  ? vv.width  : window.innerWidth;
-      let vpH = (vv && vv.height) ? vv.height : window.innerHeight;
-      if (!vpW || vpW < 100) vpW = document.documentElement.clientWidth  || window.innerWidth  || 800;
-      if (!vpH || vpH < 100) vpH = document.documentElement.clientHeight || window.innerHeight || 420;
-
-      const mobile = !!stage && (wantsTouchUI() || vpW < 760);
-
-      if (mobile) {
-        // MOBILE: render the whole UI at a fixed "desktop reference" size, then
-        // shrink the entire #stage with one transform:scale so the phone shows an
-        // exact, proportional copy of the PC layout — nothing tiny, nothing
-        // overflowing.
-        const DESIGN_W = 1280, DESIGN_H = 720;
-        const uiH = _uiHeight(ui);
-        layoutCanvas(DESIGN_W - 16, DESIGN_H - uiH - 16, false);
-        // Measure the stage at its natural (unscaled) size, then scale to fit.
-        stage.style.position = 'fixed';
-        stage.style.left = '0';
-        stage.style.top = '0';
-        stage.style.transformOrigin = 'top left';
-        stage.style.transform = 'none';
-        stage.style.width = '';
-        const sw = stage.offsetWidth  || (DESIGN_W);
-        const sh = stage.offsetHeight || (DESIGN_H);
-        const k = Math.min(vpW / sw, vpH / sh);
-        const tx = Math.max(0, (vpW - sw * k) / 2);
-        const ty = Math.max(0, (vpH - sh * k) / 2);
-        stage.style.width = sw + 'px';
-        stage.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + k + ')';
-        // Re-run the backing-store sizing NOW that the stage transform is known.
-        // layoutCanvas() above already called it, but at that moment the canvas
-        // still measured its full unscaled width, so the game sized its backing
-        // store for a canvas far larger than the one the phone actually shows
-        // (in portrait: 1600x840 painted to display 1081x567 — more than double
-        // the pixels, every frame). This second call costs nothing and is the
-        // single biggest mobile performance win available here.
-        if (typeof window.applyRenderResolution === 'function') window.applyRenderResolution();
-        return;
-      }
-
-      // DESKTOP: unchanged behaviour — fit the canvas to the real window, HUD
-      // tracks the canvas width, no stage transform.
-      if (stage) {
-        stage.style.position = '';
-        stage.style.transform = 'none';
-        stage.style.left = '';
-        stage.style.top = '';
-        stage.style.width = '';
-      }
-      // Высота HUD и ширина канваса связаны: панель шире — строки не переносятся
-      // и она ниже, панель уже — переносятся и она выше. При крупном интерфейсе
-      // HUD уходит в несколько рядов, и одного прохода не хватало: канвас
-      // оставался прежним, а вместе они не влезали в окно. Второй проход
-      // сходится — и делается только если высота панели реально изменилась.
-      const availW = Math.max(200, vpW - 16);
-      let uiH = _uiHeight(ui);
-      layoutCanvas(availW, Math.max(140, vpH - uiH - 16), true);
-      const uiH2 = _uiHeight(ui);
-      if (Math.abs(uiH2 - uiH) > 4) layoutCanvas(availW, Math.max(140, vpH - uiH2 - 16), true);
-    }
-
-    // Авторазмер текста считается от того, во сколько раз ужата сцена, а это
-    // известно только ПОСЛЕ подгонки. Поэтому везде, где раньше был один
-    // fit(), теперь два прохода: подогнали → пересчитали авторазмеры → если
-    // они изменились, подогнали ещё раз. Второй проход почти всегда лишний и
-    // потому обусловлен.
-    function fitAuto() {
-      fit();
-      if (typeof window.bbSyncAutoScales === 'function' && window.bbSyncAutoScales()) fit();
-    }
-
-    fitAuto();
-    if (!window._fitBound) {
-      window._fitBound = true;
-      let raf = 0;
-      const onResize = () => {
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(fitAuto);
-      };
-      window.addEventListener('resize', onResize);
-      // Orientation flips on mobile resize the visible area only after a beat,
-      // so re-fit a few times following the event.
-      window.addEventListener('orientationchange', () => {
-        onResize();
-        setTimeout(onResize, 250);
-        setTimeout(onResize, 600);
-      });
-      // visualViewport changes (URL bar, keyboard, pinch) don't always fire a
-      // window 'resize' in a WebView — listen directly.
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', onResize);
-        window.visualViewport.addEventListener('scroll', onResize);
-      }
-      // Mobile WebViews report their final size late; settle with a few re-fits.
-      [150, 450, 900, 1600].forEach(t => setTimeout(fitAuto, t));
-    }
-  }
-  // Allow other modules (e.g. the touch gamepad / game start) to force a re-fit.
-  window.refitGame = function () {
-    if (window.gameSettings) applyGameScale(window.gameSettings.gameScale);
-  };
-  
-  // FPS Counter and Limiter
-  let fpsCounter = null;
-  let lastFrameTime = performance.now();   // начало текущего окна измерения
-  let lastFrameAt = performance.now();     // когда был предыдущий кадр
-  let frameCount = 0;
-  let fps = 0;
-  let lastLimitTime = performance.now();
-
-  function createFPSCounter() {
-    if (fpsCounter) return;
-    
-    fpsCounter = document.createElement('div');
-    fpsCounter.id = 'fpsCounter';
-    // Ни рамки, ни подложки: счётчик висит поверх игры и своей коробкой
-    // закрывал то, что под ним. Читаемость держим обводкой текста — она
-    // работает и на светлом фоне, и на тёмном, ничего не перекрывая.
-    fpsCounter.style.cssText = `
+(function(){"use strict";console.log("[Settings] Loading settings system...");const T=(k,...a)=>typeof window.t=="function"?window.t(k,...a):k,touchDevice=()=>typeof window.bbIsTouchDevice=="function"?window.bbIsTouchDevice():"ontouchstart"in window||navigator.maxTouchPoints>0,wantsTouchUI=()=>typeof window.bbWantsTouchUI=="function"?window.bbWantsTouchUI():touchDevice()||!!(window.gameSettings&&window.gameSettings.touchControls==="on");function nonBlockingConfirm(message,onYes,onNo){const tt=(k,fb)=>{const v=typeof window.t=="function"?window.t(k):k;return v&&v!==k?v:fb};let ov=document.getElementById("nbConfirmOv");ov&&ov.remove(),ov=document.createElement("div"),ov.id="nbConfirmOv",ov.style.cssText="position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(2,4,14,.84);font-family:inherit;";const box=document.createElement("div");box.style.cssText="max-width:420px;width:86%;background:#0d1117;border:2px solid #2dd4bf;border-radius:12px;padding:24px 22px;box-shadow:0 0 24px rgba(45,212,191,.35);color:#e6edf3;text-align:center;";const p=document.createElement("p");p.textContent=message,p.style.cssText="margin:0 0 20px;font-size:calc(16px * var(--bbText, 1));line-height:1.5;";const row=document.createElement("div");row.style.cssText="display:flex;gap:12px;justify-content:center;";const mkBtn=(label,primary)=>{const b=document.createElement("button");return b.textContent=label,b.style.cssText="flex:1;max-width:160px;padding:10px 14px;border-radius:8px;font-size:calc(15px * var(--bbText, 1));cursor:pointer;border:2px solid "+(primary?"#2dd4bf":"#444c56")+";background:"+(primary?"#0f766e":"transparent")+";color:#e6edf3;transition:all .12s;",b.onmouseenter=()=>{b.style.transform="scale(1.05)",b.style.boxShadow="0 0 12px currentColor"},b.onmouseleave=()=>{b.style.transform="scale(1)",b.style.boxShadow="none"},b},yes=mkBtn(tt("restartNow","Restart now"),!0),no=mkBtn(tt("later","Later"),!1),close=()=>{ov.remove()};yes.onclick=()=>{close(),window.SFX&&window.SFX.menu&&window.SFX.menu(),typeof onYes=="function"&&onYes()},no.onclick=()=>{close(),window.SFX&&window.SFX.menu&&window.SFX.menu(),typeof onNo=="function"&&onNo()},ov.onclick=e=>{e.target===ov&&no.onclick()},row.appendChild(yes),row.appendChild(no),box.appendChild(p),box.appendChild(row),ov.appendChild(box),(document.getElementById("stage")||document.body).appendChild(ov)}window.nonBlockingConfirm=nonBlockingConfirm;const defaultSettings={resolution:"1920x1080",customResolution:"1920x1080",gameScale:0,mobileZoom:0,textScale:1,textScaleAuto:!0,uiScale:1,uiScaleAuto:!0,showFPS:!1,fpsLimit:"auto",adaptiveQuality:"auto",vsync:!0,graphicsQuality:"auto",prismFx:"auto",notifications:!0,gfx:{glow:1,particleMul:1,bgDetail:1,trails:1,bossFx:1,decorMul:1,renderScale:2},windowMode:"windowed",mapEnvironment:"themed",bossAutoScrollCamera:!1,bossTowerMode:!1,newEnemyBossArt:!1,enemyEffects:"on",language:"auto",voiceEnabled:!1,voiceLang:"auto",debugMode:!1,cutscenes:!0,legacyBg:!1,legacyTextures:!1,legacyMenu:!1,masterVolume:100,musicVolume:100,sfxVolume:100,musicStyle:"modern",screenShake:!0,hitStop:!0,showWinScreen:!0,showGameOverScreen:!0,gameMode:"normal",ghost:"off",shakeIntensity:100,particles:!0,combatText:!0,autoSave:!0,showHints:!0,touchControls:"auto",touchStyle:"arrows",touchArrowsSplit:!1,touchJoyFloat:!1,touchLayout:null,touchScale:1,touchScales:null,gamepadEnabled:!0,gamepadDeadzone:18,gamepadVibration:!0,gamepadVibStrength:100,gamepadBindings:{jump:0,shoot:2,shootAlt:7,grab:3,grabAlt:6,spin:1,pause:9,confirm:0,back:1,prevTab:4,nextTab:5},gamepadAssignments:{},controls:{p1Left:"KeyA",p1Right:"KeyD",p1Down:"KeyS",p1Jump:"Space",p1Shoot:"KeyZ",p1Grab:"KeyE",p1Spin:"KeyC",p2Left:"ArrowLeft",p2Right:"ArrowRight",p2Down:"ArrowDown",p2Jump:"ArrowUp",p2Shoot:"Period",p2Grab:"ShiftRight",p2Spin:"ControlRight"}};function keyLabel(code){if(!code)return"—";const map={Space:"SPACE",Enter:"ENTER",Escape:"ESC",Tab:"TAB",Backspace:"⌫",ArrowLeft:"←",ArrowRight:"→",ArrowUp:"↑",ArrowDown:"↓",Period:".",Comma:",",Slash:"/",Backslash:"\\",Semicolon:";",Quote:"'",BracketLeft:"[",BracketRight:"]",Minus:"-",Equal:"=",ControlLeft:"L-CTRL",ControlRight:"R-CTRL",ShiftLeft:"L-SHIFT",ShiftRight:"R-SHIFT",AltLeft:"L-ALT",AltRight:"R-ALT"};return map[code]?map[code]:/^Key[A-Z]$/.test(code)?code.slice(3):/^Digit\d$/.test(code)?code.slice(5):/^Numpad/.test(code)?"NUM "+code.slice(6):code.toUpperCase()}function loadSettings(){try{const saved=localStorage.getItem("bbSettings");if(saved){const settings=JSON.parse(saved);if(settings&&typeof settings=="object"&&!Array.isArray(settings)){const merged={...defaultSettings,...settings};merged.controls={...defaultSettings.controls,...settings.controls||{}},merged.gamepadBindings={...defaultSettings.gamepadBindings,...settings.gamepadBindings||{}},merged.gamepadAssignments=settings.gamepadAssignments&&typeof settings.gamepadAssignments=="object"&&!Array.isArray(settings.gamepadAssignments)?{...settings.gamepadAssignments}:{},merged.gfx={...defaultSettings.gfx,...settings.gfx||{}};const glowMax=typeof window.GLOW_MAX=="number"?window.GLOW_MAX:1;return merged.gfx.glow>=0||(merged.gfx.glow=glowMax),merged.gfx.glow>glowMax&&(merged.gfx.glow=glowMax),["masterVolume","musicVolume","sfxVolume"].forEach(k=>{const v=parseInt(merged[k],10);merged[k]=isNaN(v)?100:Math.max(0,Math.min(v,100))}),merged}}}catch(e){console.error("Failed to load settings:",e)}return{...defaultSettings}}function saveSettings(settings){try{localStorage.setItem("bbSettings",JSON.stringify(settings)),console.log("[Settings] Saved:",settings)}catch(e){console.error("Failed to save settings:",e)}}window.gameSettings=loadSettings(),window.saveGameSettings=function(){saveSettings(window.gameSettings)};function applyWindowMode(mode){window.electronAPI&&window.electronAPI.setWindowMode?window.electronAPI.setWindowMode(mode).catch(()=>{}):mode==="fullscreen"&&document.documentElement.requestFullscreen?document.documentElement.requestFullscreen().catch(()=>{}):mode==="windowed"&&document.fullscreenElement&&document.exitFullscreen().catch(()=>{})}function detectGraphicsQuality(){let score=0;const cores=navigator.hardwareConcurrency||2;cores>=16?score+=3:cores>=8?score+=2:cores>=4&&(score+=1);const ram=navigator.deviceMemory||0;ram>=16?score+=3:ram>=8?score+=2:ram>=4?score+=1:ram>0&&ram<=2&&(score-=2);const coarse=touchDevice(),smallVp=Math.min(window.innerWidth||9999,window.innerHeight||9999)<480;coarse&&(score-=2),smallVp&&(score-=1);try{const bc=document.createElement("canvas");bc.width=128,bc.height=128;const bx=bc.getContext("2d");if(bx){const t0=performance.now();for(let i=0;i<200;i++){const g=bx.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,"#ff0"),g.addColorStop(1,"#00f"),bx.fillStyle=g,bx.fillRect(0,0,128,128)}const ms=performance.now()-t0;ms<20?score+=3:ms<50?score+=2:ms<120?score+=1:ms>260&&(score-=2)}}catch{score+=1}return score>=8?"ultra":score>=6?"high":score>=4?"medium":score>=2?"low":"verylow"}function applyGfxSettings(){const g=window.gameSettings&&window.gameSettings.gfx||window.GFX_TIERS&&window.GFX_TIERS.high||{},pm=g.particleMul!=null?g.particleMul:1;window.GFX_MAX_PARTICLES=Math.max(20,Math.round(160*pm)),typeof window.applyGfxValues=="function"?window.applyGfxValues(g):typeof window.applyGfxTier=="function"&&window.applyGfxTier(window.gameSettings.graphicsQuality||"high"),typeof window._aqResetBaseline=="function"&&window._aqResetBaseline(),console.log("[Settings] Graphics applied:",g,"| max particles:",window.GFX_MAX_PARTICLES)}function applyGraphicsQuality(){applyGfxSettings()}function applyResolution(resolution){let resString=resolution;resolution==="custom"&&(resString=window.gameSettings.customResolution||"1920x1080"),/^\d{3,4}x\d{3,4}$/.test(resString)||(console.warn("Invalid resolution, falling back to 1920x1080:",resString),resString="1920x1080");let[width,height]=resString.split("x").map(Number);width=Math.max(800,Math.min(width,3840)),height=Math.max(600,Math.min(height,2160)),window.electronAPI&&window.electronAPI.resizeWindow&&window.electronAPI.resizeWindow(width,height).then(()=>{console.log("[Settings] Window resolution applied:",width+"x"+height)}).catch(e=>{console.log("Could not change window size:",e.message)})}function clampTextScale(v){const n=parseFloat(v);return isNaN(n)?1:Math.max(.8,Math.min(n,2.5))}function clampUiScale(v){const n=parseFloat(v);return isNaN(n)?1:Math.max(.8,Math.min(n,2))}function viewport(){const vv=window.visualViewport;let w=vv&&vv.width?vv.width:window.innerWidth,h=vv&&vv.height?vv.height:window.innerHeight;return(!w||w<100)&&(w=document.documentElement.clientWidth||1280),(!h||h<100)&&(h=document.documentElement.clientHeight||720),{w,h}}function stageScale(){const st=document.getElementById("stage");if(!st)return 1;try{const m=new DOMMatrixReadOnly(getComputedStyle(st).transform);return m.a>.05&&m.a<=1?m.a:1}catch{return 1}}function autoUiScale(){const{w,h}=viewport(),s=Math.min(w/1280,h/720);return s<=1?1:clampUiScale(1+(s-1)*.5)}function autoTextScale(){const k=stageScale();return k<.95?clampTextScale(Math.min(1.28,.94/Math.max(k,.55))):clampTextScale(autoUiScale())}function autoFixedScale(){const{w,h}=viewport(),k=Math.min(w/1280,h/720);if(k>=1)return clampUiScale(1+(k-1)*.5);const sw=Math.min(1,w/520),sh=Math.min(1,h/560);return Math.max(.56,Math.min(sw,sh))}function effectiveTextScale(){const s=window.gameSettings||{};return s.textScaleAuto!==!1?autoTextScale():clampTextScale(s.textScale)}function effectiveUiScale(){const s=window.gameSettings||{};return s.uiScaleAuto!==!1?autoUiScale():clampUiScale(s.uiScale)}function setTextVar(v){const n=clampTextScale(v);return document.documentElement.style.setProperty("--bbText",String(n)),n}function setUiVar(v){const n=clampUiScale(v);return document.documentElement.style.setProperty("--bbUI",String(n)),n}function setFixVar(){const n=autoFixedScale();return document.documentElement.style.setProperty("--bbFix",String(n)),n}function refit(){typeof window.refitGame=="function"&&window.refitGame()}function applyTextScale(v){const n=setTextVar(v);return refit(),n}function applyUiScale(v){const n=setUiVar(v);return refit(),n}function applyScales(){setTextVar(effectiveTextScale()),setUiVar(effectiveUiScale()),setFixVar(),refit()}function syncAutoScales(){const s=window.gameSettings||{};let changed=!1;if(s.textScaleAuto!==!1){const want=String(autoTextScale());document.documentElement.style.getPropertyValue("--bbText")!==want&&(setTextVar(want),changed=!0)}if(s.uiScaleAuto!==!1){const want=String(autoUiScale());document.documentElement.style.getPropertyValue("--bbUI")!==want&&(setUiVar(want),changed=!0)}{const want=String(autoFixedScale());document.documentElement.style.getPropertyValue("--bbFix")!==want&&(setFixVar(),changed=!0)}return changed}window.applyTextScale=applyTextScale,window.applyUiScale=applyUiScale,window.applyScales=applyScales,window.bbSyncAutoScales=syncAutoScales,window.bbAutoScales=()=>({text:autoTextScale(),ui:autoUiScale()});function applyGameScale(scale){const canvas=document.getElementById("c");if(!canvas){setTimeout(()=>applyGameScale(scale),100);return}const baseW=800,baseH=420;function _uiHeight(ui){if(!ui)return 0;const h=ui.getBoundingClientRect().height;return h?h+12:0}function layoutCanvas(availW,availH,useCeiling){const ui=document.getElementById("ui");let s=Math.min(availW/baseW,availH/baseH);if(useCeiling){const ceiling=typeof scale=="number"&&scale>0?scale:99;s=Math.min(s,ceiling)}const dispW=Math.floor(baseW*s),dispH=Math.floor(baseH*s);if(canvas.style.width=dispW+"px",canvas.style.height=dispH+"px",canvas.style.display="block",canvas.style.margin="0 auto",canvas.style.maxWidth="",canvas.style.maxHeight="",canvas.style.objectFit="",canvas.style.imageRendering="auto",ui){const uz=effectiveUiScale();ui.style.zoom=String(uz),ui.style.width=dispW/uz+"px",ui.style.boxSizing="border-box"}return window._gameScale=s,typeof window.applyRenderResolution=="function"&&window.applyRenderResolution(),dispW}function fit(){const ui=document.getElementById("ui"),stage=document.getElementById("stage"),vv=window.visualViewport;let vpW=vv&&vv.width?vv.width:window.innerWidth,vpH=vv&&vv.height?vv.height:window.innerHeight;if((!vpW||vpW<100)&&(vpW=document.documentElement.clientWidth||window.innerWidth||800),(!vpH||vpH<100)&&(vpH=document.documentElement.clientHeight||window.innerHeight||420),!!stage&&(wantsTouchUI()||vpW<760)){const uiH3=_uiHeight(ui);layoutCanvas(1280,720-uiH3,!1),stage.style.position="fixed",stage.style.left="0",stage.style.top="0",stage.style.transformOrigin="top left",stage.style.transform="none",stage.style.width="";const sw=stage.offsetWidth||1280,sh=stage.offsetHeight||720,k=Math.min(vpW/sw,vpH/sh),tx=Math.max(0,(vpW-sw*k)/2),ty=Math.max(0,(vpH-sh*k)/2);stage.style.width=sw+"px",stage.style.transform="translate("+tx+"px,"+ty+"px) scale("+k+")",typeof window.applyRenderResolution=="function"&&window.applyRenderResolution();return}stage&&(stage.style.position="",stage.style.transform="none",stage.style.left="",stage.style.top="",stage.style.width="");const availW=Math.max(200,vpW);let uiH=_uiHeight(ui);layoutCanvas(availW,Math.max(140,vpH-uiH),!0);const uiH2=_uiHeight(ui);Math.abs(uiH2-uiH)>4&&layoutCanvas(availW,Math.max(140,vpH-uiH2),!0)}function fitAuto(){fit(),typeof window.bbSyncAutoScales=="function"&&window.bbSyncAutoScales()&&fit()}if(fitAuto(),!window._fitBound){window._fitBound=!0;let raf=0;const onResize=()=>{cancelAnimationFrame(raf),raf=requestAnimationFrame(fitAuto)};window.addEventListener("resize",onResize),window.addEventListener("orientationchange",()=>{onResize(),setTimeout(onResize,250),setTimeout(onResize,600)}),window.visualViewport&&(window.visualViewport.addEventListener("resize",onResize),window.visualViewport.addEventListener("scroll",onResize)),[150,450,900,1600].forEach(t=>setTimeout(fitAuto,t))}}window.refitGame=function(){window.gameSettings&&applyGameScale(window.gameSettings.gameScale)};let fpsCounter=null,fpsDotEl=null,fpsMainEl=null,fpsSubEl=null,lastFrameAt=performance.now(),lastHudUpdate=performance.now(),fps=0,lastLimitTime=performance.now();const FPS_BUF_LEN=90,_ftBuf=new Float32Array(FPS_BUF_LEN),_ftSort=new Float32Array(FPS_BUF_LEN);let _ftIdx=0,_ftCount=0,_ftSum=0;const FPS_UPDATE_MS=250;function createFPSCounter(){fpsCounter||(fpsCounter=document.createElement("div"),fpsCounter.id="fpsCounter",fpsCounter.style.cssText=`
       position: fixed;
-      top: 8px;
-      left: 10px;
-      color: #0f0;
-      font-family: 'Courier New', monospace;
-      font-size: calc(14px * var(--bbText, 1));
-      font-weight: bold;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      display: inline-flex;
+      align-items: baseline;
+      gap: 7px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(6, 12, 24, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      font-family: var(--bbFontMono, 'JetBrains Mono', monospace);
+      font-variant-numeric: tabular-nums;
       line-height: 1;
       z-index: 10000;
       pointer-events: none;
-      text-shadow: 0 0 4px #000, 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
-    `;
-    fpsCounter.textContent = '';
-    document.body.appendChild(fpsCounter);
-    // Счётчик включают на ходу, и до этого момента кадры никто не считал.
-    // Без сброса первое измерение брало интервал «с запуска игры» и выдавало
-    // что-нибудь вроде 2 — с этого и начиналось недоверие к цифре.
-    resetFpsWindow();
-  }
-
-  function removeFPSCounter() {
-    if (fpsCounter) {
-      fpsCounter.remove();
-      fpsCounter = null;
-    }
-  }
-
-  /** Начать счёт заново — при включении счётчика и после долгих пауз. */
-  function resetFpsWindow() {
-    frameCount = 0;
-    lastFrameTime = performance.now();
-    lastFrameAt = lastFrameTime;
-  }
-
-  /* Считаем по короткому окну (полсекунды), а не по целой секунде: цифра
-     успевает за происходящим, и просадку видно там, где она случилась, а не
-     через секунду после. Само измерение честное — кадры, дошедшие до отрисовки:
-     пропущенные ограничителем сюда не попадают, их отсекает _fpsShouldSkip в
-     игровом цикле. */
-  const FPS_WINDOW_MS = 500;
-
-  function updateFPS() {
-    if (!window.gameSettings.showFPS) return;
-
-    const now = performance.now();
-    // Между двумя кадрами прошло больше половины секунды — игра стояла
-    // (свернули окно, открыли меню, система придержала вкладку). Такой провал
-    // ничего не говорит о скорости игры, поэтому окно начинаем заново, иначе
-    // одна пауза роняет показания до однозначных чисел.
-    if (now - lastFrameAt > 500) { frameCount = 0; lastFrameTime = now; }
-    lastFrameAt = now;
-
-    frameCount++;
-    const elapsed = now - lastFrameTime;
-    if (elapsed < FPS_WINDOW_MS) return;
-
-    fps = Math.round((frameCount * 1000) / elapsed);
-    if (fpsCounter) {
-      const limit = (typeof window.gameSettings.fpsLimit === 'number') ? window.gameSettings.fpsLimit : 0;
-      // Рядом с частотой — время кадра: по нему видно рывки, которые среднее
-      // за полсекунды сглаживает.
-      const ms = (elapsed / frameCount).toFixed(1);
-      fpsCounter.textContent = (limit > 0 ? `${fps} / ${limit} FPS` : `${fps} FPS`) + `  ·  ${ms} ms`;
-      // Порог зелёного — не жёсткие 55, а то, к чему игра стремится: на экране
-      // 30 Гц шестьдесят кадров взять неоткуда, и вечный красный там врал бы.
-      const good = limit > 0 ? limit - 5 : 55;
-      const meh = limit > 0 ? limit * 0.6 : 30;
-      fpsCounter.style.color = fps >= good ? '#0f0' : (fps >= meh ? '#ff0' : '#f00');
-    }
-    frameCount = 0;
-    lastFrameTime = now;
-  }
-
-  // FPS Limiter
-  function shouldSkipFrame() {
-    const limit = (typeof window.gameSettings.fpsLimit === 'number') ? window.gameSettings.fpsLimit : 0;
-    if (limit <= 0) return false; // No limit (also covers 'auto' before detection resolves)
-    
-    const now = performance.now();
-    const targetFrameTime = 1000 / limit;
-    const elapsed = now - lastLimitTime;
-    
-    if (elapsed < targetFrameTime) {
-      return true; // Skip this frame
-    }
-    
-    lastLimitTime = now;
-    return false;
-  }
-
-  // ── Screen refresh-rate detection ───────────────────────────────────────
-  // There's no direct "get monitor Hz" browser API, so we sample real
-  // requestAnimationFrame intervals (rAF is vsync-paced) over ~40 frames,
-  // take the median (robust against one-off hitches), and snap to the
-  // nearest common refresh rate. Used to seed fpsLimit on first run so a
-  // 90/120/144Hz screen isn't capped at a stale default — it plays at its
-  // own native rate, and a 60Hz screen correctly gets 60.
-  function detectRefreshRate(callback) {
-    const samples = [];
-    let last = null;
-    const COMMON_HZ = [30, 60, 75, 90, 120, 144, 165, 180, 240];
-    function tick(t) {
-      if (last !== null) samples.push(t - last);
-      last = t;
-      if (samples.length < 40) {
-        requestAnimationFrame(tick);
-      } else {
-        samples.sort((a, b) => a - b);
-        const median = samples[Math.floor(samples.length / 2)];
-        const hz = median > 0 ? Math.round(1000 / median) : 60;
-        let best = 60, bestDiff = Infinity;
-        for (const c of COMMON_HZ) { const d = Math.abs(c - hz); if (d < bestDiff) { bestDiff = d; best = c; } }
-        callback(best);
-      }
-    }
-    requestAnimationFrame(tick);
-  }
-
-  // ── Adaptive quality controller ───────────────────────────────────────────
-  // Optional (gameSettings.adaptiveQuality). When active it watches the real
-  // frame rate and, if it stays below target for a couple of seconds, steps the
-  // cheap-to-retune gfx levers (particles, glow, background/decor density) down a
-  // notch — and steps them back up once the frame rate recovers and holds. This
-  // is the "runs even on a microwave" safety net on top of the one-shot
-  // first-run tier detection.
-  //
-  // renderScale used to be excluded on the grounds that the picture should never
-  // visibly re-resolve under the player. But it is by far the biggest lever
-  // there is — it is a straight multiplier on how many pixels get painted, so
-  // going from 1.5 to 1.0 cuts the fill rate to 44% — and on a device that is
-  // already dropping frames after every other lever has been exhausted, a
-  // slightly softer image is a much better trade than a slideshow. It is
-  // therefore applied only at the DEEPEST adaptive step, after particles, glow,
-  // background detail and decor density have all been cut.
-  const _AQ_MAX = 4;
-  const _AQ_FACTORS = [1.0, 0.7, 0.45, 0.25, 0.25];
-  // Ceiling on the backing-store scale per adaptive step (null = leave alone).
-  const _AQ_RENDER_SCALE = [null, null, null, null, 1.0];
-  let _aqLevel = 0, _aqFrames = 0, _aqWinStart = performance.now();
-  let _aqLowStreak = 0, _aqHighStreak = 0;
-
-  function adaptiveEnabled() {
-    const s = window.gameSettings; if (!s) return false;
-    const m = s.adaptiveQuality;
-    if (m === 'on') return true;
-    if (m === 'off') return false;
-    // 'auto': default on for touch / low-RAM devices, off for desktops.
-    const lowRam = (navigator.deviceMemory || 8) <= 4;
-    return touchDevice() || lowRam;
-  }
-
-  // Rebuild the live GFX from the player's saved values × the current step factor.
-  function applyAdaptiveLevel() {
-    const s = window.gameSettings; if (!s || !s.gfx) return;
-    const f = _AQ_FACTORS[_aqLevel] != null ? _AQ_FACTORS[_aqLevel] : 1;
-    const base = s.gfx;
-    const g = Object.assign({}, base, {
-      particleMul: base.particleMul * f,
-      glow:        base.glow * f,
-      // Keep a floor on bgDetail so a mid-tier device doesn't snap to the empty
-      // "microwave" background the instant it dips — it just thins out.
-      bgDetail:    base.bgDetail * (0.45 + 0.55 * f),
-      bossFx:      base.bossFx * f,
-      decorMul:    base.decorMul * f,
-    });
-    const rsCap = _AQ_RENDER_SCALE[_aqLevel];
-    if (rsCap != null) g.renderScale = Math.min(base.renderScale || 2, rsCap);
-    window.GFX_MAX_PARTICLES = Math.max(20, Math.round(160 * g.particleMul));
-    if (typeof window.applyGfxValues === 'function') window.applyGfxValues(g);
-  }
-
-  // Called when the player explicitly (re)applies graphics settings: drop back to
-  // the full picture and let adaptation re-earn any reduction from scratch.
-  function _aqResetBaseline() {
-    _aqLevel = 0; _aqLowStreak = 0; _aqHighStreak = 0;
-    _aqFrames = 0; _aqWinStart = performance.now();
-  }
-  window._aqResetBaseline = _aqResetBaseline;
-
-  function adaptiveSample() {
-    if (!adaptiveEnabled()) {
-      if (_aqLevel !== 0) { _aqLevel = 0; applyAdaptiveLevel(); }
-      return;
-    }
-    _aqFrames++;
-    const now = performance.now();
-    const dt = now - _aqWinStart;
-    if (dt < 1000) return;            // evaluate once per second
-    const measured = (_aqFrames * 1000) / dt;
-    _aqFrames = 0; _aqWinStart = now;
-    // Target tracks any FPS cap the player set; otherwise assume a 60 Hz display.
-    const fl = window.gameSettings.fpsLimit;
-    const cap = (typeof fl === 'number' && fl > 0) ? fl : 60;
-    const low = cap * 0.75, good = cap * 0.92;
-    if (measured < low)      { _aqLowStreak++;  _aqHighStreak = 0; }
-    else if (measured > good){ _aqHighStreak++; _aqLowStreak = 0; }
-    else                     { _aqLowStreak = 0; _aqHighStreak = 0; }
-    // Drop quickly (2 bad seconds), recover slowly (6 good seconds) → no flapping.
-    if (_aqLowStreak >= 2 && _aqLevel < _AQ_MAX) {
-      _aqLevel++; _aqLowStreak = 0; applyAdaptiveLevel();
-      try { console.log('[adaptive] ↓ level', _aqLevel, '@', Math.round(measured), 'fps'); } catch(e){}
-    } else if (_aqHighStreak >= 6 && _aqLevel > 0) {
-      _aqLevel--; _aqHighStreak = 0; applyAdaptiveLevel();
-      try { console.log('[adaptive] ↑ level', _aqLevel, '@', Math.round(measured), 'fps'); } catch(e){}
-    }
-  }
-
-  // Expose FPS hooks for the game's real loop() (see index.html).
-  // The old approach wrapped window.loop, but the game calls the local loop()
-  // declaration directly, so the wrapper never ran. These hooks are invoked
-  // from inside the single real RAF chain — no parallel chains can form.
-  window._fpsShouldSkip = shouldSkipFrame;
-  window._fpsTick = function () { updateFPS(); adaptiveSample(); };
-
-  // Apply settings on load
-  function applySettings() {
-    const settings = window.gameSettings;
-    // First run / 'auto': detect a sensible tier and seed the per-parameter gfx
-    // values from that tier's template. After that the player owns the values.
-    if (settings.graphicsQuality === 'auto' || !settings.gfx) {
-      const tiers = window.GFX_TIERS || {};
-      let q = settings.graphicsQuality;
-      if (q === 'auto' || q === 'custom' || !tiers[q]) q = detectGraphicsQuality();
-      // On touch devices cap the AUTO tier at 'high': 'ultra' (2.5× render scale,
-      // 1.8× particles) is meant for desktop GPUs and just burns battery / drops
-      // frames on phones for no visible gain. The player can still pick it manually.
-      if (touchDevice() && (q === 'ultra' || q === 'veryhigh')) q = 'high';
-      if (settings.graphicsQuality === 'auto') settings.graphicsQuality = q;
-      if (!settings.gfx) settings.gfx = Object.assign({}, tiers[q] || tiers.high || {});
-      saveSettings(settings);
-    }
-    // Language: auto-detect from system on first run, then apply.
-    if (!settings.language || settings.language === 'auto') {
-      let sys = 'en';
-      try { sys = (navigator.language || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en'; } catch (e) {}
-      settings.language = sys;
-      saveSettings(settings);
-    }
-    // FPS limit: 'auto' on first run → detect the screen's actual refresh rate
-    // (60Hz→60fps, 90Hz→90fps, 120Hz→120fps…) instead of defaulting to
-    // unlimited. Async (needs a couple dozen real frames to measure), so the
-    // limiter just behaves as "unlimited" for that brief moment — see
-    // shouldSkipFrame()'s explicit `typeof === 'number'` guard.
-    if (settings.fpsLimit === 'auto') {
-      detectRefreshRate(function (hz) {
-        settings.fpsLimit = hz;
-        saveSettings(settings);
-        const fpsLimitSelect = document.getElementById('fpsLimitSelect');
-        if (fpsLimitSelect) fpsLimitSelect.value = String(hz);
-      });
-    }
-    if (typeof window.setLanguage === 'function') window.setLanguage(settings.language);
-    applyScales();
-    applyGfxSettings();
-    applyWindowMode(settings.windowMode || 'windowed');
-    applyResolution(settings.resolution);
-    setTimeout(() => applyGameScale(settings.gameScale), 200);
-    if (settings.showFPS) { createFPSCounter(); } else { removeFPSCounter(); }
-    if (typeof window.applyGameplaySettings === 'function') window.applyGameplaySettings();
-  }
-
-  // Create settings overlay
-  function createSettingsOverlay() {
-    const overlay = document.createElement('div');
-    overlay.id = 'settingsOv';
-    overlay.style.cssText = `
+      white-space: nowrap;
+      user-select: none;
+    `,fpsDotEl=document.createElement("span"),fpsDotEl.style.cssText="width:6px;height:6px;border-radius:50%;background:#4ade80;align-self:center;flex-shrink:0;",fpsMainEl=document.createElement("span"),fpsMainEl.style.cssText="font-size:calc(13px * var(--bbText, 1));font-weight:700;color:#4ade80;letter-spacing:0.4px;",fpsMainEl.textContent="-- FPS",fpsSubEl=document.createElement("span"),fpsSubEl.style.cssText="font-size:calc(11px * var(--bbText, 1));font-weight:500;color:rgba(203,213,225,0.85);letter-spacing:0.2px;",fpsSubEl.textContent="",fpsCounter.appendChild(fpsDotEl),fpsCounter.appendChild(fpsMainEl),fpsCounter.appendChild(fpsSubEl),document.body.appendChild(fpsCounter),resetFpsWindow())}function removeFPSCounter(){fpsCounter&&(fpsCounter.remove(),fpsCounter=null,fpsDotEl=null,fpsMainEl=null,fpsSubEl=null)}function resetFpsWindow(){_ftIdx=0,_ftCount=0,_ftSum=0;const now=performance.now();lastFrameAt=now,lastHudUpdate=now,lastLimitTime=now}function updateFPS(){if(!window.gameSettings.showFPS)return;const now=performance.now(),dt=now-lastFrameAt;if(lastFrameAt=now,dt<=0||dt>500){dt>500&&resetFpsWindow();return}if(_ftCount===FPS_BUF_LEN?_ftSum-=_ftBuf[_ftIdx]:_ftCount++,_ftBuf[_ftIdx]=dt,_ftSum+=dt,_ftIdx=(_ftIdx+1)%FPS_BUF_LEN,now-lastHudUpdate<FPS_UPDATE_MS||_ftCount<3)return;lastHudUpdate=now;const avgMs=_ftSum/_ftCount;fps=Math.max(1,Math.round(1e3/avgMs));for(let i=0;i<_ftCount;i++)_ftSort[i]=_ftBuf[i];const slice=_ftSort.subarray(0,_ftCount);slice.sort();const lowIdx=Math.max(0,Math.min(_ftCount-1,Math.floor(_ftCount*.99))),lowMs=slice[lowIdx],lowFps=lowMs>0?Math.max(1,Math.round(1e3/lowMs)):fps;if(window._bbCurrentFps=fps,window._bbFpsStats={fps,avgMs,lowFps,samples:_ftCount},fpsCounter&&fpsMainEl&&fpsSubEl&&fpsDotEl){const limit=typeof window.gameSettings.fpsLimit=="number"?window.gameSettings.fpsLimit:0,good=limit>0?Math.max(1,limit-5):55,meh=limit>0?Math.max(1,limit*.6):30,col=fps>=good?"#4ade80":fps>=meh?"#facc15":"#f87171";fpsDotEl.style.background=col,fpsMainEl.style.color=col,fpsMainEl.textContent=limit>0?`${fps}/${limit} FPS`:`${fps} FPS`,fpsSubEl.textContent=`${avgMs.toFixed(1)} ms · 1% ${lowFps}`}}function shouldSkipFrame(){const limit=typeof window.gameSettings.fpsLimit=="number"?window.gameSettings.fpsLimit:0;if(limit<=0)return!1;const now=performance.now(),targetFrameTime=1e3/limit,elapsed=now-lastLimitTime;return elapsed>500?(lastLimitTime=now,!1):elapsed<targetFrameTime?!0:(lastLimitTime=now-elapsed%targetFrameTime,!1)}function detectRefreshRate(callback){const samples=[];let last=null;const COMMON_HZ=[30,60,75,90,120,144,165,180,240];function tick(t){if(last!==null&&samples.push(t-last),last=t,samples.length<40)requestAnimationFrame(tick);else{samples.sort((a,b)=>a-b);const median=samples[Math.floor(samples.length/2)],hz=median>0?Math.round(1e3/median):60;let best=60,bestDiff=1/0;for(const c of COMMON_HZ){const d=Math.abs(c-hz);d<bestDiff&&(bestDiff=d,best=c)}callback(best)}}requestAnimationFrame(tick)}const _AQ_MAX=4,_AQ_FACTORS=[1,.7,.45,.25,.25],_AQ_RENDER_SCALE=[null,null,null,null,1];let _aqLevel=0,_aqFrames=0,_aqWinStart=performance.now(),_aqLowStreak=0,_aqHighStreak=0;function adaptiveEnabled(){const s=window.gameSettings;if(!s)return!1;const m=s.adaptiveQuality;if(m==="on")return!0;if(m==="off")return!1;const lowRam=(navigator.deviceMemory||8)<=4;return touchDevice()||lowRam}function applyAdaptiveLevel(){const s=window.gameSettings;if(!s||!s.gfx)return;const f=_AQ_FACTORS[_aqLevel]!=null?_AQ_FACTORS[_aqLevel]:1,base=s.gfx,g=Object.assign({},base,{particleMul:base.particleMul*f,glow:base.glow*f,bgDetail:base.bgDetail*(.45+.55*f),bossFx:base.bossFx*f,decorMul:base.decorMul*f}),rsCap=_AQ_RENDER_SCALE[_aqLevel];rsCap!=null&&(g.renderScale=Math.min(base.renderScale||2,rsCap)),window.GFX_MAX_PARTICLES=Math.max(20,Math.round(160*g.particleMul)),typeof window.applyGfxValues=="function"&&window.applyGfxValues(g)}function _aqResetBaseline(){_aqLevel=0,_aqLowStreak=0,_aqHighStreak=0,_aqFrames=0,_aqWinStart=performance.now()}window._aqResetBaseline=_aqResetBaseline;function adaptiveSample(){if(!adaptiveEnabled()){_aqLevel!==0&&(_aqLevel=0,applyAdaptiveLevel());return}_aqFrames++;const now=performance.now(),dt=now-_aqWinStart;if(dt<1e3)return;const measured=_aqFrames*1e3/dt;_aqFrames=0,_aqWinStart=now;const fl=window.gameSettings.fpsLimit,cap=typeof fl=="number"&&fl>0?fl:60,low=cap*.75,good=cap*.92;if(measured<low?(_aqLowStreak++,_aqHighStreak=0):measured>good?(_aqHighStreak++,_aqLowStreak=0):(_aqLowStreak=0,_aqHighStreak=0),_aqLowStreak>=2&&_aqLevel<_AQ_MAX){_aqLevel++,_aqLowStreak=0,applyAdaptiveLevel();try{console.log("[adaptive] ↓ level",_aqLevel,"@",Math.round(measured),"fps")}catch{}}else if(_aqHighStreak>=6&&_aqLevel>0){_aqLevel--,_aqHighStreak=0,applyAdaptiveLevel();try{console.log("[adaptive] ↑ level",_aqLevel,"@",Math.round(measured),"fps")}catch{}}}window._fpsShouldSkip=shouldSkipFrame,window._fpsTick=function(){updateFPS(),adaptiveSample()};function applySettings(){const settings=window.gameSettings;if(settings.graphicsQuality==="auto"||!settings.gfx){const tiers=window.GFX_TIERS||{};let q=settings.graphicsQuality;(q==="auto"||q==="custom"||!tiers[q])&&(q=detectGraphicsQuality()),touchDevice()&&(q==="ultra"||q==="veryhigh")&&(q="high"),settings.graphicsQuality==="auto"&&(settings.graphicsQuality=q),settings.gfx||(settings.gfx=Object.assign({},tiers[q]||tiers.high||{})),saveSettings(settings)}if(!settings.language||settings.language==="auto"){let sys="en";try{sys=(navigator.language||"en").toLowerCase().startsWith("ru")?"ru":"en"}catch{}settings.language=sys,saveSettings(settings)}settings.fpsLimit==="auto"&&detectRefreshRate(function(hz){settings.fpsLimit=hz,saveSettings(settings);const fpsLimitSelect=document.getElementById("fpsLimitSelect");fpsLimitSelect&&(fpsLimitSelect.value=String(hz))}),typeof window.setLanguage=="function"&&window.setLanguage(settings.language),applyScales(),applyGfxSettings(),applyLegacyVisuals(),applyDebugMode(),applyWindowMode(settings.windowMode||"windowed"),applyResolution(settings.resolution),setTimeout(()=>applyGameScale(settings.gameScale),200),settings.showFPS?createFPSCounter():removeFPSCounter(),typeof window.applyGameplaySettings=="function"&&window.applyGameplaySettings()}function applyLegacyVisuals(){const s=window.gameSettings||defaultSettings;try{document.documentElement&&(document.documentElement.dataset.bbLegacyMenu=s.legacyMenu?"1":"0")}catch{}if(window.BBBackdrop&&typeof window.BBBackdrop.invalidate=="function")try{window.BBBackdrop.invalidate()}catch{}if(window.BBMenuDemo&&typeof window.BBMenuDemo.draw=="function")try{!s.legacyMenu&&document.getElementById("mainOv")&&document.getElementById("mainOv").style.display!=="none"&&window.BBMenuDemo.draw()}catch{}}window.applyLegacyVisuals=applyLegacyVisuals;function resolveVoiceLang(){const s=window.gameSettings||defaultSettings;if(s.voiceLang==="ru"||s.voiceLang==="en")return s.voiceLang;let active="";try{typeof window.i18nLang=="function"?active=String(window.i18nLang()||""):window.i18n&&typeof window.i18n.getLang=="function"?active=String(window.i18n.getLang()||""):typeof window.getLang=="function"?active=String(window.getLang()||""):s.language&&s.language!=="auto"?active=String(s.language):active=String(typeof localStorage<"u"&&localStorage.getItem("bbLang")||"")}catch{}return!active&&typeof navigator<"u"&&navigator.language&&(active=String(navigator.language).toLowerCase()),/^ru\b/i.test(active)||active.toLowerCase().startsWith("ru")?"ru":"en"}function isVoiceEnabled(){return(window.gameSettings||defaultSettings).voiceEnabled===!0}window.isVoiceEnabled=isVoiceEnabled,window.getVoiceLang=resolveVoiceLang;function applyDebugMode(){if(window.DevMenu&&typeof window.DevMenu.refresh=="function")try{window.DevMenu.refresh()}catch{}try{window.dispatchEvent(new CustomEvent("bb-debug-mode",{detail:{enabled:!!(window.gameSettings&&window.gameSettings.debugMode)}}))}catch{}}window.applyDebugMode=applyDebugMode;function createSettingsOverlay(){const overlay=document.createElement("div");overlay.id="settingsOv",overlay.style.cssText=`
       position: fixed;
       top: 0;
       left: 0;
@@ -949,16 +27,14 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      z-index: 2000;
-      font-family: 'Press Start 2P', monospace;
-    `;
-
-    overlay.innerHTML = `
+      z-index: 4100;
+      font-family: var(--bbFontDisplay);
+    `,overlay.innerHTML=`
       <!-- max-height делится на масштаб интерфейса: окно увеличивается zoom-ом,
            и без деления «88% высоты экрана» превратились бы в 176%. Ширина в
            процентах считается от уже уменьшенного контейнера — её делить не
            надо, а max-width в пикселях как раз и должен расти. -->
-      <div style="max-width: 1200px; width: 92%; max-height: calc(88vh / var(--bbUI, 1)); background: rgba(10, 10, 32, 0.95); padding: 20px 30px; border: 2px solid #4af; border-radius: 8px; display: flex; flex-direction: column;">
+      <div style="max-width: min(980px, calc(94vw / var(--bbUI, 1))); width: 94%; max-height: calc(90dvh / var(--bbUI, 1)); box-sizing: border-box; background: rgba(10, 10, 32, 0.95); padding: 20px 24px; border: 2px solid #4af; border-radius: 8px; display: flex; flex-direction: column;">
         <!-- Заголовок — единственное слово, которое не переносится: на телефоне
              при крупном тексте оно вылезало за панель. Ограничиваем его долей
              ширины экрана — на ПК ограничение никогда не срабатывает. -->
@@ -966,14 +42,15 @@
 
         <!-- Tab navigation -->
         <div id="settingsTabs" style="display: flex; gap: 8px; justify-content: center; margin-bottom: 18px; flex-wrap: wrap;">
-          <button class="setTab active" data-tab="display" data-i18n="tabDisplay" style="padding: 8px 14px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;">DISPLAY</button>
-          <button class="setTab" data-tab="graphics" data-i18n="tabGraphics" style="padding: 8px 14px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">GRAPHICS</button>
-          <button class="setTab" data-tab="audio" data-i18n="tabAudio" style="padding: 8px 14px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">AUDIO</button>
-          <button class="setTab" data-tab="controls" data-i18n="tabControls" style="padding: 8px 14px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">CONTROLS</button>
-          <button class="setTab" data-tab="general" data-i18n="tabGeneral" style="padding: 8px 14px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">GENERAL</button>
+          <button class="setTab active" data-tab="display" data-ic="eye" data-i18n="tabDisplay" style="padding: 8px 14px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;">DISPLAY</button>
+          <button class="setTab" data-tab="graphics" data-ic="sparkles" data-i18n="tabGraphics" style="padding: 8px 14px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">GRAPHICS</button>
+          <button class="setTab" data-tab="gameplay" data-ic="sword" data-i18n="tabGameplay" style="padding: 8px 14px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">GAMEPLAY</button>
+          <button class="setTab" data-tab="audio" data-ic="volume" data-i18n="tabAudio" style="padding: 8px 14px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">AUDIO</button>
+          <button class="setTab" data-tab="controls" data-ic="gamepad" data-i18n="tabControls" style="padding: 8px 14px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">CONTROLS</button>
+          <button class="setTab" data-tab="general" data-ic="gear" data-i18n="tabGeneral" style="padding: 8px 14px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">GENERAL</button>
         </div>
 
-        <div style="flex: 1; overflow-y: auto; padding-right: 10px;">
+        <div style="flex: 1; min-height: 0; min-width: 0; overflow-y: auto; padding-right: 6px;">
 
         <!-- DISPLAY TAB -->
         <div class="setPanel" data-panel="display">
@@ -983,7 +60,7 @@
                automatically from the device. Shown/hidden by _syncDisplayRows(). -->
           <div id="mobileZoomRow" style="display: none; margin-bottom: 20px;">
             <label data-i18n="mobileZoom" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Game Magnification:</label>
-            <select id="mobileZoomSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+            <select id="mobileZoomSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
               <option value="0" data-i18n="zoomAuto">Auto (by screen size)</option>
               <option value="1">1.0x</option>
               <option value="1.25">1.25x</option>
@@ -993,7 +70,7 @@
               <option value="custom" data-i18n="zoomCustom">Custom...</option>
             </select>
             <div id="zoomCustomDiv" style="display: none; margin-top: 10px;">
-              <input type="number" id="zoomCustomInput" step="0.05" min="1" max="2.5" placeholder="1.0 – 2.5" style="width: 100%; padding: 8px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px;">
+              <input type="number" id="zoomCustomInput" step="0.05" min="1" max="2.5" placeholder="1.0 – 2.5" style="width: 100%; padding: 8px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px;">
             </div>
             <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="zoomNote">* Bigger picture, less of the level visible at once. Resolution is set automatically.</div>
           </div>
@@ -1028,24 +105,24 @@
 
           <div id="windowResRow" style="margin-bottom: 20px;">
             <label data-i18n="windowRes" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Window Resolution:</label>
-            <select id="resolutionSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+            <select id="resolutionSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
               <option value="1280x720">1280 x 720</option>
-              <option value="1600x900" data-i18n="resDefault">1600 x 900 (Default)</option>
-              <option value="1920x1080" data-i18n="resFullHD">1920 x 1080 (Full HD)</option>
+              <option value="1600x900">1600 x 900</option>
+              <option value="1920x1080" data-i18n="resDefault">1920 x 1080 (Default)</option>
               <option value="2560x1440" data-i18n="res2K">2560 x 1440 (2K)</option>
               <option value="custom" data-i18n="resCustom">Custom</option>
             </select>
             <div id="customResDiv" style="display: none; margin-top: 10px; gap: 10px;">
-              <input type="number" id="customWidth" placeholder="Width" min="800" max="3840" style="width: 48%; padding: 8px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px;">
+              <input type="number" id="customWidth" placeholder="Width" min="800" max="3840" style="width: 48%; padding: 8px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px;">
               <span style="color: #4af;">x</span>
-              <input type="number" id="customHeight" placeholder="Height" min="600" max="2160" style="width: 48%; padding: 8px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px;">
+              <input type="number" id="customHeight" placeholder="Height" min="600" max="2160" style="width: 48%; padding: 8px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px;">
             </div>
             <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="resNote">* Changes window size</div>
           </div>
 
           <div id="gameScaleRow" style="margin-bottom: 20px;">
             <label data-i18n="gameScale" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Game Scale:</label>
-            <select id="scaleSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+            <select id="scaleSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
               <option value="0" data-i18n="scaleAuto">Auto-Fit (Recommended)</option>
               <option value="1.0">1.0x (Native 800x420)</option>
               <option value="1.5">1.5x (1200x630)</option>
@@ -1058,36 +135,11 @@
 
           <div style="margin-bottom: 20px;">
             <label data-i18n="windowMode" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Window Mode:</label>
-            <select id="windowModeSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
-              <option value="windowed" data-i18n="windowed">🪟 Windowed</option>
-              <option value="fullscreen" data-i18n="fullscreen">⛶ Fullscreen</option>
-              <option value="frameless" data-i18n="borderless">▣ Borderless</option>
+            <select id="windowModeSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+              <option value="windowed" data-i18n="windowed">Windowed</option>
+              <option value="fullscreen" data-i18n="fullscreen">Fullscreen</option>
+              <option value="frameless" data-i18n="borderless">Borderless</option>
             </select>
-          </div>
-
-          <div style="margin-bottom: 20px;">
-            <label data-i18n="mapEnvironment" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">World Map Environment:</label>
-            <select id="mapEnvSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
-              <option value="themed" data-i18n="mapEnvThemed">🌍 Normal (per-world)</option>
-              <option value="space" data-i18n="mapEnvSpace">🛸 Space (classic)</option>
-            </select>
-            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="mapEnvNote">* Normal gives each world its own map backdrop (jungle, lava, ice…). Space keeps the original orbit-in-space look for every world.</div>
-          </div>
-
-          <div style="margin-bottom: 20px;">
-            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
-              <input type="checkbox" id="bossCamCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
-              <span data-i18n="bossAutoCam">Boss Fight Auto-Scroll Camera</span>
-            </label>
-            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="bossAutoCamNote">* On = camera advances on its own during boss fights (falling behind is fatal). Off = camera follows you as normal.</div>
-          </div>
-
-          <div style="margin-bottom: 20px;">
-            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
-              <input type="checkbox" id="enemyFxCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
-              <span data-i18n="enemyEffects">Enemy Status Effects</span>
-            </label>
-            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="enemyEffectsNote">* On = a hit also leaves you burning, chilled, EMP-fried or corroded for a few seconds. Effects never deal extra damage, and the matching power-up makes you immune.</div>
           </div>
 
           <div style="margin-bottom: 20px;">
@@ -1103,14 +155,14 @@
         <div class="setPanel" data-panel="graphics" style="display:none;">
           <div style="margin-bottom: 14px;">
             <label data-i18n="gfxQuality" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Graphics Quality:</label>
-            <select id="graphicsSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
-              <option value="verylow" data-i18n="gfxVeryLow">🔴 Very Low</option>
-              <option value="low" data-i18n="gfxLow">🟠 Low</option>
-              <option value="medium" data-i18n="gfxMedium">🟡 Medium</option>
-              <option value="high" data-i18n="gfxHigh">🟢 High</option>
-              <option value="veryhigh" data-i18n="gfxVeryHigh">🔵 Very High</option>
-              <option value="ultra" data-i18n="gfxUltra">⚡ Ultra</option>
-              <option value="custom" data-i18n="gfxCustom">⚙ Custom</option>
+            <select id="graphicsSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+              <option value="verylow" data-i18n="gfxVeryLow">Very Low</option>
+              <option value="low" data-i18n="gfxLow">Low</option>
+              <option value="medium" data-i18n="gfxMedium">Medium</option>
+              <option value="high" data-i18n="gfxHigh">High</option>
+              <option value="veryhigh" data-i18n="gfxVeryHigh">Very High</option>
+              <option value="ultra" data-i18n="gfxUltra">Ultra</option>
+              <option value="custom" data-i18n="gfxCustom">Custom</option>
             </select>
             <div style="margin-top:5px;color:#888;font-size:calc(8px * var(--bbText, 1));" data-i18n="gfxPresetNote">* A preset only fills the sliders below — tune any of them yourself.</div>
           </div>
@@ -1120,10 +172,10 @@
                на телефоне мир становится неиграбельным. См. prismFxOn(). -->
           <div style="margin-bottom: 14px;">
             <label data-i18n="prismFx" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Prism World Refraction:</label>
-            <select id="prismFxSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
-              <option value="auto" data-i18n="prismFxAuto">🤖 Auto (off on phones)</option>
-              <option value="on" data-i18n="prismFxFull">🌈 Full</option>
-              <option value="off" data-i18n="prismFxNone">⚡ Off (fastest)</option>
+            <select id="prismFxSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+              <option value="auto" data-i18n="prismFxAuto">Auto (off on phones)</option>
+              <option value="on" data-i18n="prismFxFull">Full</option>
+              <option value="off" data-i18n="prismFxNone">Off (fastest)</option>
             </select>
             <div style="margin-top:5px;color:#888;font-size: calc(8px * var(--bbText, 1));" data-i18n="prismFxNote">* Secret 11th world only. Affects enemies and some hazards only: the sky, prism, platforms, bricks, coins, springs and spikes stay rainbow either way. Off gives a big FPS boost.</div>
           </div>
@@ -1167,50 +219,29 @@
             <div style="text-align: center; color: #fff; font-size: calc(10px * var(--bbText, 1)); margin-top: 3px;"><span id="gfxDecorMulVal">100</span>%</div>
           </div>
 
-          <!-- Effect toggles (moved here from the old Gameplay tab) -->
+          <!-- Visual effect toggles -->
           <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 14px;">
             <input type="checkbox" id="particlesCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
             <span data-i18n="particles">Particles</span>
           </label>
           <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 14px;">
-            <input type="checkbox" id="combatTextCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
-            <span data-i18n="combatText">Floating Combat Text</span>
-          </label>
-          <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 14px;">
             <input type="checkbox" id="screenShakeCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
             <span data-i18n="screenShake">Screen Shake</span>
           </label>
-          <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 6px;">
-            <input type="checkbox" id="hitStopCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
-            <span data-i18n="hitStop">Impact Freeze</span>
-          </label>
-          <div style="margin-bottom: 12px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="hitStopNote">* Brief pause on a hit — makes blows feel heavier</div>
-          <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 6px;">
-            <input type="checkbox" id="winScreenCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
-            <span data-i18n="showWinScreen">Level Results Screen</span>
-          </label>
-          <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 6px;">
-            <input type="checkbox" id="gameOverScreenCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
-            <span data-i18n="showGameOverScreen">Defeat Screen</span>
-          </label>
-          <div style="margin-bottom: 12px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="resultScreensNote">* Turn off to go straight on without the summary</div>
-
-          <!-- Призрак забега. Выключен по умолчанию — см. gameSettings.ghost. -->
-          <div style="margin-bottom: 18px;">
-            <label data-i18n="ghostSetting" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 6px;">Best-run Ghost:</label>
-            <select id="ghostSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
-              <option value="off" data-i18n="ghostOff">🚫 Off</option>
-              <option value="mine" data-i18n="ghostMineOpt">👤 My own record</option>
-              <option value="dailyLeader" data-i18n="ghostDailyOpt">📅 Daily leader</option>
-              <option value="anyLeader" data-i18n="ghostAnyOpt">🏆 Leader of any level</option>
-            </select>
-            <div style="margin-top:5px;color:#888;font-size: calc(8px * var(--bbText, 1));" data-i18n="ghostNote">* A translucent robot replays a past run. It cannot touch you or the level.</div>
-          </div>
 
           <div style="margin-bottom: 18px;">
             <label data-i18n="shakeIntensity" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 6px;">Shake Intensity:</label>
             <input type="range" id="shakeIntensitySlider" min="0" max="150" value="100" style="width: 100%; cursor: pointer;">
             <div style="text-align: center; color: #fff; font-size: calc(10px * var(--bbText, 1)); margin-top: 3px;"><span id="shakeIntensityVal">100</span>%</div>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label data-i18n="mapEnvironment" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">World Map Environment:</label>
+            <select id="mapEnvSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+              <option value="themed" data-i18n="mapEnvThemed">Normal (per-world)</option>
+              <option value="space" data-i18n="mapEnvSpace">Space (classic)</option>
+            </select>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="mapEnvNote">* Normal gives each world its own map backdrop (jungle, lava, ice…). Space keeps the original orbit-in-space look for every world.</div>
           </div>
 
           <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 16px;">
@@ -1220,8 +251,8 @@
 
           <div style="margin-bottom: 20px;">
             <label data-i18n="fpsLimit" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">FPS Limit:</label>
-            <select id="fpsLimitSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
-              <option value="auto" data-i18n="fpsAuto">🖥 Auto (match screen Hz)</option>
+            <select id="fpsLimitSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+              <option value="auto" data-i18n="fpsAuto">Auto (match screen Hz)</option>
               <option value="0" data-i18n="fpsNoLimit">No Limit (Unlimited)</option>
               <option value="30">30 FPS</option>
               <option value="60">60 FPS</option>
@@ -1231,7 +262,7 @@
               <option value="custom" data-i18n="fpsCustom">Custom...</option>
             </select>
             <div id="fpsCustomDiv" style="display:none; margin-top:10px; align-items:center; gap:8px;">
-              <input type="number" id="fpsCustomInput" min="10" max="1000" placeholder="60" style="width: 100%; padding: 8px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px;">
+              <input type="number" id="fpsCustomInput" min="10" max="1000" placeholder="60" style="width: 100%; padding: 8px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px;">
               <span style="color:#4af; font-size:calc(9px * var(--bbText, 1));">FPS</span>
             </div>
             <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="fpsNote">* Limits maximum frame rate</div>
@@ -1250,6 +281,114 @@
               <span data-i18n="vsync">V-Sync</span>
             </label>
             <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="vsyncNote">* On = smooth, capped at refresh. Off = uncapped FPS (may tear). Restart required.</div>
+          </div>
+
+          <hr style="border-color: #4af3; margin: 18px 0;">
+          <div style="color: #4af; font-size: calc(11px * var(--bbText, 1)); margin-bottom: 12px;" data-i18n="legacySection">Classic Appearance</div>
+          <div style="margin-bottom: 16px;">
+            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
+              <input type="checkbox" id="legacyBgCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+              <span data-i18n="legacyBg">Classic Backgrounds</span>
+            </label>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="legacyBgNote">Use the original procedural world backgrounds instead of painted backdrops</div>
+          </div>
+          <div style="margin-bottom: 16px;">
+            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
+              <input type="checkbox" id="legacyTexturesCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+              <span data-i18n="legacyTextures">Classic Textures</span>
+            </label>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="legacyTexturesNote">Use the original pixel and vector tiles, blocks, items, hazards and exit bases</div>
+          </div>
+          <div style="margin-bottom: 16px;">
+            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
+              <input type="checkbox" id="legacyMenuCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+              <span data-i18n="legacyMenu">Classic Menu</span>
+            </label>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="legacyMenuNote">Restore the original dark neon wireframe menu style without live gameplay behind it</div>
+          </div>
+          <div style="margin-bottom: 16px;">
+            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; gap: 10px; cursor: pointer; flex-wrap: wrap;">
+              <input type="checkbox" id="newEnemyBossArtCheckbox" style="width: 18px; height: 18px; margin-right: 2px; cursor: pointer;">
+              <span data-i18n="newEnemyBossArtExp">New Boss &amp; Enemy Look</span>
+              <span data-i18n="experimentalBadge" style="font-family: var(--bbFontMono); font-size: calc(9px * var(--bbText, 1)); letter-spacing: 0.08em; padding: 2px 6px; border: 1px solid #f59e0b; color: #fbbf24; background: rgba(245,158,11,0.12); border-radius: 3px; text-transform: uppercase;">EXPERIMENTAL</span>
+            </label>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="newEnemyBossArtExpNote">* Experimental (off by default). On = animated world-tinted sprite bosses and enemies. Off = classic unique enemies and bosses for every world.</div>
+          </div>
+        </div>
+
+        <!-- GAMEPLAY TAB -->
+        <div class="setPanel" data-panel="gameplay" style="display:none;">
+          <div style="margin-bottom: 20px;">
+            <label data-i18n="gameMode" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 6px;">Game Mode:</label>
+            <select id="gameModeSelect" style="width: 100%; padding: 10px; background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); cursor: pointer;">
+              <option value="normal" data-i18n="gameModeNormal">Normal</option>
+              <option value="easy" data-i18n="gameModeEasy">Relaxed</option>
+            </select>
+            <div style="margin-top: 6px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="gameModeNote">* Relaxed keeps your checkpoint even after losing all lives</div>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
+              <input type="checkbox" id="bossCamCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+              <span data-i18n="bossAutoCam">Boss Fight Auto-Scroll Camera</span>
+            </label>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="bossAutoCamNote">* On = camera advances on its own during boss fights (falling behind is fatal). Off = camera follows you as normal.</div>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; gap: 10px; cursor: pointer; flex-wrap: wrap;">
+              <input type="checkbox" id="bossTowerCheckbox" style="width: 18px; height: 18px; margin-right: 2px; cursor: pointer;">
+              <span data-i18n="bossTowerExp">Boss Tower Mode (Rising Hazard)</span>
+              <span data-i18n="experimentalBadge" style="font-family: var(--bbFontMono); font-size: calc(9px * var(--bbText, 1)); letter-spacing: 0.08em; padding: 2px 6px; border: 1px solid #f59e0b; color: #fbbf24; background: rgba(245,158,11,0.12); border-radius: 3px; text-transform: uppercase;">EXPERIMENTAL</span>
+            </label>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="bossTowerExpNote">* Experimental (off by default). On = 3-stage boss tower climb with rising hazard. Off = classic corridor and boss arena.</div>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
+              <input type="checkbox" id="enemyFxCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+              <span data-i18n="enemyEffects">Enemy Status Effects</span>
+            </label>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="enemyEffectsNote">* On = a hit also leaves you burning, chilled, EMP-fried or corroded for a few seconds. Effects never deal extra damage, and the matching power-up makes you immune.</div>
+          </div>
+
+          <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 14px;">
+            <input type="checkbox" id="combatTextCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+            <span data-i18n="combatText">Floating Combat Text</span>
+          </label>
+          <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 6px;">
+            <input type="checkbox" id="hitStopCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+            <span data-i18n="hitStop">Impact Freeze</span>
+          </label>
+          <div style="margin-bottom: 16px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="hitStopNote">* Brief pause on a hit — makes blows feel heavier</div>
+
+          <div style="margin-bottom: 18px;">
+            <label data-i18n="ghostSetting" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 6px;">Best-run Ghost:</label>
+            <select id="ghostSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+              <option value="off" data-i18n="ghostOff">Off</option>
+              <option value="mine" data-i18n="ghostMineOpt">My own record</option>
+              <option value="dailyLeader" data-i18n="ghostDailyOpt">Daily leader</option>
+              <option value="anyLeader" data-i18n="ghostAnyOpt">Leader of any level</option>
+            </select>
+            <div style="margin-top:5px;color:#888;font-size: calc(8px * var(--bbText, 1));" data-i18n="ghostNote">* A translucent robot replays a past run. It cannot touch you or the level.</div>
+          </div>
+
+          <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 6px;">
+            <input type="checkbox" id="winScreenCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+            <span data-i18n="showWinScreen">Level Results Screen</span>
+          </label>
+          <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 6px;">
+            <input type="checkbox" id="gameOverScreenCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+            <span data-i18n="showGameOverScreen">Defeat Screen</span>
+          </label>
+          <div style="margin-bottom: 16px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="resultScreensNote">* Turn off to go straight on without the summary</div>
+
+          <div style="margin-bottom: 16px;">
+            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
+              <input type="checkbox" id="cutscenesCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+              <span data-i18n="showDialogues">Story Dialogues</span>
+            </label>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="showDialoguesNote">* Turn off to skip all story cutscenes</div>
           </div>
         </div>
 
@@ -1277,144 +416,211 @@
                составами: обычный звук и чиптюн. -->
           <div style="margin-bottom: 20px;">
             <label data-i18n="musicStyle" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Music Style:</label>
-            <select id="musicStyleSelect" style="width: 100%; padding: 8px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;">
+            <select id="musicStyleSelect" style="width: 100%; padding: 8px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;">
               <option value="modern" data-i18n="musicStyleModern">Modern</option>
               <option value="chip" data-i18n="musicStyleChip">8-bit</option>
             </select>
             <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="musicStyleNote">* Same tunes, different instruments</div>
+          </div>
+
+          <div style="margin-bottom: 20px;">
+            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; gap: 10px; cursor: pointer; flex-wrap: wrap;">
+              <input type="checkbox" id="voiceEnabledCheckbox" style="width: 18px; height: 18px; margin-right: 2px; cursor: pointer;">
+              <span data-i18n="voiceEnabled">Character Voiceover</span>
+              <span data-i18n="experimentalBadge" style="font-family: var(--bbFontMono); font-size: calc(9px * var(--bbText, 1)); letter-spacing: 0.08em; padding: 2px 6px; border: 1px solid #f59e0b; color: #fbbf24; background: rgba(245,158,11,0.12); border-radius: 3px; text-transform: uppercase;">EXPERIMENTAL</span>
+            </label>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="voiceEnabledNote">* Experimental feature (off by default). Plays spoken dialogue for story cutscenes.</div>
+          </div>
+          <div id="voiceLangRow" style="margin-bottom: 20px; display: none;">
+            <label for="voiceLangSelect" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 6px;" data-i18n="voiceLanguage">Voice Language:</label>
+            <select id="voiceLangSelect" style="width: 100%; padding: 8px 10px; font-family: var(--bbFontMono); font-size: calc(12px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+              <option value="auto" data-i18n="voiceLangAuto">Auto (Russian for RU, English for others)</option>
+              <option value="ru" data-i18n="voiceLangRu">Russian</option>
+              <option value="en" data-i18n="voiceLangEn">English</option>
+            </select>
+            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="voiceLanguageNote">* Active voice language follows the game language by default (RU -&gt; Russian, others -&gt; English)</div>
           </div>
         </div>
 
         <!-- CONTROLS TAB -->
         <div class="setPanel" data-panel="controls" style="display:none;">
           <!-- Sub-tabs: PC keyboard vs Phone/Tablet touch -->
-          <div id="ctrlSubTabs" style="display: flex; gap: 8px; justify-content: center; margin-bottom: 18px;">
-            <button class="ctrlSubTab active" data-ctrlsub="pc" data-i18n="ctrlTabPC" style="padding: 7px 16px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;">⌨ PC</button>
-            <button class="ctrlSubTab" data-ctrlsub="touch" data-i18n="ctrlTabTouch" style="padding: 7px 16px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">📱 PHONE / TABLET</button>
+          <div id="ctrlSubTabs" style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px;">
+            <button class="ctrlSubTab active" data-ctrlsub="pc" data-ic="gamepad" data-i18n="ctrlTabPC" style="padding: 7px 14px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;">PC</button>
+            <button class="ctrlSubTab" data-ctrlsub="gamepad" data-ic="gamepad" data-i18n="ctrlTabGamepad" style="padding: 7px 14px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">GAMEPAD</button>
+            <button class="ctrlSubTab" data-ctrlsub="touch" data-ic="signal" data-i18n="ctrlTabTouch" style="padding: 7px 14px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #4af; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">PHONE / TABLET</button>
           </div>
 
           <!-- ===== PC (keyboard) ===== -->
           <div id="ctrlPcPanel">
-          <div style="margin-bottom: 24px;">
-            <h3 data-i18n="controlsP1" style="color: #0ff; font-size: calc(12px * var(--bbText, 1)); margin-bottom: 12px; text-shadow: 0 0 8px #0ff;">🎮 PLAYER 1 / SINGLE PLAYER</h3>
-            <div style="font-family: 'Share Tech Mono', monospace; font-size: calc(10px * var(--bbText, 1)); color: #aaa; line-height: 2.2;">
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+          <div style="margin-bottom: 12px;">
+            <h3 data-i18n="controlsP1" style="color: #0ff; font-size: calc(11px * var(--bbText, 1)); margin-bottom: 6px; text-shadow: 0 0 8px #0ff;">PLAYER 1 / SINGLE PLAYER</h3>
+            <div style="font-family: var(--bbFontMono); font-size: calc(10px * var(--bbText, 1)); color: #aaa; line-height: 1.65;">
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
                 <span data-i18n="ctrlMoveLeft" style="color: #4af;">Move Left:</span>
-                <button class="keyBtn" data-key="p1Left" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 1px solid #0ff; border-radius: 3px; cursor: pointer;">A</button>
+                <button class="keyBtn" data-key="p1Left" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 1px solid #0ff; border-radius: 3px; cursor: pointer;">A</button>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
                 <span data-i18n="ctrlMoveRight" style="color: #4af;">Move Right:</span>
-                <button class="keyBtn" data-key="p1Right" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 1px solid #0ff; border-radius: 3px; cursor: pointer;">D</button>
+                <button class="keyBtn" data-key="p1Right" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 1px solid #0ff; border-radius: 3px; cursor: pointer;">D</button>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
                 <span data-i18n="ctrlJump" style="color: #4af;">Jump:</span>
-                <button class="keyBtn" data-key="p1Jump" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 1px solid #0ff; border-radius: 3px; cursor: pointer;">SPACE</button>
+                <button class="keyBtn" data-key="p1Jump" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 1px solid #0ff; border-radius: 3px; cursor: pointer;">SPACE</button>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
                 <span data-i18n="ctrlShoot" style="color: #4af;">Shoot:</span>
-                <button class="keyBtn" data-key="p1Shoot" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 1px solid #0ff; border-radius: 3px; cursor: pointer;">Z</button>
+                <button class="keyBtn" data-key="p1Shoot" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 1px solid #0ff; border-radius: 3px; cursor: pointer;">Z</button>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+                <span data-i18n="ctrlGrab" style="color: #7ef6ff;">Ice Grab / Throw:</span>
+                <button class="keyBtn" data-key="p1Grab" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #7ef6ff; border: 1px solid #7ef6ff; border-radius: 3px; cursor: pointer;">E</button>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+                <span data-i18n="ctrlSpin" style="color: #ffd24a;">Spin Attack:</span>
+                <button class="keyBtn" data-key="p1Spin" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #ffd24a; border: 1px solid #ffd24a; border-radius: 3px; cursor: pointer;">C</button>
               </div>
             </div>
           </div>
 
-          <div style="margin-bottom: 24px;">
-            <h3 data-i18n="controlsP2" style="color: #f55; font-size: calc(12px * var(--bbText, 1)); margin-bottom: 12px; text-shadow: 0 0 8px #f55;">🎮 PLAYER 2 (2-Player Mode)</h3>
-            <div style="font-family: 'Share Tech Mono', monospace; font-size: calc(10px * var(--bbText, 1)); color: #aaa; line-height: 2.2;">
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+          <div style="margin-bottom: 12px;">
+            <h3 data-i18n="controlsP2" style="color: #f55; font-size: calc(11px * var(--bbText, 1)); margin-bottom: 6px; text-shadow: 0 0 8px #f55;">PLAYER 2 (2-Player Mode)</h3>
+            <div style="font-family: var(--bbFontMono); font-size: calc(10px * var(--bbText, 1)); color: #aaa; line-height: 1.65;">
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
                 <span data-i18n="ctrlMoveLeft" style="color: #4af;">Move Left:</span>
-                <button class="keyBtn" data-key="p2Left" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #f55; border: 1px solid #f55; border-radius: 3px; cursor: pointer;">←</button>
+                <button class="keyBtn" data-key="p2Left" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #f55; border: 1px solid #f55; border-radius: 3px; cursor: pointer;">LEFT</button>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
                 <span data-i18n="ctrlMoveRight" style="color: #4af;">Move Right:</span>
-                <button class="keyBtn" data-key="p2Right" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #f55; border: 1px solid #f55; border-radius: 3px; cursor: pointer;">→</button>
+                <button class="keyBtn" data-key="p2Right" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #f55; border: 1px solid #f55; border-radius: 3px; cursor: pointer;">RIGHT</button>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
                 <span data-i18n="ctrlJump" style="color: #4af;">Jump:</span>
-                <button class="keyBtn" data-key="p2Jump" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #f55; border: 1px solid #f55; border-radius: 3px; cursor: pointer;">↑</button>
+                <button class="keyBtn" data-key="p2Jump" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #f55; border: 1px solid #f55; border-radius: 3px; cursor: pointer;">UP</button>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
                 <span data-i18n="ctrlShoot" style="color: #4af;">Shoot:</span>
-                <button class="keyBtn" data-key="p2Shoot" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #f55; border: 1px solid #f55; border-radius: 3px; cursor: pointer;">.</button>
+                <button class="keyBtn" data-key="p2Shoot" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #f55; border: 1px solid #f55; border-radius: 3px; cursor: pointer;">.</button>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+                <span data-i18n="ctrlGrab" style="color: #7ef6ff;">Ice Grab / Throw:</span>
+                <button class="keyBtn" data-key="p2Grab" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #f55; border: 1px solid #f55; border-radius: 3px; cursor: pointer;">R-SHIFT</button>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
+                <span data-i18n="ctrlSpin" style="color: #ffd24a;">Spin Attack:</span>
+                <button class="keyBtn" data-key="p2Spin" style="min-width: 84px; padding: 4px 10px; font-family: var(--bbFontDisplay); font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #ffd24a; border: 1px solid #ffd24a; border-radius: 3px; cursor: pointer;">R-CTRL</button>
               </div>
             </div>
           </div>
 
-          <!-- Геймпад: номера кнопок лежат в controls.padJump / padShoot / padPause -->
-          <div id="ctrlPadSection" style="margin-bottom: 24px;">
-            <h3 data-i18n="ctrlPadTitle" style="color: #39ff14; font-size: calc(12px * var(--bbText, 1)); margin-bottom: 12px; text-shadow: 0 0 8px #39ff14;">🎮 GAMEPAD</h3>
-            <div style="font-family: 'Share Tech Mono', monospace; font-size: calc(10px * var(--bbText, 1)); color: #aaa; line-height: 2.2;">
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
-                <span data-i18n="ctrlPadFound" style="color: #4af;">Gamepads connected:</span>
-                <b id="padCount" style="color: #39ff14;">0</b>
-              </div>
-              <div id="padNone" data-i18n="ctrlPadNone" style="display: none; color: #ffb000; padding: 4px 0; line-height: 1.6;">No gamepad found — connect one and press any button</div>
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
-                <span data-i18n="ctrlJump" style="color: #4af;">Jump (Double Jump):</span>
-                <button class="padBtn" data-pad="padJump" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #39ff14; border: 1px solid #39ff14; border-radius: 3px; cursor: pointer;">—</button>
-              </div>
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
-                <span data-i18n="ctrlShoot" style="color: #4af;">Shoot (Blaster):</span>
-                <button class="padBtn" data-pad="padShoot" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #39ff14; border: 1px solid #39ff14; border-radius: 3px; cursor: pointer;">—</button>
-              </div>
-              <div style="display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #1a1a2a; align-items: center;">
-                <span data-i18n="ctrlPause" style="color: #4af;">Pause:</span>
-                <button class="padBtn" data-pad="padPause" style="min-width: 80px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: calc(8px * var(--bbText, 1)); background: #0a0a20; color: #39ff14; border: 1px solid #39ff14; border-radius: 3px; cursor: pointer;">—</button>
-              </div>
-            </div>
-            <div data-i18n="ctrlPadHint" style="margin-top: 10px; font-family: 'Share Tech Mono', monospace; font-size: calc(8px * var(--bbText, 1)); color: #39ff14; line-height: 1.8;">💡 Click an action, then press the new gamepad button (ESC cancels)</div>
-          </div>
-
-          <div style="padding: 12px; background: rgba(0, 255, 255, 0.05); border: 1px solid #0ff4; border-radius: 4px; margin-bottom: 12px;">
-            <div style="font-family: 'Share Tech Mono', monospace; font-size: calc(8px * var(--bbText, 1)); color: #0ff; line-height: 1.8;">
-              <div data-i18n="ctrlRebindHint">💡 Click a key, then press the new key to bind it (ESC cancels)</div>
-              <div data-i18n="ctrlNote1">💡 In 1-player mode, use either WASD or Arrow Keys</div>
-              <div data-i18n="ctrlNote2">💡 Stomp enemies by jumping on them from above</div>
+          <div style="padding: 8px 12px; background: rgba(0, 255, 255, 0.05); border: 1px solid #0ff4; border-radius: 4px; margin-bottom: 10px;">
+            <div style="font-family: var(--bbFontMono); font-size: calc(9px * var(--bbText, 1)); color: #7ef6ff; line-height: 1.55;">
+              <div data-i18n="ctrlRebindHint">Click a key, then press the new key to bind it (ESC cancels)</div>
+              <div data-i18n="ctrlNote1">In 1-player mode, use either WASD or Arrow Keys</div>
+              <div data-i18n="ctrlNote2">Stomp enemies by jumping on them from above</div>
+              <div data-i18n="ctrlNote3" style="color:#aef9ff;margin-top:2px;">Pick up and throw frozen ice blocks with E / F (P1) or R-SHIFT / J (P2) — or the Ice button on touch screens</div>
             </div>
           </div>
 
-          <button id="resetControlsBtn" data-i18n="ctrlReset" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #f80; border: 2px solid #f80; border-radius: 4px; cursor: pointer;">RESET TO DEFAULT</button>
+          <button id="resetControlsBtn" data-i18n="ctrlReset" style="width: 100%; padding: 9px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #f80; border: 2px solid #f80; border-radius: 4px; cursor: pointer;">RESET TO DEFAULT</button>
           </div><!-- /#ctrlPcPanel -->
 
           <!-- ===== PHONE / TABLET (touch) ===== -->
           <div id="ctrlTouchPanel" style="display:none;">
             <div style="margin-bottom: 20px;">
-              <h3 data-i18n="ctrlTouchTitle" style="color: #0ff; font-size: calc(12px * var(--bbText, 1)); margin-bottom: 12px; text-shadow: 0 0 8px #0ff;">📱 TOUCH CONTROLS</h3>
-              <label data-i18n="touchControls" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">📱 Touch Controls:</label>
-              <select id="touchControlsSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
-                <option value="auto" data-i18n="touchAuto">🤖 Auto (touch devices)</option>
-                <option value="on" data-i18n="touchOn">✔ Always On</option>
-                <option value="off" data-i18n="touchOff">✕ Off</option>
+              <h3 data-i18n="ctrlTouchTitle" style="color: #0ff; font-size: calc(12px * var(--bbText, 1)); margin-bottom: 12px; text-shadow: 0 0 8px #0ff;">TOUCH CONTROLS</h3>
+              <label data-i18n="touchControls" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Touch Controls:</label>
+              <select id="touchControlsSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+                <option value="auto" data-i18n="touchAuto">Auto (touch devices)</option>
+                <option value="on" data-i18n="touchOn">Always On</option>
+                <option value="off" data-i18n="touchOff">Off</option>
               </select>
             </div>
             <div style="margin-bottom: 20px;">
-              <label data-i18n="touchStyleLabel" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">🎮 Movement Style:</label>
-              <select id="touchStyleSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
-                <option value="arrows" data-i18n="touchStyleArrows">◀ ▶ Arrow Buttons</option>
-                <option value="joystick" data-i18n="touchStyleJoystick">🕹 Joystick (full + jump)</option>
-                <option value="joystickLR" data-i18n="touchStyleJoystickLR">🕹 Joystick (left/right only)</option>
+              <label data-i18n="touchStyleLabel" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Movement Style:</label>
+              <select id="touchStyleSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+                <option value="arrows" data-i18n="touchStyleArrows">Arrow Buttons</option>
+                <option value="joystick" data-i18n="touchStyleJoystick">Joystick (full + jump)</option>
+                <option value="joystickLR" data-i18n="touchStyleJoystickLR">Joystick (left/right only)</option>
               </select>
             </div>
             <div id="touchJoyModeRow" style="margin-bottom: 20px; display:none;">
-              <label data-i18n="touchJoyModeLabel" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">🕹 Joystick Position:</label>
-              <select id="touchJoyModeSelect" style="width: 100%; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
-                <option value="static" data-i18n="touchJoyStatic">📌 Static (fixed)</option>
-                <option value="floating" data-i18n="touchJoyFloating">🪶 Floating (follows finger)</option>
+              <label data-i18n="touchJoyModeLabel" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Joystick Position:</label>
+              <select id="touchJoyModeSelect" style="width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+                <option value="static" data-i18n="touchJoyStatic">Static (fixed)</option>
+                <option value="floating" data-i18n="touchJoyFloating">Floating (follows finger)</option>
               </select>
             </div>
             <div style="margin-bottom: 20px;">
-              <label data-i18n="touchSizeLabel" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">📏 Button Size:</label>
+              <label data-i18n="touchSizeLabel" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Button Size:</label>
               <input type="range" id="touchSizeSlider" min="60" max="200" step="5" value="100" style="width: 100%; cursor: pointer;">
               <div style="text-align: center; color: #fff; font-size: calc(10px * var(--bbText, 1)); margin-top: 3px;"><span id="touchSizeVal">100</span>%</div>
             </div>
             <div style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
-              <button id="customizeLayoutBtn" data-i18n="ctrlCustomizeLayout" style="flex: 1; min-width: 150px; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;">✥ ARRANGE BUTTONS</button>
-              <button id="resetLayoutBtn" data-i18n="ctrlResetLayout" style="flex: 1; min-width: 150px; padding: 10px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #f80; border: 2px solid #f80; border-radius: 4px; cursor: pointer;">↺ RESET LAYOUT</button>
+              <button id="customizeLayoutBtn" data-i18n="ctrlCustomizeLayout" style="flex: 1; min-width: 150px; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;">ARRANGE BUTTONS</button>
+              <button id="resetLayoutBtn" data-i18n="ctrlResetLayout" style="flex: 1; min-width: 150px; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #f80; border: 2px solid #f80; border-radius: 4px; cursor: pointer;">RESET LAYOUT</button>
             </div>
             <div style="padding: 12px; background: rgba(0, 255, 255, 0.05); border: 1px solid #0ff4; border-radius: 4px;">
-              <div style="font-family: 'Share Tech Mono', monospace; font-size: calc(8px * var(--bbText, 1)); color: #0ff; line-height: 1.8;">
-                <div data-i18n="touchNote1">💡 On-screen gamepad: ◀ ▶ move, JUMP &amp; FIRE on the right.</div>
-                <div data-i18n="touchNote2">💡 "Auto" shows it only on touch devices; the game stays hidden on desktop.</div>
-                <div data-i18n="touchNote3">💡 Joystick: drag the stick left/right to move, push up to jump.</div>
+              <div style="font-family: var(--bbFontMono); font-size: calc(8px * var(--bbText, 1)); color: #0ff; line-height: 1.8;">
+                <div data-i18n="touchNote1">On-screen gamepad: Left / Right move, JUMP &amp; FIRE on the right.</div>
+                <div data-i18n="touchNote2">"Auto" shows it only on touch devices; the game stays hidden on desktop.</div>
+                <div data-i18n="touchNote3">Joystick: drag the stick left/right to move, push up to jump.</div>
+              </div>
+            </div>
+          </div>
+          <!-- ===== GAMEPAD (Xbox / DualSense / Switch / Generic) ===== -->
+          <div id="ctrlGamepadPanel" style="display:none;">
+            <div class="gp-status-card">
+              <div class="gp-status-row">
+                <span data-i18n="gpDevicesTitle" style="color: #4af; font-size: calc(10px * var(--bbText, 1));">CONNECTED CONTROLLERS</span>
+                <span id="gpStatusBadge" class="gp-badge" data-i18n="gpNotConnected">NOT CONNECTED</span>
+              </div>
+              <div id="gpDeviceName" style="margin-top: 6px; font-family: var(--bbFontMono); font-size: calc(9.5px * var(--bbText, 1)); color: #94a3b8; word-break: break-word;">—</div>
+              <div id="gpDevicesList" class="gp-devices-list"></div>
+            </div>
+
+            <div class="gp-bind-section">
+              <div class="gp-bind-head">
+                <span data-i18n="gpBindingsTitle" style="color: #4af; font-size: calc(10px * var(--bbText, 1));">BUTTON MAPPING</span>
+                <button type="button" id="gpResetBindingsBtn" class="gp-mini-btn" data-i18n="gpResetBindings">RESET BUTTONS</button>
+              </div>
+              <div id="gpBindGrid" class="gp-bind-grid"></div>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+              <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
+                <input type="checkbox" id="gpEnabledCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+                <span data-i18n="gpEnabled">Enable Gamepad Support</span>
+              </label>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+              <label for="gpDeadzoneSlider" data-i18n="gpDeadzone" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 6px;">Stick Deadzone:</label>
+              <input type="range" id="gpDeadzoneSlider" min="5" max="45" step="1" value="18" style="width: 100%; cursor: pointer;">
+              <div style="text-align: center; color: #fff; font-size: calc(10px * var(--bbText, 1)); margin-top: 3px;"><span id="gpDeadzoneVal">18</span>%</div>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+              <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
+                <input type="checkbox" id="gpVibCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+                <span data-i18n="gpVibration">Controller Vibration</span>
+              </label>
+            </div>
+
+            <div id="gpVibStrengthRow" style="margin-bottom: 14px;">
+              <label for="gpVibStrengthSlider" data-i18n="gpVibStrength" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 6px;">Vibration Strength:</label>
+              <input type="range" id="gpVibStrengthSlider" min="20" max="150" step="5" value="100" style="width: 100%; cursor: pointer;">
+              <div style="text-align: center; color: #fff; font-size: calc(10px * var(--bbText, 1)); margin-top: 3px;"><span id="gpVibStrengthVal">100</span>%</div>
+            </div>
+
+            <button type="button" id="gpTestVibBtn" data-i18n="gpTestVib" style="width: 100%; padding: 9px; margin-bottom: 12px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;">TEST VIBRATION</button>
+
+            <div style="padding: 10px 12px; background: rgba(0, 255, 255, 0.05); border: 1px solid #0ff4; border-radius: 4px;">
+              <div style="font-family: var(--bbFontMono); font-size: calc(9px * var(--bbText, 1)); color: #7ef6ff; line-height: 1.6;">
+                <div data-i18n="gpHint1">Works automatically with Xbox, PlayStation (DualSense / DualShock) and Switch controllers.</div>
+                <div data-i18n="gpHint2">Press any button on your controller to wake it up. A second controller controls Player 2.</div>
+                <div data-i18n="gpMapToolbar">Select: UI / Map</div>
+                <div data-i18n="gpRightStickScroll">Right stick scrolls lists and panels.</div>
               </div>
             </div>
           </div>
@@ -1422,29 +628,27 @@
 
         <!-- GENERAL TAB -->
         <div class="setPanel" data-panel="general" style="display:none;">
-          <!-- Режим прохождения стоит здесь, а не в «эффектах»: это правило игры,
-               а не настройка картинки. -->
-          <div style="margin-bottom: 20px;">
-            <label data-i18n="gameMode" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 6px;">Game Mode:</label>
-            <select id="gameModeSelect" style="width: 100%; padding: 10px; background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; font-family: 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); cursor: pointer;">
-              <option value="normal" data-i18n="gameModeNormal">Normal</option>
-              <option value="easy" data-i18n="gameModeEasy">Relaxed</option>
-            </select>
-            <div style="margin-top: 6px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="gameModeNote">* Relaxed keeps your checkpoint even after losing all lives</div>
-          </div>
           <div style="margin-bottom: 20px;">
             <label data-i18n="lang" style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: block; margin-bottom: 8px;">Language:</label>
-            <select id="languageSelect" style="width: 100%; padding: 10px; font-family: 'Twemoji Country Flags', 'Press Start 2P', monospace; font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
-              <!-- options are populated dynamically from the localisation/ folder -->
+            <select id="languageSelect" style="display: none; width: 100%; padding: 10px; font-family: var(--bbFontDisplay); font-size: calc(10px * var(--bbText, 1)); background: #0a0a20; color: #fff; border: 2px solid #4af; border-radius: 4px; cursor: pointer;">
+              <!-- kept in sync for compatibility; visible picker below renders Twemoji Country Flags + multi-script fonts -->
             </select>
+            <div id="langPicker" class="bb-lang-picker">
+              <button type="button" id="langPickerBtn" class="bb-lang-btn" data-no-auto-icon="1" aria-haspopup="listbox" aria-expanded="false">
+                <span class="bb-lang-btn-main">
+                  <span id="langPickerFlag" class="bb-flag"></span>
+                  <span id="langPickerName" class="bb-lang-btn-name">English</span>
+                </span>
+                <span class="bb-lang-caret" aria-hidden="true">&#9662;</span>
+              </button>
+              <div id="langPickerMenu" class="bb-lang-menu" role="listbox"></div>
+            </div>
           </div>
-          <div style="margin-bottom: 20px;">
-            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
-              <input type="checkbox" id="cutscenesCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
-              <span data-i18n="showDialogues">Story Dialogues</span>
-            </label>
-            <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="showDialoguesNote">* Turn off to skip all story cutscenes</div>
-          </div>
+
+          <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 20px;">
+            <input type="checkbox" id="autoSaveCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+            <span data-i18n="autoSave">Auto-Save Progress</span>
+          </label>
 
           <!-- Уведомления. Разрешение у системы можно спросить ТОЛЬКО по
                действию игрока — само по себе оно не появится, и раньше игра
@@ -1457,983 +661,25 @@
             </label>
             <div style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="notifyNote">* Friend invites and studio news. They arrive while the game is open.</div>
             <div style="margin-top: 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-              <button id="notifyAllowBtn" style="padding: 8px 14px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;" data-i18n="notifyAllow">ALLOW</button>
-              <button id="notifyTestBtn" style="padding: 8px 14px; font-family: 'Press Start 2P', monospace; font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #8cf; border: 2px solid #48c; border-radius: 4px; cursor: pointer;" data-i18n="notifyTest">TEST</button>
-              <span id="notifyState" style="color: #8cf; font-family: 'Share Tech Mono', monospace; font-size: calc(10px * var(--bbText, 1));"></span>
+              <button id="notifyAllowBtn" style="padding: 8px 14px; font-family: var(--bbFontDisplay); font-size: calc(9px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer;" data-i18n="notifyAllow">ALLOW</button>
+              <span id="notifyState" style="color: #8cf; font-family: var(--bbFontMono); font-size: calc(10px * var(--bbText, 1));"></span>
             </div>
           </div>
-          <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer; margin-bottom: 16px;">
-            <input type="checkbox" id="autoSaveCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
-            <span data-i18n="autoSave">Auto-Save Progress</span>
-          </label>
+
+          <div style="margin-bottom: 16px;">
+            <label style="color: #4af; font-size: calc(11px * var(--bbText, 1)); display: flex; align-items: center; cursor: pointer;">
+              <input type="checkbox" id="debugModeCheckbox" style="width: 18px; height: 18px; margin-right: 12px; cursor: pointer;">
+              <span data-i18n="debugMode">Debug Mode</span>
+            </label>
+            <div id="debugModeNote" style="margin-top: 5px; color: #888; font-size: calc(8px * var(--bbText, 1));" data-i18n="debugModeNote">* Off by default. Developer tools activate only for verified admin, developer, or tester accounts.</div>
+          </div>
         </div>
 
         </div><!-- /scrollable area -->
 
         <div style="display: flex; gap: 15px; justify-content: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid #4af4;">
-          <button id="saveSettingsBtn" data-i18n="save" style="padding: 12px 24px; font-family: 'Press Start 2P', monospace; font-size: calc(11px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer; transition: all 0.2s;">SAVE</button>
-          <button id="cancelSettingsBtn" data-i18n="cancel" style="padding: 12px 24px; font-family: 'Press Start 2P', monospace; font-size: calc(11px * var(--bbText, 1)); background: #0a0a20; color: #f44; border: 2px solid #f44; border-radius: 4px; cursor: pointer; transition: all 0.2s;">CANCEL</button>
+          <button id="saveSettingsBtn" data-i18n="save" style="padding: 12px 24px; font-family: var(--bbFontDisplay); font-size: calc(11px * var(--bbText, 1)); background: #0a0a20; color: #0ff; border: 2px solid #0ff; border-radius: 4px; cursor: pointer; transition: all 0.2s;">SAVE</button>
+          <button id="cancelSettingsBtn" data-i18n="cancel" style="padding: 12px 24px; font-family: var(--bbFontDisplay); font-size: calc(11px * var(--bbText, 1)); background: #0a0a20; color: #f44; border: 2px solid #f44; border-radius: 4px; cursor: pointer; transition: all 0.2s;">CANCEL</button>
         </div>
       </div>
-    `;
-
-    // Attach to <body>, NOT #stage: on mobile #stage carries a transform:scale()
-    // that fits the game canvas to the screen, and any fixed overlay nested inside
-    // it would be shrunk into that same letterbox. At body level the overlay fills
-    // the real viewport and its own responsive inner box (max-height/scroll) fits.
-    document.body.appendChild(overlay);
-
-    // Tab switching logic
-    overlay.querySelectorAll('.setTab').forEach(tab => {
-      tab.onclick = function() {
-        const target = this.getAttribute('data-tab');
-        overlay.querySelectorAll('.setTab').forEach(t => {
-          const isActive = t.getAttribute('data-tab') === target;
-          t.classList.toggle('active', isActive);
-          t.style.color = isActive ? '#0ff' : '#4af';
-          t.style.borderColor = isActive ? '#0ff' : '#4af';
-        });
-        overlay.querySelectorAll('.setPanel').forEach(p => {
-          p.style.display = (p.getAttribute('data-panel') === target) ? 'block' : 'none';
-        });
-        if (window.SFX && window.SFX.menu) window.SFX.menu();
-      };
-    });
-
-    // Sub-tab switching inside CONTROLS: PC (keyboard) vs Phone/Tablet (touch).
-    overlay.querySelectorAll('.ctrlSubTab').forEach(sub => {
-      sub.onclick = function() {
-        const target = this.getAttribute('data-ctrlsub');
-        overlay.querySelectorAll('.ctrlSubTab').forEach(t => {
-          const isActive = t.getAttribute('data-ctrlsub') === target;
-          t.classList.toggle('active', isActive);
-          t.style.color = isActive ? '#0ff' : '#4af';
-          t.style.borderColor = isActive ? '#0ff' : '#4af';
-        });
-        const pc = document.getElementById('ctrlPcPanel');
-        const tc = document.getElementById('ctrlTouchPanel');
-        if (pc) pc.style.display = (target === 'pc') ? 'block' : 'none';
-        if (tc) tc.style.display = (target === 'touch') ? 'block' : 'none';
-        if (window.SFX && window.SFX.menu) window.SFX.menu();
-      };
-    });
-
-    // Which Display-tab controls make sense on this device. A phone or tablet
-    // has no window to resize, so "Window Resolution" and "Game Scale" are
-    // replaced by "Game Magnification" — the control that actually addresses
-    // "the game is tiny on my screen".
-    function _syncDisplayRows() {
-      const isTouch = wantsTouchUI();
-      const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
-      show('mobileZoomRow', isTouch);
-      show('windowResRow', !isTouch);
-      show('gameScaleRow', !isTouch);
-      if (!isTouch) return;
-      const sel = document.getElementById('mobileZoomSelect');
-      const div = document.getElementById('zoomCustomDiv');
-      const inp = document.getElementById('zoomCustomInput');
-      if (!sel) return;
-      const v = window.gameSettings.mobileZoom;
-      const presets = ['0', '1', '1.25', '1.5', '1.75', '2'];
-      const asStr = (v === 0 || v == null) ? '0' : String(+v);
-      if (presets.indexOf(asStr) >= 0) {
-        sel.value = asStr;
-        if (div) div.style.display = 'none';
-      } else {
-        sel.value = 'custom';
-        if (div) div.style.display = 'block';
-        if (inp) inp.value = asStr;
-      }
-      sel.onchange = () => {
-        if (div) div.style.display = sel.value === 'custom' ? 'block' : 'none';
-        if (sel.value === 'custom' && inp && !inp.value) inp.value = '1.5';
-      };
-    }
-    // Must run on every open, not just when the panel is built: the player can
-    // switch Touch Controls to "always on" mid-session, and the panel is only
-    // constructed once.
-    window._syncDisplayRows = _syncDisplayRows;
-
-    // Load current settings into form
-    const resSelect = document.getElementById('resolutionSelect');
-    const scaleSelect = document.getElementById('scaleSelect');
-    const fpsCheck = document.getElementById('fpsCheckbox');
-    const fpsLimitSelect = document.getElementById('fpsLimitSelect');
-    const customResDiv = document.getElementById('customResDiv');
-    const customWidth = document.getElementById('customWidth');
-    const customHeight = document.getElementById('customHeight');
-
-    resSelect.value = window.gameSettings.resolution;
-    scaleSelect.value = window.gameSettings.gameScale.toString();
-
-    // Размеры текста и интерфейса применяются прямо во время перетаскивания —
-    // иначе выбирать «читаемо/нечитаемо» пришлось бы вслепую. Отмена
-    // возвращает сохранённые значения (см. обработчик cancelSettingsBtn).
-    //
-    // При включённом «подстроить под экран» ползунок показывает вычисленное
-    // значение и не редактируется: иначе игрок двигал бы его, а размер не
-    // менялся — самый обидный вид неработающей настройки.
-    const textSizeSlider = document.getElementById('textSizeSlider');
-    const textSizeVal = document.getElementById('textSizeVal');
-    const textAutoCheck = document.getElementById('textAutoCheckbox');
-    const uiSizeSlider = document.getElementById('uiSizeSlider');
-    const uiSizeVal = document.getElementById('uiSizeVal');
-    const uiAutoCheck = document.getElementById('uiAutoCheckbox');
-
-    function paintScaleRow(slider, valEl, autoEl, value, auto) {
-      if (!slider) return;
-      const pct = Math.round(value * 100);
-      slider.value = pct;
-      slider.disabled = !!auto;
-      slider.style.opacity = auto ? '0.45' : '1';
-      slider.style.cursor = auto ? 'default' : 'pointer';
-      if (valEl) valEl.textContent = pct;
-      if (autoEl) autoEl.checked = !!auto;
-    }
-    function syncScaleRows() {
-      const s = window.gameSettings;
-      paintScaleRow(textSizeSlider, textSizeVal, textAutoCheck,
-        effectiveTextScale(), s.textScaleAuto !== false);
-      paintScaleRow(uiSizeSlider, uiSizeVal, uiAutoCheck,
-        effectiveUiScale(), s.uiScaleAuto !== false);
-    }
-    window._syncScaleRows = syncScaleRows;
-    syncScaleRows();
-
-    if (textSizeSlider) {
-      textSizeSlider.oninput = function () {
-        if (textSizeVal) textSizeVal.textContent = this.value;
-        applyTextScale((parseInt(this.value, 10) || 100) / 100);
-      };
-    }
-    if (uiSizeSlider) {
-      uiSizeSlider.oninput = function () {
-        if (uiSizeVal) uiSizeVal.textContent = this.value;
-        applyUiScale((parseInt(this.value, 10) || 100) / 100);
-      };
-    }
-    // Галочки применяются сразу: игрок видит, что даёт «под экран», не выходя
-    // из панели. Ручное значение при этом не теряется — оно вернётся, если
-    // галочку снять.
-    if (textAutoCheck) {
-      textAutoCheck.onchange = function () {
-        window.gameSettings.textScaleAuto = this.checked;
-        applyTextScale(effectiveTextScale());
-        syncScaleRows();
-      };
-    }
-    if (uiAutoCheck) {
-      uiAutoCheck.onchange = function () {
-        window.gameSettings.uiScaleAuto = this.checked;
-        applyUiScale(effectiveUiScale());
-        syncScaleRows();
-      };
-    }
-
-    // Display tab: phones/tablets get magnification, desktops get window size.
-    // Window resolution and Game Scale both act on a window, so on a device that
-    // has none they are dead controls — hidden rather than left to confuse.
-    _syncDisplayRows();
-    fpsCheck.checked = window.gameSettings.showFPS;
-    const vsyncCheck = document.getElementById('vsyncCheckbox');
-    if (vsyncCheck) vsyncCheck.checked = window.gameSettings.vsync !== false;
-    // FPS limit: if the saved value isn't one of the presets, treat it as Custom.
-    const fpsCustomDiv = document.getElementById('fpsCustomDiv');
-    const fpsCustomInput = document.getElementById('fpsCustomInput');
-    const fpsVal = window.gameSettings.fpsLimit;
-    const fpsPresets = ['0', '30', '60', '90', '120', '144'];
-    if (fpsVal === 'auto') {
-      fpsLimitSelect.value = 'auto';
-      if (fpsCustomDiv) fpsCustomDiv.style.display = 'none';
-    } else if (fpsPresets.includes(String(fpsVal))) {
-      fpsLimitSelect.value = String(fpsVal);
-      if (fpsCustomDiv) fpsCustomDiv.style.display = 'none';
-    } else {
-      fpsLimitSelect.value = 'custom';
-      if (fpsCustomInput) fpsCustomInput.value = fpsVal;
-      if (fpsCustomDiv) fpsCustomDiv.style.display = 'flex';
-    }
-    if (fpsLimitSelect) fpsLimitSelect.onchange = function () {
-      if (fpsCustomDiv) fpsCustomDiv.style.display = (this.value === 'custom') ? 'flex' : 'none';
-    };
-    const graphicsSelect = document.getElementById('graphicsSelect');
-    const windowModeSelect = document.getElementById('windowModeSelect');
-    const mapEnvSelect = document.getElementById('mapEnvSelect');
-
-    // ── Per-parameter graphics sliders ──────────────────────────────────────
-    // Each row maps a gfx key to its slider; UI value is a percentage that maps
-    // to the multiplier (value/100). renderScale uses 100–300% → 1.0–3.0×.
-    const GFX_ROWS = [
-      { key:'renderScale', slider:'gfxRenderScaleSlider', val:'gfxRenderScaleVal' },
-      { key:'glow',        slider:'gfxGlowSlider',        val:'gfxGlowVal' },
-      { key:'particleMul', slider:'gfxParticleMulSlider', val:'gfxParticleMulVal' },
-      { key:'bgDetail',    slider:'gfxBgDetailSlider',    val:'gfxBgDetailVal' },
-      { key:'trails',      slider:'gfxTrailsSlider',      val:'gfxTrailsVal' },
-      { key:'bossFx',      slider:'gfxBossFxSlider',      val:'gfxBossFxVal' },
-      { key:'decorMul',    slider:'gfxDecorMulSlider',    val:'gfxDecorMulVal' },
-    ];
-    const gfxNow = Object.assign({}, (window.GFX_TIERS && window.GFX_TIERS.high) || {}, window.gameSettings.gfx || {});
-    function gfxFillSlidersFrom(obj) {
-      GFX_ROWS.forEach(r => {
-        const sl = document.getElementById(r.slider), vl = document.getElementById(r.val);
-        if (!sl) return;
-        const pct = Math.round(((obj[r.key] != null ? obj[r.key] : 1)) * 100);
-        sl.value = pct; if (vl) vl.textContent = pct;
-      });
-    }
-    gfxFillSlidersFrom(gfxNow);
-    GFX_ROWS.forEach(r => {
-      const sl = document.getElementById(r.slider), vl = document.getElementById(r.val);
-      if (!sl) return;
-      sl.oninput = function () {
-        if (vl) vl.textContent = this.value;
-        // Hand-tuning any slider switches the preset selector to "Custom".
-        if (graphicsSelect) graphicsSelect.value = 'custom';
-      };
-    });
-    if (graphicsSelect) {
-      const gq = window.gameSettings.graphicsQuality;
-      graphicsSelect.value = (gq && (gq === 'custom' || (window.GFX_TIERS && window.GFX_TIERS[gq]))) ? gq : 'custom';
-      // Selecting a preset just pre-fills the sliders (templates).
-      graphicsSelect.onchange = function () {
-        const tiers = window.GFX_TIERS || {};
-        if (this.value !== 'custom' && tiers[this.value]) gfxFillSlidersFrom(tiers[this.value]);
-      };
-    }
-    const gameModeSelect = document.getElementById('gameModeSelect');
-    if (gameModeSelect) gameModeSelect.value = window.gameSettings.gameMode || 'normal';
-    const prismFxSelect = document.getElementById('prismFxSelect');
-    if (prismFxSelect) prismFxSelect.value = window.gameSettings.prismFx || 'auto';
-
-    /* ── Уведомления ──────────────────────────────────────────────────────
-       Здесь два разных «да»: разрешение системы и желание игрока. Галочка —
-       про желание, кнопка — про разрешение. Показываем оба состояния честно:
-       если система запретила, галочка ничего не изменит, и врать об этом
-       нельзя. */
-    const notifyCheck = document.getElementById('notifyCheckbox');
-    const notifyBtn = document.getElementById('notifyAllowBtn');
-    const notifyTestBtn = document.getElementById('notifyTestBtn');
-    const notifyState = document.getElementById('notifyState');
-
-    // Состояние спрашиваем у Notify, а не у Notification напрямую: в .exe и в
-    // .apk уведомления идут мимо веб-API, и его ответ там ничего не значит.
-    function notifyPermission() {
-      if (window.Notify && window.Notify.permission) return window.Notify.permission();
-      if (typeof Notification === 'undefined') return 'unsupported';
-      return Notification.permission;   // 'granted' | 'denied' | 'default'
-    }
-    function syncNotifyRow() {
-      if (!notifyCheck) return;
-      const perm = notifyPermission();
-      notifyCheck.checked = window.gameSettings.notifications !== false;
-      if (notifyState) {
-        notifyState.textContent =
-          perm === 'granted' ? T('notifyOn') :
-          perm === 'denied' ? T('notifyBlocked') :
-          perm === 'unsupported' ? T('notifyBlocked') : '';
-      }
-      // Просить разрешение имеет смысл ровно один раз — когда его ещё не дали
-      // и не запретили. В остальных случаях кнопка только мешала бы.
-      if (notifyBtn) notifyBtn.style.display = (perm === 'default') ? '' : 'none';
-      // Кнопка проверки видна всегда. Пока её не было, «работает ли канал»
-      // нельзя было выяснить вообще никак: тишина от исправной игры выглядит
-      // ровно как тишина от сломанной.
-      if (notifyTestBtn) notifyTestBtn.style.display = '';
-    }
-    window._syncNotifyRow = syncNotifyRow;
-    syncNotifyRow();
-
-    if (notifyCheck) {
-      notifyCheck.onchange = function () {
-        window.gameSettings.notifications = this.checked;
-        // Включили, а разрешения ещё нет — спрашиваем сразу: это и есть то
-        // действие игрока, без которого система молчит.
-        if (this.checked && notifyPermission() === 'default' && window.Notify) {
-          window.Notify.ask().then(syncNotifyRow);
-        } else syncNotifyRow();
-      };
-    }
-    if (notifyBtn) {
-      notifyBtn.onclick = function () {
-        if (!window.Notify) return;
-        window.Notify.ask().then(() => {
-          syncNotifyRow();
-          // Показываем, что канал живой: иначе «разрешил и ничего не понял».
-          if (window.Notify.test) window.Notify.test();
-        });
-      };
-    }
-    if (notifyTestBtn) {
-      notifyTestBtn.onclick = function () {
-        if (!window.Notify) return;
-        // Не спросили разрешение — сначала спросим: иначе проверка на Android и
-        // в браузере всегда упиралась бы во всплывашку внутри игры.
-        if (notifyPermission() === 'default') {
-          window.Notify.ask().then(() => { syncNotifyRow(); window.Notify.test(); });
-        } else {
-          window.Notify.test();
-        }
-      };
-    }
-    if (windowModeSelect) windowModeSelect.value = window.gameSettings.windowMode || 'windowed';
-    if (mapEnvSelect) mapEnvSelect.value = window.gameSettings.mapEnvironment || 'themed';
-    const bossCamCheckbox = document.getElementById('bossCamCheckbox');
-    if (bossCamCheckbox) bossCamCheckbox.checked = !!window.gameSettings.bossAutoScrollCamera;
-    const enemyFxCheckbox = document.getElementById('enemyFxCheckbox');
-    if (enemyFxCheckbox) enemyFxCheckbox.checked = window.gameSettings.enemyEffects !== 'off';
-
-    // Audio sliders
-    const masterVolumeSlider = document.getElementById('masterVolumeSlider');
-    const masterVolumeVal = document.getElementById('masterVolumeVal');
-    const musicVolumeSlider = document.getElementById('musicVolumeSlider');
-    const musicVolumeVal = document.getElementById('musicVolumeVal');
-    const sfxVolumeSlider = document.getElementById('sfxVolumeSlider');
-    const sfxVolumeVal = document.getElementById('sfxVolumeVal');
-    if (masterVolumeSlider) {
-      masterVolumeSlider.value = window.gameSettings.masterVolume ?? 100;
-      masterVolumeVal.textContent = masterVolumeSlider.value;
-      masterVolumeSlider.oninput = function() { masterVolumeVal.textContent = this.value; };
-    }
-    if (musicVolumeSlider) {
-      musicVolumeSlider.value = window.gameSettings.musicVolume ?? 100;
-      musicVolumeVal.textContent = musicVolumeSlider.value;
-      musicVolumeSlider.oninput = function() { musicVolumeVal.textContent = this.value; };
-    }
-    if (sfxVolumeSlider) {
-      sfxVolumeSlider.value = window.gameSettings.sfxVolume ?? 100;
-      sfxVolumeVal.textContent = sfxVolumeSlider.value;
-      sfxVolumeSlider.oninput = function() { sfxVolumeVal.textContent = this.value; };
-    }
-    // Стиль музыки применяем сразу по выбору, а не по «Сохранить»: иначе
-    // сравнить два варианта на слух невозможно.
-    // Оба стиля включаются мгновенно: обычный лежит в сборке готовыми mp3,
-    // восьмибитный играет живой синтез. Строки «загружается»/«нет сети» здесь
-    // больше нет — качать нечего.
-    const musicStyleSelect = document.getElementById('musicStyleSelect');
-    if (musicStyleSelect) {
-      musicStyleSelect.value = window.gameSettings.musicStyle === 'chip' ? 'chip' : 'modern';
-      musicStyleSelect.onchange = function () {
-        window.gameSettings.musicStyle = this.value;
-        if (window.AudioFiles && window.AudioFiles.reloadStyle) window.AudioFiles.reloadStyle();
-      };
-    }
-
-    // Gameplay checkboxes
-    const screenShakeCheck = document.getElementById('screenShakeCheckbox');
-    const hitStopCheck = document.getElementById('hitStopCheckbox');
-    if (hitStopCheck) hitStopCheck.checked = window.gameSettings.hitStop !== false;
-    const winScreenCheck = document.getElementById('winScreenCheckbox');
-    const gameOverScreenCheck = document.getElementById('gameOverScreenCheckbox');
-    if (winScreenCheck) winScreenCheck.checked = window.gameSettings.showWinScreen !== false;
-    if (gameOverScreenCheck) gameOverScreenCheck.checked = window.gameSettings.showGameOverScreen !== false;
-    const ghostSelect = document.getElementById('ghostSelect');
-    if (ghostSelect) ghostSelect.value = window.gameSettings.ghost || 'off';
-    const particlesCheck = document.getElementById('particlesCheckbox');
-    const autoSaveCheck = document.getElementById('autoSaveCheckbox');
-    const combatTextCheck = document.getElementById('combatTextCheckbox');
-    const showHintsCheck = document.getElementById('showHintsCheckbox');
-    const cutscenesCheck = document.getElementById('cutscenesCheckbox');
-    if (screenShakeCheck) screenShakeCheck.checked = window.gameSettings.screenShake !== false;
-    if (particlesCheck) particlesCheck.checked = window.gameSettings.particles !== false;
-    if (autoSaveCheck) autoSaveCheck.checked = window.gameSettings.autoSave !== false;
-    if (combatTextCheck) combatTextCheck.checked = window.gameSettings.combatText !== false;
-    if (showHintsCheck) showHintsCheck.checked = window.gameSettings.showHints !== false;
-    if (cutscenesCheck) cutscenesCheck.checked = window.gameSettings.cutscenes !== false;
-    // Adaptive quality: the checkbox shows the EFFECTIVE state (so 'auto' renders
-    // as ticked on weak/touch devices). Toggling it locks an explicit on/off.
-    const adaptiveCheck = document.getElementById('adaptiveQualityCheckbox');
-    if (adaptiveCheck) adaptiveCheck.checked = adaptiveEnabled();
-
-    // Touch controls mode (auto / on / off)
-    const touchControlsSel = document.getElementById('touchControlsSelect');
-    if (touchControlsSel) touchControlsSel.value = window.gameSettings.touchControls || 'auto';
-
-    // Touch movement style (arrows / joystick / joystickLR)
-    const touchStyleSel = document.getElementById('touchStyleSelect');
-    if (touchStyleSel) touchStyleSel.value = window.gameSettings.touchStyle || 'arrows';
-
-    // Joystick position mode (static / floating) — only relevant for a joystick.
-    const touchJoyModeSel = document.getElementById('touchJoyModeSelect');
-    const touchJoyModeRow = document.getElementById('touchJoyModeRow');
-    if (touchJoyModeSel) touchJoyModeSel.value = window.gameSettings.touchJoyFloat ? 'floating' : 'static';
-    const syncJoyModeRow = () => {
-      const isJoy = touchStyleSel && (touchStyleSel.value === 'joystick' || touchStyleSel.value === 'joystickLR');
-      if (touchJoyModeRow) touchJoyModeRow.style.display = isJoy ? '' : 'none';
-    };
-    syncJoyModeRow();
-    if (touchStyleSel) touchStyleSel.addEventListener('change', syncJoyModeRow);
-
-    // Touch button size (60–200%)
-    const touchSizeSlider = document.getElementById('touchSizeSlider');
-    const touchSizeVal = document.getElementById('touchSizeVal');
-    if (touchSizeSlider) {
-      const pct = Math.round(((window.gameSettings.touchScale ?? 1) * 100));
-      touchSizeSlider.value = Math.max(60, Math.min(pct, 200));
-      if (touchSizeVal) touchSizeVal.textContent = touchSizeSlider.value;
-      touchSizeSlider.oninput = function () {
-        if (touchSizeVal) touchSizeVal.textContent = this.value;
-      };
-    }
-
-    // Shake intensity slider
-    const shakeIntensitySlider = document.getElementById('shakeIntensitySlider');
-    const shakeIntensityVal = document.getElementById('shakeIntensityVal');
-    if (shakeIntensitySlider) {
-      const si = (typeof window.gameSettings.shakeIntensity === 'number') ? window.gameSettings.shakeIntensity : 100;
-      shakeIntensitySlider.value = si;
-      shakeIntensityVal.textContent = si;
-      shakeIntensitySlider.oninput = function() { shakeIntensityVal.textContent = this.value; };
-    }
-
-    // ── Controls: key rebinding ───────────────────────────────────────────
-    // Edits go to a pending copy; they are only committed to gameSettings on Save
-    // (so Cancel discards them). `_syncControlsForm` resets the pending copy each
-    // time the panel opens.
-    let pendingControls = { ...defaultSettings.controls, ...(window.gameSettings.controls || {}) };
-    let listeningBtn = null;
-    let activeOnKey = null; // the pending capture-phase keydown listener, if any
-    const keyButtons = overlay.querySelectorAll('.keyBtn');
-
-    function refreshKeyLabels() {
-      keyButtons.forEach(btn => {
-        if (btn === listeningBtn) return;
-        btn.textContent = keyLabel(pendingControls[btn.getAttribute('data-key')]);
-      });
-    }
-    function stopListening() {
-      if (activeOnKey) { document.removeEventListener('keydown', activeOnKey, true); activeOnKey = null; }
-      if (listeningBtn) listeningBtn.style.boxShadow = 'none';
-      listeningBtn = null;
-      refreshKeyLabels();
-    }
-
-    keyButtons.forEach(btn => {
-      btn.onclick = function (e) {
-        e.stopPropagation();
-        if (listeningBtn === btn) { stopListening(); return; } // click again to cancel
-        stopListening();
-        listeningBtn = btn;
-        btn.textContent = '? ? ?';
-        btn.style.boxShadow = '0 0 12px currentColor';
-        if (window.SFX && window.SFX.menu) window.SFX.menu();
-
-        // Capture the next key BEFORE the game's global keydown handler sees it.
-        const onKey = function (ev) {
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-          document.removeEventListener('keydown', onKey, true);
-          activeOnKey = null;
-          if (ev.code === 'Escape') { stopListening(); return; } // cancel rebind
-          const action = btn.getAttribute('data-key');
-          // A physical key can only drive one action — clear any existing clash.
-          Object.keys(pendingControls).forEach(k => {
-            if (pendingControls[k] === ev.code) pendingControls[k] = '';
-          });
-          pendingControls[action] = ev.code;
-          listeningBtn = null;
-          btn.style.boxShadow = 'none';
-          refreshKeyLabels();
-          if (window.SFX && window.SFX.menu) window.SFX.menu();
-        };
-        activeOnKey = onKey;
-        document.addEventListener('keydown', onKey, true);
-      };
-    });
-
-    const resetControlsBtn = document.getElementById('resetControlsBtn');
-    if (resetControlsBtn) {
-      resetControlsBtn.onclick = function () {
-        stopListening();
-        pendingControls = { ...defaultSettings.controls };
-        refreshKeyLabels();
-        if (typeof refreshPadLabels === 'function') refreshPadLabels();
-        if (window.SFX && window.SFX.menu) window.SFX.menu();
-      };
-    }
-
-    // ── Controls: gamepad button rebinding ────────────────────────────────
-    // Та же схема, что у клавиш: правки идут в pendingControls и попадают в игру только по «Сохранить».
-    // Следующую нажатую кнопку отдаёт assets/gamepad.js (Pad.capture); ESC на клавиатуре отменяет.
-    const PAD_KEYS = ['padJump', 'padShoot', 'padPause'];
-    const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'BACK', 'START', 'L3', 'R3', '↑', '↓', '←', '→', 'HOME'];
-    const padButtons = overlay.querySelectorAll('.padBtn');
-    const padCountEl = document.getElementById('padCount');
-    const padNoneEl = document.getElementById('padNone');
-    let listeningPad = null;
-    let activePadOnKey = null;
-
-    const padList = v => (v === '' || v == null) ? [] : String(v).split(',').filter(x => x !== '');
-    function padLabel(v) {
-      const list = padList(v);
-      return list.length ? list.map(n => PAD_NAMES[+n] || ('#' + n)).join(' / ') : '—';
-    }
-    function refreshPadLabels() {
-      padButtons.forEach(b => {
-        if (b === listeningPad) return;
-        b.textContent = padLabel(pendingControls[b.getAttribute('data-pad')]);
-      });
-    }
-    function refreshPadStatus() {
-      const n = (window.Pad && window.Pad.count) || 0;
-      if (padCountEl) padCountEl.textContent = String(n);
-      if (padNoneEl) padNoneEl.style.display = n ? 'none' : 'block';
-    }
-    function stopListeningPad() {
-      if (window.Pad && window.Pad.cancelCapture) window.Pad.cancelCapture();
-      if (activePadOnKey) { document.removeEventListener('keydown', activePadOnKey, true); activePadOnKey = null; }
-      if (listeningPad) listeningPad.style.boxShadow = 'none';
-      listeningPad = null;
-      refreshPadLabels();
-    }
-
-    padButtons.forEach(btn => {
-      btn.onclick = function (e) {
-        e.stopPropagation();
-        if (listeningPad === btn) { stopListeningPad(); return; } // ещё раз — отмена
-        stopListeningPad();
-        refreshPadStatus();
-        if (!window.Pad || !window.Pad.capture || !window.Pad.count) return; // нет геймпада — подсказка уже на экране
-        listeningPad = btn;
-        btn.textContent = '? ? ?';
-        btn.style.boxShadow = '0 0 12px currentColor';
-        if (window.SFX && window.SFX.menu) window.SFX.menu();
-        const action = btn.getAttribute('data-pad');
-
-        window.Pad.capture(function (index) {
-          // Одна кнопка — одно действие: снимаем её с остальных.
-          PAD_KEYS.forEach(k => {
-            if (k === action) return;
-            const left = padList(pendingControls[k]).filter(x => +x !== index);
-            pendingControls[k] = left.join(',');
-          });
-          pendingControls[action] = String(index);
-          if (activePadOnKey) { document.removeEventListener('keydown', activePadOnKey, true); activePadOnKey = null; }
-          btn.style.boxShadow = 'none';
-          listeningPad = null;
-          refreshPadLabels();
-          if (window.SFX && window.SFX.menu) window.SFX.menu();
-        });
-
-        // ESC с клавиатуры отменяет — раньше, чем игра увидит его как «закрыть настройки».
-        activePadOnKey = function (ev) {
-          if (ev.code !== 'Escape') return;
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-          stopListeningPad();
-        };
-        document.addEventListener('keydown', activePadOnKey, true);
-      };
-    });
-
-    ['gamepadconnected', 'gamepaddisconnected'].forEach(evt => {
-      // Счётчик считает assets/gamepad.js на своём такте — даём ему успеть.
-      window.addEventListener(evt, () => setTimeout(refreshPadStatus, 80));
-    });
-    refreshPadLabels();
-    refreshPadStatus();
-
-    // On-screen button layout: "Arrange" closes Settings and enters drag mode on
-    // the live gamepad; "Reset" restores the default positions.
-    const customizeLayoutBtn = document.getElementById('customizeLayoutBtn');
-    if (customizeLayoutBtn) {
-      customizeLayoutBtn.onclick = function () {
-        if (window.SFX && window.SFX.menu) window.SFX.menu();
-        overlay.style.display = 'none';
-        if (window.touchControls && typeof window.touchControls.editLayout === 'function') {
-          window.touchControls.editLayout();
-        }
-      };
-    }
-    const resetLayoutBtn = document.getElementById('resetLayoutBtn');
-    if (resetLayoutBtn) {
-      resetLayoutBtn.onclick = function () {
-        if (window.SFX && window.SFX.menu) window.SFX.menu();
-        if (window.touchControls && typeof window.touchControls.resetLayout === 'function') {
-          window.touchControls.resetLayout();
-        }
-      };
-    }
-
-    // Expose helpers the rest of settings.js needs (save commit + open reset).
-    window._commitControls = function () { window.gameSettings.controls = { ...pendingControls }; };
-    window._syncControlsForm = function () {
-      stopListening();
-      stopListeningPad();
-      pendingControls = { ...defaultSettings.controls, ...(window.gameSettings.controls || {}) };
-      refreshKeyLabels();
-      refreshPadLabels();
-      refreshPadStatus();
-    };
-    refreshKeyLabels();
-
-    // Language select + live switching. Options are built from whatever locale
-    // files exist (localisation/ folder) so adding a language needs no UI edit.
-    function populateLanguages() {
-      const sel = document.getElementById('languageSelect');
-      if (!sel) return;
-      let langs = [];
-      if (typeof window.getAvailableLanguages === 'function') langs = window.getAvailableLanguages();
-      if (!langs.length) langs = [{ code: 'en', name: 'English' }, { code: 'ru', name: 'Русский' }];
-      const current = (typeof window.i18nLang === 'function') ? window.i18nLang() : (window.gameSettings.language || 'en');
-      sel.innerHTML = '';
-      langs.forEach(l => {
-        const opt = document.createElement('option');
-        opt.value = l.code;
-        const flag = (typeof window.langFlag === 'function') ? window.langFlag(l.code) : '';
-        opt.textContent = (flag ? flag + '  ' : '') + l.name;
-        sel.appendChild(opt);
-      });
-      sel.value = langs.some(l => l.code === current) ? current : (langs[0] && langs[0].code) || 'en';
-    }
-    // Let the i18n loader refresh the picker once locales finish loading.
-    window.refreshLanguagePicker = populateLanguages;
-    populateLanguages();
-    const languageSelect = document.getElementById('languageSelect');
-    if (languageSelect) {
-      languageSelect.onchange = function () {
-        if (typeof window.setLanguage === 'function') window.setLanguage(this.value);
-        // Re-translate the open settings panel immediately
-        if (typeof window.applyI18nDOM === 'function') window.applyI18nDOM();
-      };
-    }
-    // Translate the freshly-built settings panel
-    if (typeof window.applyI18nDOM === 'function') window.applyI18nDOM();
-
-    // Show custom resolution inputs if custom is selected
-    resSelect.onchange = function() {
-      if (this.value === 'custom') {
-        customResDiv.style.display = 'flex';
-        const [w, h] = window.gameSettings.customResolution.split('x');
-        customWidth.value = w;
-        customHeight.value = h;
-      } else {
-        customResDiv.style.display = 'none';
-      }
-    };
-    
-    // Trigger initial check
-    if (resSelect.value === 'custom') {
-      customResDiv.style.display = 'flex';
-      const [w, h] = window.gameSettings.customResolution.split('x');
-      customWidth.value = w;
-      customHeight.value = h;
-    }
-
-    // Save button
-    document.getElementById('saveSettingsBtn').onclick = function() {
-      // Get resolution
-      if (resSelect.value === 'custom') {
-        let w = parseInt(customWidth.value) || 1600;
-        let h = parseInt(customHeight.value) || 900;
-        
-        // Validate custom resolution
-        if (w < 800) w = 800;
-        if (w > 3840) w = 3840;
-        if (h < 600) h = 600;
-        if (h > 2160) h = 2160;
-        
-        window.gameSettings.resolution = 'custom';
-        window.gameSettings.customResolution = w + 'x' + h;
-      } else {
-        window.gameSettings.resolution = resSelect.value;
-      }
-      
-      window.gameSettings.gameScale = parseFloat(scaleSelect.value);
-      // Ручное значение записываем только когда авторежим выключен: иначе
-      // ползунок, показывающий вычисленный размер, затёр бы то, что игрок
-      // выставил руками до включения галочки.
-      if (textAutoCheck) window.gameSettings.textScaleAuto = textAutoCheck.checked;
-      if (uiAutoCheck) window.gameSettings.uiScaleAuto = uiAutoCheck.checked;
-      if (textSizeSlider && !window.gameSettings.textScaleAuto) {
-        window.gameSettings.textScale = clampTextScale((parseInt(textSizeSlider.value, 10) || 100) / 100);
-      }
-      if (uiSizeSlider && !window.gameSettings.uiScaleAuto) {
-        window.gameSettings.uiScale = clampUiScale((parseInt(uiSizeSlider.value, 10) || 100) / 100);
-      }
-      // Mobile magnification: a preset, Auto (0), or a clamped custom value.
-      const zoomSel = document.getElementById('mobileZoomSelect');
-      if (zoomSel) {
-        if (zoomSel.value === 'custom') {
-          const zi = document.getElementById('zoomCustomInput');
-          let cz = parseFloat(zi && zi.value);
-          if (isNaN(cz)) cz = 0;                    // unreadable input → Auto
-          else cz = Math.max(1, Math.min(cz, 2.5)); // same bounds the renderer enforces
-          window.gameSettings.mobileZoom = cz;
-        } else {
-          window.gameSettings.mobileZoom = parseFloat(zoomSel.value) || 0;
-        }
-      }
-      window.gameSettings.showFPS = fpsCheck.checked;
-      // FPS limit: a preset, 'auto' (detect screen Hz), or a clamped custom
-      // value (10–1000) when "Custom" chosen.
-      if (fpsLimitSelect.value === 'custom') {
-        let cf = parseInt(fpsCustomInput && fpsCustomInput.value, 10);
-        if (isNaN(cf) || cf <= 0) cf = 0;
-        else cf = Math.max(10, Math.min(cf, 1000));
-        window.gameSettings.fpsLimit = cf;
-      } else if (fpsLimitSelect.value === 'auto') {
-        window.gameSettings.fpsLimit = 'auto';
-        detectRefreshRate(function (hz) {
-          window.gameSettings.fpsLimit = hz;
-          saveSettings(window.gameSettings);
-        });
-      } else {
-        window.gameSettings.fpsLimit = parseInt(fpsLimitSelect.value, 10) || 0;
-      }
-      
-      const gfxSel = document.getElementById('graphicsSelect');
-      if (gfxSel) { window.gameSettings.graphicsQuality = gfxSel.value; }
-      const prismSel = document.getElementById('prismFxSelect');
-      if (prismSel) { window.gameSettings.prismFx = prismSel.value; }
-      const modeSel = document.getElementById('gameModeSelect');
-      if (modeSel) { window.gameSettings.gameMode = modeSel.value === 'easy' ? 'easy' : 'normal'; }
-      if (notifyCheck) { window.gameSettings.notifications = notifyCheck.checked; }
-      // Read the per-parameter graphics sliders into gameSettings.gfx.
-      (function () {
-        const rows = [
-          ['renderScale','gfxRenderScaleSlider'], ['glow','gfxGlowSlider'],
-          ['particleMul','gfxParticleMulSlider'], ['bgDetail','gfxBgDetailSlider'],
-          ['trails','gfxTrailsSlider'], ['bossFx','gfxBossFxSlider'], ['decorMul','gfxDecorMulSlider'],
-        ];
-        const g = Object.assign({}, window.gameSettings.gfx || {});
-        rows.forEach(function (r) {
-          const sl = document.getElementById(r[1]);
-          if (sl) g[r[0]] = (parseInt(sl.value, 10) || 0) / 100;
-        });
-        window.gameSettings.gfx = g;
-      })();
-      // V-Sync (startup-only switch). Remember if it changed so we can offer a restart.
-      const prevVsync = window.gameSettings.vsync !== false;
-      if (vsyncCheck) window.gameSettings.vsync = vsyncCheck.checked;
-      const vsyncChanged = (window.gameSettings.vsync !== false) !== prevVsync;
-      const wmSel = document.getElementById('windowModeSelect');
-      if (wmSel) { window.gameSettings.windowMode = wmSel.value; }
-      const mapEnvSel = document.getElementById('mapEnvSelect');
-      if (mapEnvSel) {
-        window.gameSettings.mapEnvironment = mapEnvSel.value;
-        // Live-apply: if the world map is open right now, redraw with the new
-        // environment immediately instead of waiting for the next time it opens.
-        if (window.WorldMap && typeof window.WorldMap.refresh === 'function') window.WorldMap.refresh();
-      }
-      const bossCamSel = document.getElementById('bossCamCheckbox');
-      if (bossCamSel) { window.gameSettings.bossAutoScrollCamera = bossCamSel.checked; }
-      const enemyFxSel = document.getElementById('enemyFxCheckbox');
-      if (enemyFxSel) {
-        window.gameSettings.enemyEffects = enemyFxSel.checked ? 'on' : 'off';
-        // Turning it off mid-run must clear whatever is already on the players,
-        // otherwise the effect sticks until its timer happens to expire.
-        // `player`/`player2` are script-level `let`s in game.js, so they are
-        // reachable by bare name but NOT as window properties.
-        if (!enemyFxSel.checked && window.Status) {
-          try { if (player) window.Status.clear(player); } catch (e) {}
-          try { if (player2) window.Status.clear(player2); } catch (e) {}
-        }
-      }
-      const langSel = document.getElementById('languageSelect');
-      if (langSel) { window.gameSettings.language = langSel.value; }
-
-      // Audio settings
-      if (masterVolumeSlider) window.gameSettings.masterVolume = parseInt(masterVolumeSlider.value);
-      if (musicVolumeSlider) window.gameSettings.musicVolume = parseInt(musicVolumeSlider.value);
-      if (sfxVolumeSlider) window.gameSettings.sfxVolume = parseInt(sfxVolumeSlider.value);
-      if (musicStyleSelect) window.gameSettings.musicStyle = musicStyleSelect.value;
-
-      // Gameplay settings
-      if (screenShakeCheck) window.gameSettings.screenShake = screenShakeCheck.checked;
-      if (hitStopCheck) window.gameSettings.hitStop = hitStopCheck.checked;
-      if (winScreenCheck) window.gameSettings.showWinScreen = winScreenCheck.checked;
-      if (gameOverScreenCheck) window.gameSettings.showGameOverScreen = gameOverScreenCheck.checked;
-      if (ghostSelect) window.gameSettings.ghost = ghostSelect.value;
-      if (adaptiveCheck) window.gameSettings.adaptiveQuality = adaptiveCheck.checked ? 'on' : 'off';
-      if (particlesCheck) window.gameSettings.particles = particlesCheck.checked;
-      if (autoSaveCheck) window.gameSettings.autoSave = autoSaveCheck.checked;
-      if (combatTextCheck) window.gameSettings.combatText = combatTextCheck.checked;
-      if (showHintsCheck) window.gameSettings.showHints = showHintsCheck.checked;
-      if (cutscenesCheck) window.gameSettings.cutscenes = cutscenesCheck.checked;
-      if (shakeIntensitySlider) window.gameSettings.shakeIntensity = parseInt(shakeIntensitySlider.value);
-      if (touchControlsSel) window.gameSettings.touchControls = touchControlsSel.value;
-      if (touchStyleSel) window.gameSettings.touchStyle = touchStyleSel.value;
-      if (touchJoyModeSel) window.gameSettings.touchJoyFloat = (touchJoyModeSel.value === 'floating');
-      if (touchSizeSlider) window.gameSettings.touchScale = parseInt(touchSizeSlider.value, 10) / 100;
-
-      // Control bindings
-      if (typeof window._commitControls === 'function') window._commitControls();
-
-      saveSettings(window.gameSettings);
-      applySettings();
-
-      // Apply audio volumes immediately
-      if (typeof window.applyAudioVolumes === 'function') window.applyAudioVolumes();
-      // Apply gameplay settings (infinite lives, hint bar, etc.)
-      if (typeof window.applyGameplaySettings === 'function') window.applyGameplaySettings();
-      // Refresh on-screen gamepad visibility (auto/on/off may have changed)
-      if (window.touchControls && typeof window.touchControls.refresh === 'function') window.touchControls.refresh();
-
-      overlay.style.display = 'none';
-
-      // Play sound if available
-      if (window.SFX && window.SFX.menu) window.SFX.menu();
-
-      // V-Sync only takes effect at startup (command-line switch) and only exists
-      // as an Electron feature (GPU vsync/frame-rate-limit switches). In the plain
-      // browser build there's nothing to relaunch, so only prompt when the
-      // Electron bridge is actually present — otherwise the setting is saved
-      // silently with no restart prompt (there's no separate "apply" step needed
-      // in-browser since there's no browser-side vsync toggle to apply).
-      if (vsyncChanged && window.electronAPI && typeof window.electronAPI.relaunch === 'function') {
-        const msg = (typeof window.t === 'function' && window.t('vsyncRestart') !== 'vsyncRestart')
-          ? window.t('vsyncRestart')
-          : 'V-Sync change needs a restart. Restart now?';
-        nonBlockingConfirm(msg, function(){ window.electronAPI.relaunch(); });
-      }
-    };
-
-    // Cancel button
-    document.getElementById('cancelSettingsBtn').onclick = function() {
-      // Размеры применяются сразу при перетаскивании ползунка и переключении
-      // галочки, поэтому отмена обязана вернуть сохранённое состояние — иначе
-      // «Отмена» оставила бы примерку в силе до перезапуска.
-      const saved = loadSettings();
-      window.gameSettings.textScale = saved.textScale;
-      window.gameSettings.textScaleAuto = saved.textScaleAuto;
-      window.gameSettings.uiScale = saved.uiScale;
-      window.gameSettings.uiScaleAuto = saved.uiScaleAuto;
-      applyScales();
-      syncScaleRows();
-      overlay.style.display = 'none';
-      if (window.SFX && window.SFX.menu) window.SFX.menu();
-    };
-
-    // Hover effects
-    const buttons = overlay.querySelectorAll('button');
-    buttons.forEach(btn => {
-      btn.onmouseenter = function() {
-        this.style.transform = 'scale(1.05)';
-        this.style.boxShadow = '0 0 15px currentColor';
-      };
-      btn.onmouseleave = function() {
-        this.style.transform = 'scale(1)';
-        this.style.boxShadow = 'none';
-      };
-    });
-  }
-
-  // Show settings
-  window.showSettings = function() {
-    const overlay = document.getElementById('settingsOv');
-    if (overlay) {
-      // Re-sync the control bindings so unsaved edits from a previous open
-      // (closed via Cancel) don't linger.
-      if (typeof window._syncControlsForm === 'function') window._syncControlsForm();
-      if (typeof window._syncDisplayRows === 'function') window._syncDisplayRows();
-      // Ползунки показывают то, что реально применено сейчас (в авторежиме —
-      // вычисленное значение, а не последнее ручное).
-      if (typeof window._syncScaleRows === 'function') window._syncScaleRows();
-      // Разрешение могли выдать или отозвать в системе, пока панель была
-      // закрыта, — состояние всегда перечитываем при открытии.
-      if (typeof window._syncNotifyRow === 'function') window._syncNotifyRow();
-      if (typeof window.refreshLanguagePicker === 'function') window.refreshLanguagePicker();
-      overlay.style.display = 'flex';
-    }
-  };
-
-  // Кнопка настроек в правом верхнем углу — зеркало кнопки аккаунта слева.
-  // В самом меню её больше нет: там теперь «Что нового». Кнопка — прямой
-  // ребёнок body с position:fixed, иначе масштабирование игрового поля утащит
-  // её в леттербокс на телефоне (та же причина, что и у кнопки аккаунта).
-  function ensureCornerStyles() {
-    if (document.getElementById('bbSetBtnCss')) return;
-    const css = document.createElement('style');
-    css.id = 'bbSetBtnCss';
-    css.textContent = [
-      '#bbSetBtn{position:fixed;top:16px;right:16px;z-index:55;display:none;',
-      'flex-direction:column;align-items:center;gap:7px;padding:13px 18px;',
-      'background:#0ff1;border:2px solid #0ff8;cursor:pointer;',
-      'transition:background .15s,box-shadow .15s,border-color .15s}',
-      '#bbSetBtn:hover{background:#0ff3;border-color:#0ff;box-shadow:0 0 16px #0ff8}',
-      // Размеры считаем по --bbFix, а не --bbText: кнопка живёт вне сцены и не
-      // ужимается вместе с ней, поэтому компенсирующий множитель раздувал её.
-      '#bbSetBtn .sbIcon{width:calc(28px * var(--bbFix, 1));'
-      + 'height:calc(28px * var(--bbFix, 1));display:block;color:#0ff;'
-      + 'filter:drop-shadow(0 0 6px #0ff8)}',
-      '#bbSetBtn:hover .sbIcon{filter:drop-shadow(0 0 10px #0ff)}',
-      '#bbSetBtn .sbText{font-family:"Press Start 2P",monospace;',
-      'font-size:calc(9px * var(--bbFix, 1));letter-spacing:1px;color:#0ff;',
-      'text-shadow:0 0 8px #0ff;max-width:118px;overflow:hidden;',
-      'text-overflow:ellipsis;white-space:nowrap}',
-      '@media (max-width:640px){',
-      '#bbSetBtn{top:10px;right:10px;padding:9px 12px;gap:5px}',
-      '#bbSetBtn .sbIcon{width:calc(21px * var(--bbFix, 1));height:calc(21px * var(--bbFix, 1))}',
-      '#bbSetBtn .sbText{font-size:calc(7px * var(--bbFix, 1));max-width:88px}}',
-    ].join('');
-    document.head.appendChild(css);
-  }
-
-  let cornerSetBtn = null;
-
-  /** Перекрыто ли меню другим полноэкранным окном (настройки, профиль, новости). */
-  function coveredByScreen() {
-    const mine = parseInt(getComputedStyle(cornerSetBtn).zIndex, 10) || 0;
-    for (const el of document.body.children) {
-      if (el === cornerSetBtn) continue;
-      const cs = getComputedStyle(el);
-      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-      if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
-      if ((parseInt(cs.zIndex, 10) || 0) <= mine) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width >= innerWidth * 0.8 && r.height >= innerHeight * 0.8) return true;
-    }
-    return false;
-  }
-
-  function updateCornerButton() {
-    if (!cornerSetBtn) return;
-    const main = document.getElementById('mainOv');
-    const onMenu = !!main && getComputedStyle(main).display !== 'none' && !coveredByScreen();
-    cornerSetBtn.style.display = onMenu ? 'flex' : 'none';
-    if (!onMenu) return;
-    const label = cornerSetBtn.querySelector('.sbText');
-    if (label) label.textContent = (typeof window.t === 'function') ? window.t('settingsShort') : 'SETTINGS';
-  }
-
-  function addSettingsButton() {
-    if (document.getElementById('bbSetBtn')) return true;
-    if (!document.body) return false;
-    ensureCornerStyles();
-    cornerSetBtn = document.createElement('div');
-    cornerSetBtn.id = 'bbSetBtn';
-    cornerSetBtn.innerHTML = '<svg class=\"sbIcon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M9.37 4.76L9.66 1.87L14.34 1.87L14.63 4.76A7.7 7.7 0 0 1 15.25 5.02L15.25 5.02L17.51 3.18L20.82 6.49L18.98 8.75A7.7 7.7 0 0 1 19.24 9.37L19.24 9.37L22.13 9.66L22.13 14.34L19.24 14.63A7.7 7.7 0 0 1 18.98 15.25L18.98 15.25L20.82 17.51L17.51 20.82L15.25 18.98A7.7 7.7 0 0 1 14.63 19.24L14.63 19.24L14.34 22.13L9.66 22.13L9.37 19.24A7.7 7.7 0 0 1 8.75 18.98L8.75 18.98L6.49 20.82L3.18 17.51L5.02 15.25A7.7 7.7 0 0 1 4.76 14.63L4.76 14.63L1.87 14.34L1.87 9.66L4.76 9.37A7.7 7.7 0 0 1 5.02 8.75L5.02 8.75L3.18 6.49L6.49 3.18L8.75 5.02A7.7 7.7 0 0 1 9.37 4.76ZM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z\"/></svg><span class=\"sbText\"></span>';
-    cornerSetBtn.onclick = function () {
-      if (window.SFX && window.SFX.menu) window.SFX.menu();
-      window.showSettings();
-    };
-    document.body.appendChild(cornerSetBtn);
-    updateCornerButton();
-    // Опрос дешевле, чем хук на каждый переход между экранами.
-    setInterval(updateCornerButton, 400);
-    return true;
-  }
-
-  // Single poll loop until the button is in place (then it self-stops)
-  function ensureSettingsButton() {
-    if (addSettingsButton()) return;
-    const checkMenu = setInterval(() => {
-      if (addSettingsButton()) clearInterval(checkMenu);
-    }, 100);
-    setTimeout(() => clearInterval(checkMenu), 5000);
-  }
-
-  // Initialize
-  createSettingsOverlay();
-  applySettings();
-
-  // Add button when DOM is ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ensureSettingsButton);
-  } else {
-    ensureSettingsButton();
-  }
-
-  console.log('✅ Settings system loaded');
-
-})();
+    `,document.body.appendChild(overlay),window.BBIcons&&typeof window.BBIcons.ensureButtonIcons=="function"&&window.BBIcons.ensureButtonIcons(overlay),overlay.querySelectorAll(".setTab").forEach(tab=>{tab.onclick=function(){const target=this.getAttribute("data-tab");overlay.querySelectorAll(".setTab").forEach(t=>{const isActive=t.getAttribute("data-tab")===target;t.classList.toggle("active",isActive),t.style.color=isActive?"#0ff":"#4af",t.style.borderColor=isActive?"#0ff":"#4af"}),overlay.querySelectorAll(".setPanel").forEach(p=>{p.style.display=p.getAttribute("data-panel")===target?"block":"none"}),window.SFX&&window.SFX.menu&&window.SFX.menu()}}),overlay.querySelectorAll(".ctrlSubTab").forEach(sub=>{sub.onclick=function(){const target=this.getAttribute("data-ctrlsub");overlay.querySelectorAll(".ctrlSubTab").forEach(t=>{const isActive=t.getAttribute("data-ctrlsub")===target;t.classList.toggle("active",isActive),t.style.color=isActive?"#0ff":"#4af",t.style.borderColor=isActive?"#0ff":"#4af"});const pc=document.getElementById("ctrlPcPanel"),gp=document.getElementById("ctrlGamepadPanel"),tc=document.getElementById("ctrlTouchPanel");pc&&(pc.style.display=target==="pc"?"block":"none"),gp&&(gp.style.display=target==="gamepad"?"block":"none"),tc&&(tc.style.display=target==="touch"?"block":"none"),target==="gamepad"&&typeof window._syncGamepadPanel=="function"&&window._syncGamepadPanel(),window.SFX&&window.SFX.menu&&window.SFX.menu()}});function _syncDisplayRows(){const isTouch=wantsTouchUI(),show=(id,on)=>{const el=document.getElementById(id);el&&(el.style.display=on?"":"none")};if(show("mobileZoomRow",isTouch),show("windowResRow",!isTouch),show("gameScaleRow",!isTouch),!isTouch)return;const sel=document.getElementById("mobileZoomSelect"),div=document.getElementById("zoomCustomDiv"),inp=document.getElementById("zoomCustomInput");if(!sel)return;const v=window.gameSettings.mobileZoom,presets=["0","1","1.25","1.5","1.75","2"],asStr=v===0||v==null?"0":String(+v);presets.indexOf(asStr)>=0?(sel.value=asStr,div&&(div.style.display="none")):(sel.value="custom",div&&(div.style.display="block"),inp&&(inp.value=asStr)),sel.onchange=()=>{div&&(div.style.display=sel.value==="custom"?"block":"none"),sel.value==="custom"&&inp&&!inp.value&&(inp.value="1.5")}}window._syncDisplayRows=_syncDisplayRows;const resSelect=document.getElementById("resolutionSelect"),scaleSelect=document.getElementById("scaleSelect"),fpsCheck=document.getElementById("fpsCheckbox"),fpsLimitSelect=document.getElementById("fpsLimitSelect"),customResDiv=document.getElementById("customResDiv"),customWidth=document.getElementById("customWidth"),customHeight=document.getElementById("customHeight");resSelect.value=window.gameSettings.resolution,scaleSelect.value=window.gameSettings.gameScale.toString();const textSizeSlider=document.getElementById("textSizeSlider"),textSizeVal=document.getElementById("textSizeVal"),textAutoCheck=document.getElementById("textAutoCheckbox"),uiSizeSlider=document.getElementById("uiSizeSlider"),uiSizeVal=document.getElementById("uiSizeVal"),uiAutoCheck=document.getElementById("uiAutoCheckbox");function paintScaleRow(slider,valEl,autoEl,value,auto){if(!slider)return;const pct=Math.round(value*100);slider.value=pct,slider.disabled=!!auto,slider.style.opacity=auto?"0.45":"1",slider.style.cursor=auto?"default":"pointer",valEl&&(valEl.textContent=pct),autoEl&&(autoEl.checked=!!auto)}function syncScaleRows(){const s=window.gameSettings;paintScaleRow(textSizeSlider,textSizeVal,textAutoCheck,effectiveTextScale(),s.textScaleAuto!==!1),paintScaleRow(uiSizeSlider,uiSizeVal,uiAutoCheck,effectiveUiScale(),s.uiScaleAuto!==!1)}window._syncScaleRows=syncScaleRows,syncScaleRows(),textSizeSlider&&(textSizeSlider.oninput=function(){textSizeVal&&(textSizeVal.textContent=this.value),applyTextScale((parseInt(this.value,10)||100)/100)}),uiSizeSlider&&(uiSizeSlider.oninput=function(){uiSizeVal&&(uiSizeVal.textContent=this.value),applyUiScale((parseInt(this.value,10)||100)/100)}),textAutoCheck&&(textAutoCheck.onchange=function(){window.gameSettings.textScaleAuto=this.checked,applyTextScale(effectiveTextScale()),syncScaleRows()}),uiAutoCheck&&(uiAutoCheck.onchange=function(){window.gameSettings.uiScaleAuto=this.checked,applyUiScale(effectiveUiScale()),syncScaleRows()}),_syncDisplayRows(),fpsCheck.checked=window.gameSettings.showFPS;const vsyncCheck=document.getElementById("vsyncCheckbox");vsyncCheck&&(vsyncCheck.checked=window.gameSettings.vsync!==!1);const fpsCustomDiv=document.getElementById("fpsCustomDiv"),fpsCustomInput=document.getElementById("fpsCustomInput"),fpsVal=window.gameSettings.fpsLimit;fpsVal==="auto"?(fpsLimitSelect.value="auto",fpsCustomDiv&&(fpsCustomDiv.style.display="none")):["0","30","60","90","120","144"].includes(String(fpsVal))?(fpsLimitSelect.value=String(fpsVal),fpsCustomDiv&&(fpsCustomDiv.style.display="none")):(fpsLimitSelect.value="custom",fpsCustomInput&&(fpsCustomInput.value=fpsVal),fpsCustomDiv&&(fpsCustomDiv.style.display="flex")),fpsLimitSelect&&(fpsLimitSelect.onchange=function(){fpsCustomDiv&&(fpsCustomDiv.style.display=this.value==="custom"?"flex":"none")});const graphicsSelect=document.getElementById("graphicsSelect"),windowModeSelect=document.getElementById("windowModeSelect"),mapEnvSelect=document.getElementById("mapEnvSelect"),GFX_ROWS=[{key:"renderScale",slider:"gfxRenderScaleSlider",val:"gfxRenderScaleVal"},{key:"glow",slider:"gfxGlowSlider",val:"gfxGlowVal"},{key:"particleMul",slider:"gfxParticleMulSlider",val:"gfxParticleMulVal"},{key:"bgDetail",slider:"gfxBgDetailSlider",val:"gfxBgDetailVal"},{key:"trails",slider:"gfxTrailsSlider",val:"gfxTrailsVal"},{key:"bossFx",slider:"gfxBossFxSlider",val:"gfxBossFxVal"},{key:"decorMul",slider:"gfxDecorMulSlider",val:"gfxDecorMulVal"}],gfxNow=Object.assign({},window.GFX_TIERS&&window.GFX_TIERS.high||{},window.gameSettings.gfx||{});function gfxFillSlidersFrom(obj){GFX_ROWS.forEach(r=>{const sl=document.getElementById(r.slider),vl=document.getElementById(r.val);if(!sl)return;const pct=Math.round((obj[r.key]!=null?obj[r.key]:1)*100);sl.value=pct,vl&&(vl.textContent=pct)})}if(gfxFillSlidersFrom(gfxNow),GFX_ROWS.forEach(r=>{const sl=document.getElementById(r.slider),vl=document.getElementById(r.val);sl&&(sl.oninput=function(){vl&&(vl.textContent=this.value),graphicsSelect&&(graphicsSelect.value="custom")})}),graphicsSelect){const gq=window.gameSettings.graphicsQuality;graphicsSelect.value=gq&&(gq==="custom"||window.GFX_TIERS&&window.GFX_TIERS[gq])?gq:"custom",graphicsSelect.onchange=function(){const tiers=window.GFX_TIERS||{};this.value!=="custom"&&tiers[this.value]&&gfxFillSlidersFrom(tiers[this.value])}}const gameModeSelect=document.getElementById("gameModeSelect");gameModeSelect&&(gameModeSelect.value=window.gameSettings.gameMode||"normal");const prismFxSelect=document.getElementById("prismFxSelect");prismFxSelect&&(prismFxSelect.value=window.gameSettings.prismFx||"auto");const notifyCheck=document.getElementById("notifyCheckbox"),notifyBtn=document.getElementById("notifyAllowBtn"),notifyState=document.getElementById("notifyState");function notifyPermission(){return window.Notify&&window.Notify.permission?window.Notify.permission():typeof Notification>"u"?"unsupported":Notification.permission}function syncNotifyRow(){if(!notifyCheck)return;const perm=notifyPermission();notifyCheck.checked=window.gameSettings.notifications!==!1,notifyState&&(notifyState.textContent=perm==="granted"?T("notifyOn"):perm==="denied"||perm==="unsupported"?T("notifyBlocked"):""),notifyBtn&&(notifyBtn.style.display=perm==="default"?"":"none")}window._syncNotifyRow=syncNotifyRow,syncNotifyRow(),notifyCheck&&(notifyCheck.onchange=function(){window.gameSettings.notifications=this.checked,this.checked&&notifyPermission()==="default"&&window.Notify?window.Notify.ask().then(syncNotifyRow):syncNotifyRow()}),notifyBtn&&(notifyBtn.onclick=function(){window.Notify&&window.Notify.ask().then(()=>{syncNotifyRow()})}),windowModeSelect&&(windowModeSelect.value=window.gameSettings.windowMode||"windowed"),mapEnvSelect&&(mapEnvSelect.value=window.gameSettings.mapEnvironment||"themed");const bossCamCheckbox=document.getElementById("bossCamCheckbox");bossCamCheckbox&&(bossCamCheckbox.checked=!!window.gameSettings.bossAutoScrollCamera);const bossTowerCheckbox=document.getElementById("bossTowerCheckbox");bossTowerCheckbox&&(bossTowerCheckbox.checked=window.gameSettings.bossTowerMode===!0);const newEnemyBossArtCheckbox=document.getElementById("newEnemyBossArtCheckbox");newEnemyBossArtCheckbox&&(newEnemyBossArtCheckbox.checked=window.gameSettings.newEnemyBossArt===!0);const enemyFxCheckbox=document.getElementById("enemyFxCheckbox");enemyFxCheckbox&&(enemyFxCheckbox.checked=window.gameSettings.enemyEffects!=="off");const masterVolumeSlider=document.getElementById("masterVolumeSlider"),masterVolumeVal=document.getElementById("masterVolumeVal"),musicVolumeSlider=document.getElementById("musicVolumeSlider"),musicVolumeVal=document.getElementById("musicVolumeVal"),sfxVolumeSlider=document.getElementById("sfxVolumeSlider"),sfxVolumeVal=document.getElementById("sfxVolumeVal");masterVolumeSlider&&(masterVolumeSlider.value=window.gameSettings.masterVolume??100,masterVolumeVal.textContent=masterVolumeSlider.value,masterVolumeSlider.oninput=function(){masterVolumeVal.textContent=this.value}),musicVolumeSlider&&(musicVolumeSlider.value=window.gameSettings.musicVolume??100,musicVolumeVal.textContent=musicVolumeSlider.value,musicVolumeSlider.oninput=function(){musicVolumeVal.textContent=this.value}),sfxVolumeSlider&&(sfxVolumeSlider.value=window.gameSettings.sfxVolume??100,sfxVolumeVal.textContent=sfxVolumeSlider.value,sfxVolumeSlider.oninput=function(){sfxVolumeVal.textContent=this.value});const musicStyleSelect=document.getElementById("musicStyleSelect");musicStyleSelect&&(musicStyleSelect.value=window.gameSettings.musicStyle==="chip"?"chip":"modern",musicStyleSelect.onchange=function(){window.gameSettings.musicStyle=this.value,window.AudioFiles&&window.AudioFiles.reloadStyle&&window.AudioFiles.reloadStyle()});const screenShakeCheck=document.getElementById("screenShakeCheckbox"),hitStopCheck=document.getElementById("hitStopCheckbox");hitStopCheck&&(hitStopCheck.checked=window.gameSettings.hitStop!==!1);const winScreenCheck=document.getElementById("winScreenCheckbox"),gameOverScreenCheck=document.getElementById("gameOverScreenCheckbox");winScreenCheck&&(winScreenCheck.checked=window.gameSettings.showWinScreen!==!1),gameOverScreenCheck&&(gameOverScreenCheck.checked=window.gameSettings.showGameOverScreen!==!1);const ghostSelect=document.getElementById("ghostSelect");ghostSelect&&(ghostSelect.value=window.gameSettings.ghost||"off");const particlesCheck=document.getElementById("particlesCheckbox"),autoSaveCheck=document.getElementById("autoSaveCheckbox"),combatTextCheck=document.getElementById("combatTextCheckbox"),showHintsCheck=document.getElementById("showHintsCheckbox"),cutscenesCheck=document.getElementById("cutscenesCheckbox"),voiceEnabledCheck=document.getElementById("voiceEnabledCheckbox"),voiceLangRow=document.getElementById("voiceLangRow"),voiceLangSel=document.getElementById("voiceLangSelect"),debugModeCheck=document.getElementById("debugModeCheckbox"),debugModeNote=document.getElementById("debugModeNote"),legacyBgCheck=document.getElementById("legacyBgCheckbox"),legacyTexturesCheck=document.getElementById("legacyTexturesCheckbox"),legacyMenuCheck=document.getElementById("legacyMenuCheckbox");screenShakeCheck&&(screenShakeCheck.checked=window.gameSettings.screenShake!==!1),particlesCheck&&(particlesCheck.checked=window.gameSettings.particles!==!1),autoSaveCheck&&(autoSaveCheck.checked=window.gameSettings.autoSave!==!1),combatTextCheck&&(combatTextCheck.checked=window.gameSettings.combatText!==!1),showHintsCheck&&(showHintsCheck.checked=window.gameSettings.showHints!==!1),cutscenesCheck&&(cutscenesCheck.checked=window.gameSettings.cutscenes!==!1);function syncVoiceRow(){const on=voiceEnabledCheck?!!voiceEnabledCheck.checked:window.gameSettings.voiceEnabled===!0;voiceLangRow&&(voiceLangRow.style.display=on?"":"none")}voiceEnabledCheck&&(voiceEnabledCheck.checked=window.gameSettings.voiceEnabled===!0,voiceEnabledCheck.onchange=function(){syncVoiceRow(),this.checked&&window.AudioFiles&&typeof window.AudioFiles.loadVoiceManifest=="function"?window.AudioFiles.loadVoiceManifest().catch(()=>{}):!this.checked&&window.AudioFiles&&typeof window.AudioFiles.stopVoice=="function"&&window.AudioFiles.stopVoice()}),voiceLangSel&&(voiceLangSel.value=window.gameSettings.voiceLang||"auto"),syncVoiceRow();function syncDebugNote(){if(!debugModeCheck||!debugModeNote)return;const isDev=!!(window.License&&typeof window.License.isDeveloper=="function"&&window.License.isDeveloper()===!0),tFn=(k,fb)=>typeof window.t=="function"&&window.t(k)!==k?window.t(k):fb;debugModeCheck.checked&&!isDev?(debugModeNote.textContent=tFn("debugModeRoleRequired","* Requires a verified admin, developer, or tester account"),debugModeNote.style.color="#f8a"):debugModeCheck.checked&&isDev?(debugModeNote.textContent=tFn("debugModeActive","* Active (press F9 or DEBUG button)"),debugModeNote.style.color="#6f9"):(debugModeNote.textContent=tFn("debugModeNote","* Off by default. Developer tools activate only for verified admin, developer, or tester accounts."),debugModeNote.style.color="#888")}debugModeCheck&&(debugModeCheck.checked=!!window.gameSettings.debugMode,debugModeCheck.onchange=function(){window.gameSettings.debugMode=this.checked,applyDebugMode(),syncDebugNote()}),syncDebugNote();function syncLegacyRows(){legacyBgCheck&&(legacyBgCheck.checked=!!window.gameSettings.legacyBg),legacyTexturesCheck&&(legacyTexturesCheck.checked=!!window.gameSettings.legacyTextures),legacyMenuCheck&&(legacyMenuCheck.checked=!!window.gameSettings.legacyMenu)}window._syncLegacyRows=syncLegacyRows;const gpEnabledCheck=document.getElementById("gpEnabledCheckbox"),gpDeadzoneSlider=document.getElementById("gpDeadzoneSlider"),gpDeadzoneVal=document.getElementById("gpDeadzoneVal"),gpVibCheck=document.getElementById("gpVibCheckbox"),gpVibStrengthRow=document.getElementById("gpVibStrengthRow"),gpVibStrengthSlider=document.getElementById("gpVibStrengthSlider"),gpVibStrengthVal=document.getElementById("gpVibStrengthVal"),gpTestVibBtn=document.getElementById("gpTestVibBtn"),gpStatusBadge=document.getElementById("gpStatusBadge"),gpDeviceName=document.getElementById("gpDeviceName"),gpDevicesList=document.getElementById("gpDevicesList"),gpBindGrid=document.getElementById("gpBindGrid"),gpResetBindingsBtn=document.getElementById("gpResetBindingsBtn"),gpPanelEl=document.getElementById("ctrlGamepadPanel");let _gpCaptureAction=null,_gpLastDevicesSig="";const GP_BIND_ACTIONS=[["jump","ctrlJump","Jump"],["shoot","ctrlShoot","Shoot"],["shootAlt","gpShootAlt","Shoot (Trigger)"],["grab","ctrlGrab","Grab / Throw"],["grabAlt","gpGrabAlt","Grab (Trigger)"],["spin","ctrlSpin","Spin Attack"],["pause","ctrlPause","Pause"],["confirm","gpConfirm","Confirm (Menu)"],["back","gpBack","Back / Cancel"],["prevTab","gpPrevTab","Prev Tab / World"],["nextTab","gpNextTab","Next Tab / World"]];function _gpLabelFor(api,type,idx){return api&&typeof api.getButtonLabel=="function"?api.getButtonLabel(type,idx):idx>=0?"B"+idx:"—"}function _renderGamepadBindings(){if(!gpBindGrid)return;const api=window.BBGamepad,info=api&&typeof api.getPrimaryInfo=="function"?api.getPrimaryInfo():{type:"generic"},binds=api&&typeof api.getBindings=="function"?api.getBindings():{...defaultSettings.gamepadBindings,...window.gameSettings.gamepadBindings||{}},tFn=(k,fb)=>typeof window.t=="function"&&window.t(k)!==k?window.t(k):fb,clean=s=>String(s||"").replace(/\s*:\s*$/,"");gpBindGrid.textContent="";for(let i=0;i<GP_BIND_ACTIONS.length;i++){const[act,i18nKey,fb]=GP_BIND_ACTIONS[i],row=document.createElement("div");row.className="gp-bind-row";const lbl=document.createElement("span");lbl.textContent=clean(tFn(i18nKey,fb));const btn=document.createElement("button");btn.type="button",btn.className="gp-bind-btn"+(_gpCaptureAction===act?" listening":""),btn.textContent=_gpCaptureAction===act?tFn("gpPressButton","PRESS BUTTON..."):_gpLabelFor(api,info.type,binds[act]),btn.onclick=function(){if(!(!api||typeof api.startCapture!="function")){if(_gpCaptureAction===act){_gpCaptureAction=null,api.cancelCapture(),_renderGamepadBindings();return}_gpCaptureAction=act,_renderGamepadBindings(),api.startCapture(function(btnIdx){(!window.gameSettings.gamepadBindings||typeof window.gameSettings.gamepadBindings!="object")&&(window.gameSettings.gamepadBindings={...defaultSettings.gamepadBindings}),window.gameSettings.gamepadBindings[act]=btnIdx,_gpCaptureAction=null,_renderGamepadBindings(),window.SFX&&window.SFX.menu&&window.SFX.menu()})}},row.appendChild(lbl),row.appendChild(btn),gpBindGrid.appendChild(row)}}function _renderConnectedControllers(forceRebuild){const api=window.BBGamepad,ctrls=api&&typeof api.getAllControllers=="function"?api.getAllControllers():[],tFn=(k,fb)=>typeof window.t=="function"&&window.t(k)!==k?window.t(k):fb;if(gpStatusBadge&&(gpStatusBadge.classList.toggle("on",ctrls.length>0),gpStatusBadge.textContent=ctrls.length>0?String(ctrls.length)+" · "+ctrls[0].labels.name:tFn("gpNotConnected","NOT CONNECTED")),gpDeviceName&&(gpDeviceName.style.display=ctrls.length>0?"none":"",ctrls.length===0&&(gpDeviceName.textContent=tFn("gpConnectHint","Press any button on a connected controller to detect it."))),gpDevicesList){const sig=ctrls.map(c=>c.index+":"+c.type+":"+c.assignment+":"+c.effectiveSlot+":"+(c.rumble?1:0)).join("|");if(forceRebuild||sig!==_gpLastDevicesSig){_gpLastDevicesSig=sig,gpDevicesList.textContent="";for(let i=0;i<ctrls.length;i++){const c=ctrls[i],card=document.createElement("div");card.className="gp-device-card",card.setAttribute("data-gp-idx",String(c.index));const head=document.createElement("div");head.className="gp-device-head";const title=document.createElement("div");title.className="gp-device-title";const port=document.createElement("span");port.className="gp-device-port",port.textContent="#"+(c.index+1);const nameSpan=document.createElement("span");nameSpan.textContent=c.labels.name+(c.effectiveSlot==="p1"?" · P1":c.effectiveSlot==="p2"?" · P2":""),title.appendChild(port),title.appendChild(nameSpan);const actions=document.createElement("div");actions.className="gp-device-actions";const sel=document.createElement("select");if(sel.className="gp-slot-sel",[["auto",tFn("gpSlotAuto","Auto")],["p1","P1"],["p2","P2"],["off",tFn("gpSlotOff","Off")]].forEach(([val,text])=>{const opt=document.createElement("option");opt.value=val,opt.textContent=text,c.assignment===val&&(opt.selected=!0),sel.appendChild(opt)}),sel.onchange=function(){(!window.gameSettings.gamepadAssignments||typeof window.gameSettings.gamepadAssignments!="object")&&(window.gameSettings.gamepadAssignments={}),this.value==="auto"?delete window.gameSettings.gamepadAssignments[String(c.index)]:window.gameSettings.gamepadAssignments[String(c.index)]=this.value,_renderConnectedControllers(!0)},actions.appendChild(sel),c.rumble){const vibBtn=document.createElement("button");vibBtn.type="button",vibBtn.className="gp-mini-btn",vibBtn.textContent=tFn("gpRumSupport","Rumble"),vibBtn.onclick=function(){api&&typeof api.testRumble=="function"&&api.testRumble(c.index)},actions.appendChild(vibBtn)}head.appendChild(title),head.appendChild(actions);const idEl=document.createElement("div");idEl.className="gp-device-id",idEl.textContent=c.id||c.labels.name;const meta=document.createElement("div");meta.className="gp-device-meta";const rumTxt=document.createElement("span");rumTxt.textContent=c.rumble?tFn("gpRumSupport","Rumble"):tFn("gpNoRum","No rumble");const live=document.createElement("span");live.className="gp-live-pill",live.setAttribute("data-gp-live",String(c.index)),live.textContent="—",meta.appendChild(rumTxt),meta.appendChild(live),card.appendChild(head),card.appendChild(idEl),card.appendChild(meta),gpDevicesList.appendChild(card)}}for(let i=0;i<ctrls.length;i++){const c=ctrls[i],liveEl=gpDevicesList.querySelector('[data-gp-live="'+c.index+'"]');if(!liveEl)continue;const parts=c.pressed.slice();(Math.abs(c.axes[0])>.15||Math.abs(c.axes[1])>.15)&&parts.push("L("+c.axes[0].toFixed(1)+","+c.axes[1].toFixed(1)+")"),(Math.abs(c.axes[2])>.15||Math.abs(c.axes[3])>.15)&&parts.push("R("+c.axes[2].toFixed(1)+","+c.axes[3].toFixed(1)+")");const active=parts.length>0;liveEl.classList.toggle("active",active),liveEl.textContent=active?parts.join(" "):"—"}}if(gpVibStrengthRow){const on=gpVibCheck?!!gpVibCheck.checked:window.gameSettings.gamepadVibration!==!1;gpVibStrengthRow.style.display=on?"":"none"}}function _syncGamepadStatus(){_renderConnectedControllers(!0),_renderGamepadBindings()}function _syncGamepadPanel(){if(gpEnabledCheck&&(gpEnabledCheck.checked=window.gameSettings.gamepadEnabled!==!1),gpDeadzoneSlider){const dz=isFinite(Number(window.gameSettings.gamepadDeadzone))?Number(window.gameSettings.gamepadDeadzone):18;gpDeadzoneSlider.value=String(dz),gpDeadzoneVal&&(gpDeadzoneVal.textContent=String(dz))}if(gpVibCheck&&(gpVibCheck.checked=window.gameSettings.gamepadVibration!==!1),gpVibStrengthSlider){const vs=isFinite(Number(window.gameSettings.gamepadVibStrength))?Number(window.gameSettings.gamepadVibStrength):100;gpVibStrengthSlider.value=String(vs),gpVibStrengthVal&&(gpVibStrengthVal.textContent=String(vs))}_gpCaptureAction=null,_syncGamepadStatus()}window._syncGamepadPanel=_syncGamepadPanel,gpEnabledCheck&&(gpEnabledCheck.onchange=function(){window.gameSettings.gamepadEnabled=this.checked}),gpDeadzoneSlider&&(gpDeadzoneSlider.oninput=function(){window.gameSettings.gamepadDeadzone=parseInt(this.value,10)||18,gpDeadzoneVal&&(gpDeadzoneVal.textContent=this.value)}),gpVibCheck&&(gpVibCheck.onchange=function(){window.gameSettings.gamepadVibration=this.checked,_renderConnectedControllers(!1)}),gpVibStrengthSlider&&(gpVibStrengthSlider.oninput=function(){window.gameSettings.gamepadVibStrength=parseInt(this.value,10)||100,gpVibStrengthVal&&(gpVibStrengthVal.textContent=this.value)}),gpTestVibBtn&&(gpTestVibBtn.onclick=function(){window.BBGamepad&&typeof window.BBGamepad.testRumble=="function"&&window.BBGamepad.testRumble(),window.SFX&&window.SFX.menu&&window.SFX.menu()}),gpResetBindingsBtn&&(gpResetBindingsBtn.onclick=function(){window.gameSettings.gamepadBindings={...defaultSettings.gamepadBindings},_gpCaptureAction=null,window.BBGamepad&&typeof window.BBGamepad.cancelCapture=="function"&&window.BBGamepad.cancelCapture(),_renderGamepadBindings(),window.SFX&&window.SFX.menu&&window.SFX.menu()}),document.addEventListener("keydown",function(e){e.key==="Escape"&&_gpCaptureAction&&(e.preventDefault(),e.stopPropagation(),_gpCaptureAction=null,window.BBGamepad&&typeof window.BBGamepad.cancelCapture=="function"&&window.BBGamepad.cancelCapture(),_renderGamepadBindings())},!0);const _gpLiveTimer=setInterval(function(){document.hidden||!overlay||overlay.style.display==="none"||!gpPanelEl||gpPanelEl.style.display==="none"||_renderConnectedControllers(!1)},180);window.addEventListener("pagehide",function(){clearInterval(_gpLiveTimer)},{once:!0}),window.addEventListener("bb-gamepad-change",_syncGamepadStatus),_syncGamepadPanel(),window._syncDebugRow=function(){debugModeCheck&&(debugModeCheck.checked=!!window.gameSettings.debugMode),voiceEnabledCheck&&(voiceEnabledCheck.checked=window.gameSettings.voiceEnabled===!0),voiceLangSel&&(voiceLangSel.value=window.gameSettings.voiceLang||"auto"),syncVoiceRow(),syncDebugNote(),_syncGamepadPanel()},syncLegacyRows(),legacyBgCheck&&(legacyBgCheck.onchange=function(){window.gameSettings.legacyBg=this.checked,applyLegacyVisuals()}),legacyTexturesCheck&&(legacyTexturesCheck.onchange=function(){window.gameSettings.legacyTextures=this.checked,applyLegacyVisuals()}),legacyMenuCheck&&(legacyMenuCheck.onchange=function(){window.gameSettings.legacyMenu=this.checked,applyLegacyVisuals()});const adaptiveCheck=document.getElementById("adaptiveQualityCheckbox");adaptiveCheck&&(adaptiveCheck.checked=adaptiveEnabled());const touchControlsSel=document.getElementById("touchControlsSelect");touchControlsSel&&(touchControlsSel.value=window.gameSettings.touchControls||"auto");const touchStyleSel=document.getElementById("touchStyleSelect");touchStyleSel&&(touchStyleSel.value=window.gameSettings.touchStyle||"arrows");const touchJoyModeSel=document.getElementById("touchJoyModeSelect"),touchJoyModeRow=document.getElementById("touchJoyModeRow");touchJoyModeSel&&(touchJoyModeSel.value=window.gameSettings.touchJoyFloat?"floating":"static");const syncJoyModeRow=()=>{const isJoy=touchStyleSel&&(touchStyleSel.value==="joystick"||touchStyleSel.value==="joystickLR");touchJoyModeRow&&(touchJoyModeRow.style.display=isJoy?"":"none")};syncJoyModeRow(),touchStyleSel&&touchStyleSel.addEventListener("change",syncJoyModeRow);const touchSizeSlider=document.getElementById("touchSizeSlider"),touchSizeVal=document.getElementById("touchSizeVal");if(touchSizeSlider){const pct=Math.round((window.gameSettings.touchScale??1)*100);touchSizeSlider.value=Math.max(60,Math.min(pct,200)),touchSizeVal&&(touchSizeVal.textContent=touchSizeSlider.value),touchSizeSlider.oninput=function(){touchSizeVal&&(touchSizeVal.textContent=this.value)}}const shakeIntensitySlider=document.getElementById("shakeIntensitySlider"),shakeIntensityVal=document.getElementById("shakeIntensityVal");if(shakeIntensitySlider){const si=typeof window.gameSettings.shakeIntensity=="number"?window.gameSettings.shakeIntensity:100;shakeIntensitySlider.value=si,shakeIntensityVal.textContent=si,shakeIntensitySlider.oninput=function(){shakeIntensityVal.textContent=this.value}}let pendingControls={...defaultSettings.controls,...window.gameSettings.controls||{}},listeningBtn=null,activeOnKey=null;const keyButtons=overlay.querySelectorAll(".keyBtn");function refreshKeyLabels(){keyButtons.forEach(btn=>{btn!==listeningBtn&&(btn.textContent=keyLabel(pendingControls[btn.getAttribute("data-key")]))})}function stopListening(){activeOnKey&&(document.removeEventListener("keydown",activeOnKey,!0),activeOnKey=null),listeningBtn&&(listeningBtn.style.boxShadow="none"),listeningBtn=null,refreshKeyLabels()}keyButtons.forEach(btn=>{btn.onclick=function(e){if(e.stopPropagation(),listeningBtn===btn){stopListening();return}stopListening(),listeningBtn=btn,btn.textContent="? ? ?",btn.style.boxShadow="0 0 12px currentColor",window.SFX&&window.SFX.menu&&window.SFX.menu();const onKey=function(ev){if(ev.preventDefault(),ev.stopImmediatePropagation(),document.removeEventListener("keydown",onKey,!0),activeOnKey=null,ev.code==="Escape"){stopListening();return}const action=btn.getAttribute("data-key");Object.keys(pendingControls).forEach(k=>{pendingControls[k]===ev.code&&(pendingControls[k]="")}),pendingControls[action]=ev.code,listeningBtn=null,btn.style.boxShadow="none",refreshKeyLabels(),window.SFX&&window.SFX.menu&&window.SFX.menu()};activeOnKey=onKey,document.addEventListener("keydown",onKey,!0)}});const resetControlsBtn=document.getElementById("resetControlsBtn");resetControlsBtn&&(resetControlsBtn.onclick=function(){stopListening(),pendingControls={...defaultSettings.controls},refreshKeyLabels(),window.SFX&&window.SFX.menu&&window.SFX.menu()});const customizeLayoutBtn=document.getElementById("customizeLayoutBtn");customizeLayoutBtn&&(customizeLayoutBtn.onclick=function(){window.SFX&&window.SFX.menu&&window.SFX.menu(),overlay.style.display="none",window.touchControls&&typeof window.touchControls.editLayout=="function"&&window.touchControls.editLayout()});const resetLayoutBtn=document.getElementById("resetLayoutBtn");resetLayoutBtn&&(resetLayoutBtn.onclick=function(){window.SFX&&window.SFX.menu&&window.SFX.menu(),window.touchControls&&typeof window.touchControls.resetLayout=="function"&&window.touchControls.resetLayout()}),window._commitControls=function(){window.gameSettings.controls={...pendingControls}},window._syncControlsForm=function(){stopListening(),pendingControls={...defaultSettings.controls,...window.gameSettings.controls||{}},refreshKeyLabels()},refreshKeyLabels();const langPicker=document.getElementById("langPicker"),langPickerBtn=document.getElementById("langPickerBtn"),langPickerMenu=document.getElementById("langPickerMenu"),langPickerFlag=document.getElementById("langPickerFlag"),langPickerName=document.getElementById("langPickerName");function closeLangPicker(){langPicker&&(langPicker.classList.remove("open"),langPickerBtn&&langPickerBtn.setAttribute("aria-expanded","false"))}function applySelectedLanguage(code){const sel=document.getElementById("languageSelect");sel&&(sel.value=code),typeof window.setLanguage=="function"&&window.setLanguage(code),typeof window.applyI18nDOM=="function"&&window.applyI18nDOM(),closeLangPicker(),populateLanguages()}function populateLanguages(){const sel=document.getElementById("languageSelect");if(!sel)return;let langs=[];typeof window.getAvailableLanguages=="function"&&(langs=window.getAvailableLanguages()),langs.length||(langs=[{code:"en",name:"English"},{code:"ru",name:"Русский"}]);const current=typeof window.i18nLang=="function"?window.i18nLang():window.gameSettings.language||"en",activeCode=langs.some(l=>l.code===current)?current:langs[0]&&langs[0].code||"en";sel.innerHTML="",langPickerMenu&&(langPickerMenu.innerHTML=""),langs.forEach(l=>{const flag=typeof window.langFlag=="function"?window.langFlag(l.code):"",opt=document.createElement("option");if(opt.value=l.code,opt.textContent=(flag?flag+"  ":"")+l.name,sel.appendChild(opt),l.code===activeCode&&(langPickerFlag&&(langPickerFlag.textContent=flag),langPickerName&&(langPickerName.textContent=l.name)),langPickerMenu){const item=document.createElement("button");item.type="button",item.className="bb-lang-opt"+(l.code===activeCode?" active":""),item.setAttribute("data-no-auto-icon","1"),item.setAttribute("role","option"),item.setAttribute("aria-selected",l.code===activeCode?"true":"false"),item.setAttribute("data-lang",l.code);const fSpan=document.createElement("span");fSpan.className="bb-flag",fSpan.textContent=flag;const nSpan=document.createElement("span");nSpan.className="bb-lang-opt-name",nSpan.textContent=l.name,item.appendChild(fSpan),item.appendChild(nSpan),item.onclick=function(e){e.stopPropagation(),applySelectedLanguage(l.code)},langPickerMenu.appendChild(item)}}),sel.value=activeCode}langPickerBtn&&langPicker&&(langPickerBtn.onclick=function(e){e.stopPropagation();const opening=!langPicker.classList.contains("open");if(langPicker.classList.toggle("open",opening),langPickerBtn.setAttribute("aria-expanded",opening?"true":"false"),opening&&langPickerMenu){const act=langPickerMenu.querySelector(".bb-lang-opt.active");act&&act.scrollIntoView&&act.scrollIntoView({block:"nearest"})}},document.addEventListener("click",function(e){langPicker.contains(e.target)||closeLangPicker()})),document.addEventListener("keydown",function(e){if(e.key!=="Escape"||overlay.style.display==="none"||getComputedStyle(overlay).display==="none")return;if(langPicker&&langPicker.classList.contains("open")){e.preventDefault(),e.stopPropagation(),closeLangPicker();return}if(typeof window._bbListeningControl=="function"&&window._bbListeningControl())return;e.preventDefault(),e.stopPropagation();const cancelBtn=document.getElementById("cancelSettingsBtn");cancelBtn&&cancelBtn.click()},!0),window.refreshLanguagePicker=populateLanguages,populateLanguages();const languageSelect=document.getElementById("languageSelect");if(languageSelect&&(languageSelect.onchange=function(){applySelectedLanguage(this.value)}),typeof window.applyI18nDOM=="function"&&window.applyI18nDOM(),resSelect.onchange=function(){if(this.value==="custom"){customResDiv.style.display="flex";const[w,h]=window.gameSettings.customResolution.split("x");customWidth.value=w,customHeight.value=h}else customResDiv.style.display="none"},resSelect.value==="custom"){customResDiv.style.display="flex";const[w,h]=window.gameSettings.customResolution.split("x");customWidth.value=w,customHeight.value=h}document.getElementById("saveSettingsBtn").onclick=function(){if(resSelect.value==="custom"){let w=parseInt(customWidth.value)||1920,h=parseInt(customHeight.value)||1080;w<800&&(w=800),w>3840&&(w=3840),h<600&&(h=600),h>2160&&(h=2160),window.gameSettings.resolution="custom",window.gameSettings.customResolution=w+"x"+h}else window.gameSettings.resolution=resSelect.value;window.gameSettings.gameScale=parseFloat(scaleSelect.value),textAutoCheck&&(window.gameSettings.textScaleAuto=textAutoCheck.checked),uiAutoCheck&&(window.gameSettings.uiScaleAuto=uiAutoCheck.checked),textSizeSlider&&!window.gameSettings.textScaleAuto&&(window.gameSettings.textScale=clampTextScale((parseInt(textSizeSlider.value,10)||100)/100)),uiSizeSlider&&!window.gameSettings.uiScaleAuto&&(window.gameSettings.uiScale=clampUiScale((parseInt(uiSizeSlider.value,10)||100)/100));const zoomSel=document.getElementById("mobileZoomSelect");if(zoomSel)if(zoomSel.value==="custom"){const zi=document.getElementById("zoomCustomInput");let cz=parseFloat(zi&&zi.value);isNaN(cz)?cz=0:cz=Math.max(1,Math.min(cz,2.5)),window.gameSettings.mobileZoom=cz}else window.gameSettings.mobileZoom=parseFloat(zoomSel.value)||0;if(window.gameSettings.showFPS=fpsCheck.checked,fpsLimitSelect.value==="custom"){let cf=parseInt(fpsCustomInput&&fpsCustomInput.value,10);isNaN(cf)||cf<=0?cf=0:cf=Math.max(10,Math.min(cf,1e3)),window.gameSettings.fpsLimit=cf}else fpsLimitSelect.value==="auto"?(window.gameSettings.fpsLimit="auto",detectRefreshRate(function(hz){window.gameSettings.fpsLimit=hz,saveSettings(window.gameSettings)})):window.gameSettings.fpsLimit=parseInt(fpsLimitSelect.value,10)||0;const gfxSel=document.getElementById("graphicsSelect");gfxSel&&(window.gameSettings.graphicsQuality=gfxSel.value);const prismSel=document.getElementById("prismFxSelect");prismSel&&(window.gameSettings.prismFx=prismSel.value);const modeSel=document.getElementById("gameModeSelect");modeSel&&(window.gameSettings.gameMode=modeSel.value==="easy"?"easy":"normal"),notifyCheck&&(window.gameSettings.notifications=notifyCheck.checked),(function(){const rows=[["renderScale","gfxRenderScaleSlider"],["glow","gfxGlowSlider"],["particleMul","gfxParticleMulSlider"],["bgDetail","gfxBgDetailSlider"],["trails","gfxTrailsSlider"],["bossFx","gfxBossFxSlider"],["decorMul","gfxDecorMulSlider"]],g=Object.assign({},window.gameSettings.gfx||{});rows.forEach(function(r){const sl=document.getElementById(r[1]);sl&&(g[r[0]]=(parseInt(sl.value,10)||0)/100)}),window.gameSettings.gfx=g})();const prevVsync=window.gameSettings.vsync!==!1;vsyncCheck&&(window.gameSettings.vsync=vsyncCheck.checked);const vsyncChanged=window.gameSettings.vsync!==!1!==prevVsync,wmSel=document.getElementById("windowModeSelect");wmSel&&(window.gameSettings.windowMode=wmSel.value);const mapEnvSel=document.getElementById("mapEnvSelect");mapEnvSel&&(window.gameSettings.mapEnvironment=mapEnvSel.value,window.WorldMap&&typeof window.WorldMap.refresh=="function"&&window.WorldMap.refresh());const bossCamSel=document.getElementById("bossCamCheckbox");bossCamSel&&(window.gameSettings.bossAutoScrollCamera=bossCamSel.checked);const bossTowerSel=document.getElementById("bossTowerCheckbox");bossTowerSel&&(window.gameSettings.bossTowerMode=!!bossTowerSel.checked);const newArtSel=document.getElementById("newEnemyBossArtCheckbox");newArtSel&&(window.gameSettings.newEnemyBossArt=!!newArtSel.checked);const enemyFxSel=document.getElementById("enemyFxCheckbox");if(enemyFxSel&&(window.gameSettings.enemyEffects=enemyFxSel.checked?"on":"off",!enemyFxSel.checked&&window.Status)){try{player&&window.Status.clear(player)}catch{}try{player2&&window.Status.clear(player2)}catch{}}const langSel=document.getElementById("languageSelect");if(langSel&&(window.gameSettings.language=langSel.value),masterVolumeSlider&&(window.gameSettings.masterVolume=parseInt(masterVolumeSlider.value)),musicVolumeSlider&&(window.gameSettings.musicVolume=parseInt(musicVolumeSlider.value)),sfxVolumeSlider&&(window.gameSettings.sfxVolume=parseInt(sfxVolumeSlider.value)),musicStyleSelect&&(window.gameSettings.musicStyle=musicStyleSelect.value),screenShakeCheck&&(window.gameSettings.screenShake=screenShakeCheck.checked),hitStopCheck&&(window.gameSettings.hitStop=hitStopCheck.checked),winScreenCheck&&(window.gameSettings.showWinScreen=winScreenCheck.checked),gameOverScreenCheck&&(window.gameSettings.showGameOverScreen=gameOverScreenCheck.checked),ghostSelect&&(window.gameSettings.ghost=ghostSelect.value),adaptiveCheck&&(window.gameSettings.adaptiveQuality=adaptiveCheck.checked?"on":"off"),particlesCheck&&(window.gameSettings.particles=particlesCheck.checked),autoSaveCheck&&(window.gameSettings.autoSave=autoSaveCheck.checked),combatTextCheck&&(window.gameSettings.combatText=combatTextCheck.checked),showHintsCheck&&(window.gameSettings.showHints=showHintsCheck.checked),cutscenesCheck&&(window.gameSettings.cutscenes=cutscenesCheck.checked),voiceEnabledCheck&&(window.gameSettings.voiceEnabled=voiceEnabledCheck.checked,!voiceEnabledCheck.checked&&window.AudioFiles&&typeof window.AudioFiles.stopVoice=="function"&&window.AudioFiles.stopVoice()),voiceLangSel&&(window.gameSettings.voiceLang=voiceLangSel.value),debugModeCheck&&(window.gameSettings.debugMode=debugModeCheck.checked),legacyBgCheck&&(window.gameSettings.legacyBg=legacyBgCheck.checked),legacyTexturesCheck&&(window.gameSettings.legacyTextures=legacyTexturesCheck.checked),legacyMenuCheck&&(window.gameSettings.legacyMenu=legacyMenuCheck.checked),shakeIntensitySlider&&(window.gameSettings.shakeIntensity=parseInt(shakeIntensitySlider.value)),touchControlsSel&&(window.gameSettings.touchControls=touchControlsSel.value),touchStyleSel&&(window.gameSettings.touchStyle=touchStyleSel.value),touchJoyModeSel&&(window.gameSettings.touchJoyFloat=touchJoyModeSel.value==="floating"),touchSizeSlider&&(window.gameSettings.touchScale=parseInt(touchSizeSlider.value,10)/100),gpEnabledCheck&&(window.gameSettings.gamepadEnabled=gpEnabledCheck.checked),gpDeadzoneSlider&&(window.gameSettings.gamepadDeadzone=parseInt(gpDeadzoneSlider.value,10)||18),gpVibCheck&&(window.gameSettings.gamepadVibration=gpVibCheck.checked),gpVibStrengthSlider&&(window.gameSettings.gamepadVibStrength=parseInt(gpVibStrengthSlider.value,10)||100),_gpCaptureAction=null,window.BBGamepad&&typeof window.BBGamepad.cancelCapture=="function"&&window.BBGamepad.cancelCapture(),typeof window._commitControls=="function"&&window._commitControls(),saveSettings(window.gameSettings),applySettings(),typeof window.applyAudioVolumes=="function"&&window.applyAudioVolumes(),typeof window.applyGameplaySettings=="function"&&window.applyGameplaySettings(),window.touchControls&&typeof window.touchControls.refresh=="function"&&window.touchControls.refresh(),overlay.style.display="none",window.SFX&&window.SFX.menu&&window.SFX.menu(),vsyncChanged&&window.electronAPI&&typeof window.electronAPI.relaunch=="function"){const msg=typeof window.t=="function"&&window.t("vsyncRestart")!=="vsyncRestart"?window.t("vsyncRestart"):"V-Sync change needs a restart. Restart now?";nonBlockingConfirm(msg,function(){window.electronAPI.relaunch()})}},document.getElementById("cancelSettingsBtn").onclick=function(){const saved=loadSettings();window.gameSettings.textScale=saved.textScale,window.gameSettings.textScaleAuto=saved.textScaleAuto,window.gameSettings.uiScale=saved.uiScale,window.gameSettings.uiScaleAuto=saved.uiScaleAuto,window.gameSettings.legacyBg=!!saved.legacyBg,window.gameSettings.legacyTextures=!!saved.legacyTextures,window.gameSettings.legacyMenu=!!saved.legacyMenu,window.gameSettings.debugMode=!!saved.debugMode,window.gameSettings.voiceEnabled=saved.voiceEnabled===!0,window.gameSettings.bossTowerMode=saved.bossTowerMode===!0,window.gameSettings.newEnemyBossArt=saved.newEnemyBossArt===!0,window.gameSettings.voiceLang=saved.voiceLang||"auto";const prevMusicStyle=window.gameSettings.musicStyle;if(window.gameSettings.musicStyle=saved.musicStyle||"modern",window.gameSettings.gamepadEnabled=saved.gamepadEnabled!==!1,window.gameSettings.gamepadDeadzone=isFinite(Number(saved.gamepadDeadzone))?Number(saved.gamepadDeadzone):18,window.gameSettings.gamepadVibration=saved.gamepadVibration!==!1,window.gameSettings.gamepadVibStrength=isFinite(Number(saved.gamepadVibStrength))?Number(saved.gamepadVibStrength):100,window.gameSettings.gamepadBindings={...defaultSettings.gamepadBindings,...saved.gamepadBindings||{}},window.gameSettings.gamepadAssignments=saved.gamepadAssignments&&typeof saved.gamepadAssignments=="object"?{...saved.gamepadAssignments}:{},window.BBGamepad&&typeof window.BBGamepad.cancelCapture=="function"&&window.BBGamepad.cancelCapture(),applyScales(),applyLegacyVisuals(),applyDebugMode(),window.gameSettings.musicStyle!==prevMusicStyle&&window.AudioFiles&&typeof window.AudioFiles.reloadStyle=="function")try{window.AudioFiles.reloadStyle()}catch{}const msSel=document.getElementById("musicStyleSelect");msSel&&(msSel.value=window.gameSettings.musicStyle),syncScaleRows(),window._syncLegacyRows&&window._syncLegacyRows(),window._syncDebugRow&&window._syncDebugRow(),overlay.style.display="none",window.SFX&&window.SFX.menu&&window.SFX.menu()}}window.showSettings=function(){const overlay=document.getElementById("settingsOv");overlay&&(typeof window._syncControlsForm=="function"&&window._syncControlsForm(),typeof window._syncGamepadPanel=="function"&&window._syncGamepadPanel(),typeof window._syncDisplayRows=="function"&&window._syncDisplayRows(),typeof window._syncScaleRows=="function"&&window._syncScaleRows(),typeof window._syncLegacyRows=="function"&&window._syncLegacyRows(),typeof window._syncNotifyRow=="function"&&window._syncNotifyRow(),typeof window._syncGamepadPanel=="function"&&window._syncGamepadPanel(),typeof window.refreshLanguagePicker=="function"&&window.refreshLanguagePicker(),overlay.style.display="flex",window.bbSyncCornerChrome&&window.bbSyncCornerChrome())};function ensureCornerStyles(){if(document.getElementById("bbSetBtnCss"))return;const css=document.createElement("style");css.id="bbSetBtnCss",css.textContent=["#bbSetBtn{position:fixed;top:16px;right:16px;z-index:55;display:none;","flex-direction:column;align-items:center;gap:7px;padding:13px 18px;","background:#0ff1;border:2px solid #0ff8;cursor:pointer;","transition:background .15s,box-shadow .15s,border-color .15s}","#bbSetBtn:hover{background:#0ff3;border-color:#0ff;box-shadow:0 0 16px #0ff8}","#bbSetBtn .sbIcon{width:calc(28px * var(--bbFix, 1));height:calc(28px * var(--bbFix, 1));display:block;color:#0ff;filter:drop-shadow(0 0 6px #0ff8)}","#bbSetBtn:hover .sbIcon{filter:drop-shadow(0 0 10px #0ff)}","#bbSetBtn .sbText{font-family:var(--bbFontDisplay);","font-size:calc(9px * var(--bbFix, 1));line-height:1.45;padding-bottom:2px;letter-spacing:1px;color:#0ff;","text-shadow:0 0 8px #0ff;max-width:118px;overflow:hidden;","text-overflow:ellipsis;white-space:nowrap}","@media (max-width:640px){","#bbSetBtn{top:10px;right:10px;padding:9px 12px;gap:5px}","#bbSetBtn .sbIcon{width:calc(21px * var(--bbFix, 1));height:calc(21px * var(--bbFix, 1))}","#bbSetBtn .sbText{font-size:calc(7px * var(--bbFix, 1));max-width:88px}}"].join(""),document.head.appendChild(css)}let cornerSetBtn=null;function coveredByScreen(){if(window.bbHasSubOverlayOpen&&window.bbHasSubOverlayOpen())return!0;const mine=parseInt(getComputedStyle(cornerSetBtn).zIndex,10)||0;for(const el of document.body.children){if(el===cornerSetBtn||el.id==="bbVeil"||el.style.display==="none")continue;const cs=getComputedStyle(el);if(cs.display==="none"||cs.visibility==="hidden"||cs.opacity==="0"||cs.pointerEvents==="none"||cs.position!=="fixed"&&cs.position!=="absolute"||(parseInt(cs.zIndex,10)||0)<=mine)continue;const r=el.getBoundingClientRect();if(r.width>=innerWidth*.8&&r.height>=innerHeight*.8)return!0}return!1}function updateCornerButton(){if(!cornerSetBtn)return;const main=document.getElementById("mainOv"),onMenu=!!main&&main.style.display!=="none"&&getComputedStyle(main).display!=="none"&&!coveredByScreen(),nextDisp=onMenu?"flex":"none";if(cornerSetBtn.style.display!==nextDisp&&(cornerSetBtn.style.display=nextDisp),!onMenu)return;const label=cornerSetBtn.querySelector(".sbText"),nextTxt=typeof window.t=="function"?window.t("settingsShort"):"SETTINGS";label&&label.textContent!==nextTxt&&(label.textContent=nextTxt),cornerSetBtn.getAttribute("aria-label")!==nextTxt&&cornerSetBtn.setAttribute("aria-label",nextTxt)}function addSettingsButton(){return document.getElementById("bbSetBtn")?!0:document.body?(ensureCornerStyles(),cornerSetBtn=document.createElement("div"),cornerSetBtn.id="bbSetBtn",cornerSetBtn.setAttribute("role","button"),cornerSetBtn.setAttribute("tabindex","0"),cornerSetBtn.setAttribute("aria-label","Settings"),cornerSetBtn.innerHTML=(window.BBIcons?window.BBIcons.svg("gear",26,{className:"sbIcon"}):'<span class="bb-ic-slot sbIcon" data-icon="gear" data-size="26"></span>')+'<span class="sbText"></span>',cornerSetBtn.onclick=function(){window.SFX&&window.SFX.menu&&window.SFX.menu(),window.showSettings()},cornerSetBtn.onkeydown=function(e){(e.key==="Enter"||e.key===" ")&&(e.preventDefault(),cornerSetBtn.click())},document.body.appendChild(cornerSetBtn),window.bbRegisterCornerUpdater&&window.bbRegisterCornerUpdater(updateCornerButton),window.bbSyncCornerChrome?window.bbSyncCornerChrome():updateCornerButton(),!0):!1}function ensureSettingsButton(){addSettingsButton()}createSettingsOverlay(),applySettings(),document.readyState==="loading"?document.addEventListener("DOMContentLoaded",ensureSettingsButton):ensureSettingsButton(),console.log("[Settings] Settings system loaded")})();

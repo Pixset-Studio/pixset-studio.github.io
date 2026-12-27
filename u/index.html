@@ -199,6 +199,11 @@
     background: var(--bg); border: 1px solid var(--line); overflow: hidden;
   }
   .hh-ach-prog-fill { height: 100%; background: var(--y); transition: width .2s ease; }
+  .bb-ach-emblem { width: 42px; height: 42px; border-radius: var(--radius); display: grid; place-items: center; border: 1px solid var(--line); background: var(--card); }
+  .bb-ach-emblem.tier-bronze { border-color: rgba(217,144,88,.6); color: #f3b37d; }
+  .bb-ach-emblem.tier-silver { border-color: rgba(186,206,232,.6); color: #e2e8f0; }
+  .bb-ach-emblem.tier-gold { border-color: var(--y); color: var(--y); }
+  .bb-ach-emblem.locked { filter: grayscale(.84) brightness(.68); opacity: .76; }
   .hh-ach-empty {
     padding: 20px 14px; text-align: center; border-radius: var(--radius);
     border: 1px dashed var(--line); color: var(--text-dim); font-size: 13px;
@@ -241,7 +246,7 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/"><img src="/assets/logo-mark.png" alt="" width="30" height="30">Pixset Studio</a>
-    <button class="burger" id="burger" aria-label="Меню">☰</button>
+    <button class="burger" id="burger" aria-label="Меню"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
     <nav class="main">
       <a href="/"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg><span data-l="ru">Главная</span><span data-l="en">Home</span></a>
       <a href="/#about"><svg class="nav-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span data-l="ru">О нас</span><span data-l="en">About us</span></a>
@@ -392,6 +397,7 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
 <script src="/assets/studio.js"></script>
 <script src="/assets/pixset-me.js?v=822f1690"></script>
 <script src="/Hearthhold/assets/hh-achievements.js"></script>
+<script src="/byte-blaster/assets/bb-achievements.js"></script>
 <script type="module">
 import {
   supabase, getPublicProfile, sendFriendRequest, getFriends, humanError,
@@ -515,7 +521,11 @@ function gameCard(g, index) {
   const lic = Array.isArray(loaded && loaded.licenses)
     ? loaded.licenses.find((l) => l.game_slug === slug) : null;
   const iconUrl = (g && g.icon_url) || (lic && lic.icon_url) || FALLBACK_GAME_ICONS[slug] || '';
-  const hasAchShowcase = slug === 'hearthhold' && !!(window.HearthholdAchievements && window.HearthholdAchievements.mountShowcase);
+  const hasHhAch = slug === 'hearthhold' && !!(window.HearthholdAchievements && window.HearthholdAchievements.mountShowcase);
+  const hasBbAch = slug === 'byte-blaster' && !!(window.ByteBlasterAchievements && window.ByteBlasterAchievements.mountShowcase);
+  const hasAchShowcase = hasHhAch || hasBbAch;
+  const bbAchSub = slug === 'byte-blaster' && typeof d.ach === 'number'
+    ? { unlocked: d.ach, total: Number(d.achMax) || 100 } : null;
 
   const doneCaption = slug === 'hearthhold'
     ? L('Прогресс достижений', 'Achievement progress')
@@ -533,14 +543,14 @@ function gameCard(g, index) {
         <div class="cap">${esc(doneCaption)}</div>
         <div class="gdone-row">
           <div class="num">${pct}%</div>
-          ${achNorm ? `<div class="gdone-sub">${esc(L(`Достижений: ${achNorm.unlocked} / ${achNorm.total}`, `Achievements: ${achNorm.unlocked} / ${achNorm.total}`))}</div>` : ''}
+          ${(achNorm || bbAchSub) ? `<div class="gdone-sub">${esc(L(`Достижений: ${(achNorm || bbAchSub).unlocked} / ${(achNorm || bbAchSub).total}`, `Achievements: ${(achNorm || bbAchSub).unlocked} / ${(achNorm || bbAchSub).total}`))}</div>` : ''}
         </div>
         <div class="gbar"><i style="width:${pct}%"></i></div>
       </div>` : ''}
     ${groups || `<p class="dim">${esc(L('Игрок ещё не начинал.', 'This player has not started yet.'))}</p>`}
     ${hasAchShowcase ? `
       <div class="gsec">${esc(L('Достижения в игре (100)', 'In-Game Achievements (100)'))}</div>
-      <div class="hh-ach-host" data-hh-ach-idx="${index}"></div>` : ''}
+      <div class="hh-ach-host" data-${slug === 'byte-blaster' ? 'bb' : 'hh'}-ach-idx="${index}"></div>` : ''}
     <div class="dim mono" style="margin-top:16px;font-size:12px">${
       esc(L('Обновлено ', 'Updated '))}${g.updated_at ? esc(fmtDate(g.updated_at)) : '—'}</div>
   </div>`;
@@ -548,9 +558,27 @@ function gameCard(g, index) {
 
 function mountGameAchShowcases(games) {
   clearAchShowcases();
+  const readOnlyStorage = { getItem: () => null, setItem: () => {} };
+  const bbApi = window.ByteBlasterAchievements;
+  if (bbApi && bbApi.mountShowcase) {
+    $('games').querySelectorAll('[data-bb-ach-idx]').forEach((hostEl) => {
+      const idx = Number(hostEl.dataset.bbAchIdx);
+      const g = games[idx];
+      const d = (g && g.data) || {};
+      const ctl = bbApi.mountShowcase(hostEl, {
+        atlasUrl: '/byte-blaster/assets/ach-atlas.webp',
+        readOnly: true,
+        compact: true,
+        storage: readOnlyStorage,
+        remoteStats: d,
+        noteRu: 'Опубликованные достижения Byte Blaster из профиля игрока.',
+        noteEn: 'Published Byte Blaster achievements from the player profile.',
+      });
+      if (ctl) achShowcaseRefs.push(ctl);
+    });
+  }
   const api = window.HearthholdAchievements;
   if (!api || !api.mountShowcase) return;
-  const readOnlyStorage = { getItem: () => null, setItem: () => {} };
   $('games').querySelectorAll('[data-hh-ach-idx]').forEach((hostEl) => {
     const idx = Number(hostEl.dataset.hhAchIdx);
     const g = games[idx];

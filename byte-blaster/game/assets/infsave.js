@@ -1,200 +1,43 @@
-// ===============================================================
-//  BYTE BLASTER — INFINITE MODE: SAVED RUN
-// ===============================================================
-// Infinite mode used to be all-or-nothing: leave for any reason — the phone
-// rang, you wanted to check the map, you closed the game — and a 40-level run
-// was gone. Adventure has always saved; this gives the endless mode the same
-// respect for the player's time.
-//
-// Rules:
-//   • the run is saved whenever you LEAVE it alive (pause → menu, ESC, closing
-//     the window) and at every level change, so a crash costs one level, not
-//     the whole run;
-//   • dying ends the run and clears the save — continuing past a game over
-//     would make the mode pointless;
-//   • with a save present, picking INFINITE asks CONTINUE or NEW RUN. Starting
-//     a new run drops the old save (with the score shown, so the choice is
-//     informed). With no save, the mode starts immediately — no pointless
-//     dialogue in front of a fresh run.
-(function () {
-  'use strict';
-
-  const KEY = 'bbInfRun';
-  const T = (k, ...a) => (typeof window.t === 'function' ? window.t(k, ...a) : k);
-  // game.js state is declared with `let`, so it lives in the shared global
-  // lexical scope rather than on window — read/written by bare name.
-  const g = (read, fallback) => { try { const v = read(); return v === undefined ? fallback : v; } catch (e) { return fallback; } };
-
-  function load() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (!raw) return null;
-      const d = JSON.parse(raw);
-      if (!d || typeof d.level !== 'number' || d.level < 1) return null;
-      return d;
-    } catch (e) { return null; }
-  }
-  function clear() { try { localStorage.removeItem(KEY); } catch (e) {} }
-  function has() { return !!load(); }
-
-  // Snapshot the run. Called on level change and whenever the player leaves a
-  // live run; never while dead (see `alive` guard at the call sites).
-  function save() {
-    try {
-      if (g(() => advMode, true)) return false;          // adventure has its own save
-      if (window.netActive) return false;                // an online run is the room's, not ours
-      const lv = g(() => level, 0);
-      if (!lv || lv < 1) return false;
-      const d = {
-        level: lv,
-        score: g(() => score, 0),
-        lives: g(() => lives, 3),
-        coins: g(() => coinsTotal, 0),
-        hard: !!g(() => hardMode, false),
-        twoP: !!g(() => twoPlayer, false),
-        at: Date.now(),
-      };
-      localStorage.setItem(KEY, JSON.stringify(d));
-      return true;
-    } catch (e) { return false; }
-  }
-
-  // Restore into game.js's globals, then let its own start function build the
-  // level. Deliberately does NOT touch level generation — a resumed run must
-  // generate exactly what a fresh one at that level would.
-  function resume() {
-    const d = load();
-    if (!d) return false;
-    try {
-      level = d.level;
-      score = d.score || 0;
-      lives = d.lives || 3;
-      coinsTotal = d.coins || 0;
-      advMode = false;
-      hardMode = !!d.hard;
-    } catch (e) { return false; }
-    if (typeof window.patchedStartInf === 'function') window.patchedStartInf(false);
-    else if (typeof window.startInf === 'function') window.startInf(false);
-    return true;
-  }
-
-  // ── Choice overlay ───────────────────────────────────────────────────────
-  let ov = null;
-  function styles() {
-    if (document.getElementById('bbInfCSS')) return;
-    const st = document.createElement('style');
-    st.id = 'bbInfCSS';
-    st.textContent = `
+(function(){"use strict";const KEY="bbInfRun",T=(k,...a)=>typeof window.t=="function"?window.t(k,...a):k,g=(read,fallback)=>{try{const v=read();return v===void 0?fallback:v}catch{return fallback}};function backupCorrupt(raw){try{raw&&localStorage.setItem(KEY+"_corrupt",raw)}catch{}}function migrateInfRun(o){if(!o||typeof o!="object"||Array.isArray(o))return null;const ver=typeof o.schemaVersion=="number"&&Number.isFinite(o.schemaVersion)?Math.floor(o.schemaVersion):1;if(ver>2)return{__futureVersion:!0,version:ver,data:o};const out=Object.assign({},o);return ver<2&&(out.level=typeof out.level=="number"&&Number.isFinite(out.level)&&out.level>=1?Math.floor(out.level):0,out.score=typeof out.score=="number"&&Number.isFinite(out.score)?Math.max(0,Math.floor(out.score)):0,out.lives=typeof out.lives=="number"&&Number.isFinite(out.lives)?Math.max(1,Math.floor(out.lives)):3,out.coins=typeof out.coins=="number"&&Number.isFinite(out.coins)?Math.max(0,Math.floor(out.coins)):0,out.hard=!!out.hard,out.twoP=!!out.twoP,out.schemaVersion=2),out.level<1?null:out}function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return null;const parsed=JSON.parse(raw),d=migrateInfRun(parsed);if(!d)return backupCorrupt(raw),null;if(d.__futureVersion)return backupCorrupt(raw),console.warn("[infsave] Save is from a newer schema version ("+d.version+" > 2), refusing to overwrite."),typeof window.showSaveErrorOverlay=="function"&&window.showSaveErrorOverlay(KEY,"future",d.version),null;if(parsed&&parsed.schemaVersion!==2)try{localStorage.setItem(KEY,JSON.stringify(d))}catch{}return d}catch{try{backupCorrupt(localStorage.getItem(KEY))}catch{}return null}}function clear(){try{localStorage.removeItem(KEY)}catch{}}function has(){return!!load()}function save(){try{if(g(()=>advMode,!0)||window.netActive)return!1;const lv=g(()=>level,0);if(!lv||lv<1)return!1;const d={schemaVersion:2,level:lv,score:g(()=>score,0),lives:g(()=>lives,3),coins:g(()=>coinsTotal,0),hard:!!g(()=>hardMode,!1),twoP:!!g(()=>twoPlayer,!1),at:Date.now()};return localStorage.setItem(KEY,JSON.stringify(d)),!0}catch{return!1}}function resume(){const d=load();if(!d)return!1;try{level=d.level,score=d.score||0,lives=d.lives||3,coinsTotal=d.coins||0,advMode=!1,hardMode=!!d.hard}catch{return!1}return typeof window.patchedStartInf=="function"?window.patchedStartInf(!1):typeof window.startInf=="function"&&window.startInf(!1),!0}function fmtMmSs(sec){return sec=Math.max(0,Math.floor(Number(sec)||0)),Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")}function getRecs(){try{return typeof window.getBestRecords=="function"?window.getBestRecords()||{}:JSON.parse(localStorage.getItem("bbRecords")||"{}")||{}}catch{return{}}}function getHard(){try{return!!(typeof hardMode<"u"&&hardMode)}catch{return!1}}let ov=null;function styles(){if(document.getElementById("bbInfCSS"))return;const st=document.createElement("style");st.id="bbInfCSS",st.textContent=`
 #bbInfResume{position:fixed;inset:0;z-index:2600;display:none;flex-direction:column;
-  align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center;
-  background:#04040fee;font-family:'Press Start 2P',monospace}
-#bbInfResume h2{font-size:calc(13px * var(--bbText, 1));color:#0ff;text-shadow:0 0 14px #0ff;letter-spacing:4px;margin:0}
-#bbInfResume .irSub{font-family:'Share Tech Mono',monospace;font-size:calc(12px * var(--bbText, 1));color:#9fd;letter-spacing:2px}
-#bbInfResume .irCards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
-#bbInfResume .irCard{background:#080820;border:2px solid #4af4;border-radius:8px;padding:16px 18px;
-  cursor:pointer;transition:all .22s;text-align:center;min-width:150px}
-#bbInfResume .irCard:hover{border-color:#0ff;box-shadow:0 0 18px #0ff4;background:#0a0a30;transform:scale(1.04)}
-#bbInfResume .irIcon{font-size:calc(24px * var(--bbText, 1));margin-bottom:7px}
-#bbInfResume .irTitle{font-size:calc(8px * var(--bbText, 1));color:#0ff;letter-spacing:2px;margin-bottom:5px}
-#bbInfResume .irDesc{font-family:'Share Tech Mono',monospace;font-size:calc(8px * var(--bbText, 1));color:#aaa;line-height:1.7}
-#bbInfResume .irBack{margin-top:4px;background:none;border:1px solid #4af6;color:#4af;
-  font-family:'Press Start 2P',monospace;font-size:calc(7px * var(--bbText, 1));padding:8px 14px;cursor:pointer;border-radius:4px}
-#bbInfResume .irBack:hover{background:#4af2;color:#fff}
-@media (max-width:900px){
-  /* This sheet is injected at runtime, i.e. after assets/ui-fix.css, so the
-     phone sizing for these controls belongs here or ui-fix.css would lose. */
-  #bbInfResume h2{font-size:calc(18px * var(--bbText, 1))}
-  #bbInfResume .irSub{font-size:calc(15px * var(--bbText, 1))}
-  #bbInfResume .irCard{min-width:210px;padding:26px}
-  #bbInfResume .irTitle{font-size:calc(14px * var(--bbText, 1))}
-  #bbInfResume .irDesc{font-size:calc(12px * var(--bbText, 1))}
-  #bbInfResume .irBack{font-size:calc(15px * var(--bbText, 1));padding:18px 26px}
-}
-@media (max-width:900px) and (max-height:420px){
-  #bbInfResume h2{font-size:calc(14px * var(--bbText, 1))}
-  #bbInfResume .irCard{min-width:175px;padding:18px 20px}
-  #bbInfResume .irBack{font-size:calc(12px * var(--bbText, 1));padding:14px 20px}
-}`;
-    document.head.appendChild(st);
-  }
-
-  function build() {
-    styles();
-    ov = document.createElement('div');
-    ov.id = 'bbInfResume';
-    ov.innerHTML =
-      '<h2 id="irTitle"></h2>' +
-      '<div class="irSub" id="irSub"></div>' +
-      '<div class="irCards">' +
-        '<div class="irCard" id="irContinue"><div class="irIcon">▶</div>' +
-          '<div class="irTitle" id="irContinueT"></div><div class="irDesc" id="irContinueD"></div></div>' +
-        '<div class="irCard" id="irNew"><div class="irIcon">✦</div>' +
-          '<div class="irTitle" id="irNewT"></div><div class="irDesc" id="irNewD"></div></div>' +
-      '</div>' +
-      '<button class="irBack" id="irBack"></button>';
-    document.body.appendChild(ov);
-
-    ov.querySelector('#irContinue').onclick = () => {
-      if (window.SFX && window.SFX.menu) window.SFX.menu();
-      hide();
-      if (!resume()) startFresh();   // corrupt save: fall back to a new run
-    };
-    ov.querySelector('#irNew').onclick = () => {
-      if (window.SFX && window.SFX.menu) window.SFX.menu();
-      hide(); clear(); startFresh();
-    };
-    ov.querySelector('#irBack').onclick = () => {
-      if (window.SFX && window.SFX.back) window.SFX.back();
-      hide();
-      if (typeof window.showMode === 'function') window.showMode();
-    };
-  }
-
-  function startFresh() {
-    clear();
-    try { hardMode = false; } catch (e) {}
-    if (typeof window.patchedStartInf === 'function') window.patchedStartInf(true);
-    else if (typeof window.startInf === 'function') window.startInf(true);
-  }
-
-  function fmtAge(ts) {
-    const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
-    if (mins < 60) return T('infAgeMin', mins);
-    const h = Math.floor(mins / 60);
-    if (h < 24) return T('infAgeHour', h);
-    return T('infAgeDay', Math.floor(h / 24));
-  }
-
-  function hide() { if (ov) ov.style.display = 'none'; }
-
-  // The only entry point the game calls: decides between asking and starting.
-  function open() {
-    const d = load();
-    if (!d) { startFresh(); return 'new'; }
-    if (!ov) build();
-    if (typeof window.hideAll === 'function') window.hideAll();
-    ov.querySelector('#irTitle').textContent = T('infResumeTitle');
-    ov.querySelector('#irSub').textContent = fmtAge(d.at || Date.now());
-    ov.querySelector('#irContinueT').textContent = T('infContinue');
-    ov.querySelector('#irContinueD').innerHTML =
-      T('infRunLevel', d.level) + '<br>' + T('infRunScore', (d.score || 0).toLocaleString()) +
-      '<br>' + T('infRunLives', d.lives || 0) + (d.hard ? '<br>💀 ' + T('hardcore') : '');
-    ov.querySelector('#irNewT').textContent = T('infNewRun');
-    ov.querySelector('#irNewD').innerHTML = T('infNewRunDesc');
-    ov.querySelector('#irBack').textContent = T('back');
-    ov.style.display = 'flex';
-    try { navScr = 'infResume'; } catch (e) {}
-    return 'ask';
-  }
-
-  // Saving on the way out. Called from the pause menu and from page unload; the
-  // caller has already decided the player is alive and in an infinite run.
-  function saveIfLiveRun() {
-    const alive = g(() => gState, 'menu') === 'playing' || g(() => gState, '') === 'paused';
-    if (!alive) return false;
-    return save();
-  }
-  window.addEventListener('beforeunload', () => { try { saveIfLiveRun(); } catch (e) {} });
-
-  window.InfSave = { has, load, save, saveIfLiveRun, clear, resume, open, hide, startFresh };
-})();
+  align-items:center;justify-content:safe center;gap:20px;padding:18px;text-align:center;box-sizing:border-box;overflow-y:auto;
+  background:radial-gradient(ellipse at 50% 34%,rgba(44,12,78,0.92) 0%,rgba(3,4,16,0.98) 74%);
+  font-family:var(--bbFontDisplay)}
+#bbInfResume h2{font-size:calc(19px * var(--bbText, 1));color:#f3e8ff;text-shadow:0 0 18px rgba(192,132,252,0.65);letter-spacing:3.5px;margin:0;display:inline-flex;align-items:center;gap:10px}
+#bbInfResume .irSub{font-family:var(--bbFontMono);font-size:calc(13px * var(--bbText, 1));color:#c4b5fd;letter-spacing:1.4px;margin-top:-8px}
+#bbInfResume .irCards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:stretch;width:100%;max-width:min(980px,100%)}
+#bbInfResume .irCard{background:url('assets/ui-card-frame.webp?v=1.0.4') center / 100% 100% no-repeat rgba(12,10,30,0.82);border:none;
+  border-radius:12px;box-sizing:border-box;padding:24px 22px;cursor:pointer;
+  transition:transform .22s cubic-bezier(0.16,1,0.3,1),filter .2s ease,box-shadow .2s ease,background .2s ease;
+  text-align:center;flex:1 1 260px;min-width:220px;max-width:min(340px,100%);min-height:212px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;
+  box-shadow:0 16px 36px rgba(0,0,0,0.62)}
+#bbInfResume .irCard:hover,#bbInfResume .irCard:focus-visible{outline:none;filter:brightness(1.16);transform:translateY(-4px) scale(1.02);box-shadow:0 18px 42px rgba(192,132,252,0.28)}
+#bbInfResume .irCard.irPortal{border-color:rgba(56,232,255,0.45)}
+#bbInfResume .irCard.irPortal:hover,#bbInfResume .irCard.irPortal:focus-visible{border-color:#38e8ff;box-shadow:0 18px 42px rgba(56,232,255,0.26)}
+#bbInfResume .irCard.irTower{border-color:rgba(255,140,36,0.45)}
+#bbInfResume .irCard.irTower:hover,#bbInfResume .irCard.irTower:focus-visible{border-color:#ff8c24;box-shadow:0 18px 42px rgba(255,140,36,0.26)}
+#bbInfResume .irIcon{display:flex;align-items:center;justify-content:center;color:#c084fc;margin-bottom:2px}
+#bbInfResume .irCard.irPortal .irIcon{color:#38e8ff}
+#bbInfResume .irCard.irTower .irIcon{color:#ff8c24}
+#bbInfResume .irTitle{font-size:calc(12px * var(--bbText, 1));color:#f5efff;letter-spacing:1.8px;line-height:1.35;margin-bottom:2px}
+#bbInfResume .irDesc{font-family:var(--bbFontMono);font-size:calc(11.5px * var(--bbText, 1));color:#bfd8ee;line-height:1.55}
+#bbInfResume .irBest{font-family:var(--bbFontMono);font-size:calc(11px * var(--bbText, 1));color:#ffd24a;display:inline-flex;align-items:center;gap:5px;margin-top:4px}
+#bbInfResume .irSubBtns{display:flex;gap:8px;width:100%;margin-top:6px}
+#bbInfResume .irMiniBtn{flex:1;padding:9px 10px;border-radius:7px;border:1px solid rgba(192,132,252,0.65);background:rgba(192,132,252,0.16);color:#f3e8ff;
+  font-family:var(--bbFontDisplay);font-size:calc(9px * var(--bbText, 1));cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease}
+#bbInfResume .irMiniBtn:hover{background:rgba(192,132,252,0.34);border-color:#e9d5ff;transform:translateY(-1px)}
+#bbInfResume .irMiniBtn.alt{border-color:rgba(255,255,255,0.28);background:rgba(255,255,255,0.06);color:#dbeafe}
+#bbInfResume .irMiniBtn.alt:hover{background:rgba(255,255,255,0.14);border-color:#fff}
+#bbInfResume .irBack{margin-top:4px;display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  background:url('assets/ui-btn-secondary.webp?v=1.0.4') center / 100% 100% no-repeat transparent;
+  border:none;border-radius:6px;color:#e4f4ff;text-shadow:0 1px 4px rgba(0,0,0,0.85);
+  font-family:var(--bbFontDisplay);font-size:calc(11px * var(--bbText, 1));
+  min-width:210px;min-height:48px;padding:12px 34px;cursor:pointer;
+  transition:filter .18s ease,color .16s ease,transform .18s cubic-bezier(0.16,1,0.3,1)}
+#bbInfResume .irBack:hover{color:#fff;filter:brightness(1.2);transform:translateY(-2px)}
+@media (max-width:760px){
+  #bbInfResume{gap:14px;padding:14px}
+  #bbInfResume .irCard{flex:1 1 100%;max-width:360px;min-height:0;padding:16px}
+}`,document.head.appendChild(st)}function ic(name,sz,col){return window.BBIcons&&window.BBIcons.svg?window.BBIcons.svg(name,sz||18,col?{color:col}:void 0):""}function build(){styles(),ov=document.createElement("div"),ov.id="bbInfResume",document.body.appendChild(ov)}function startFresh(){clear(),typeof window.startBlackHoleMode=="function"?window.startBlackHoleMode("classic",getHard(),!0):typeof window.patchedStartInf=="function"?window.patchedStartInf(!0):typeof window.startInf=="function"&&window.startInf(!0)}function fmtAge(ts){const mins=Math.max(0,Math.round((Date.now()-ts)/6e4));if(mins<60)return T("infAgeMin",mins);const h=Math.floor(mins/60);return h<24?T("infAgeHour",h):T("infAgeDay",Math.floor(h/24))}function hide(){ov&&(ov.style.display="none")}function open(){ov||build(),typeof window.hideAll=="function"&&window.hideAll();const d=load(),rec=getRecs(),hard=getHard(),bestInf=rec.infinite|0,bestPortal=rec.bhPortal|0,bestTower=rec.bhTower|0;ov.innerHTML="<h2>"+ic("blackhole",28,"#c084fc")+"<span>"+T("bhModeTitle","ЧЁРНАЯ ДЫРА")+'</span></h2><div class="irSub">'+T("bhModeSub","Выберите бесконечный режим")+'</div><div class="irCards"><div class="irCard irClassic" id="irClassic" role="button" tabindex="0"><div><div class="irIcon">'+ic("infinity",42,"#c084fc")+'</div><div class="irTitle">'+T("bhModeClassic","ОБЫЧНЫЙ")+'</div><div class="irDesc">'+T("bhModeClassicDesc","Бесконечная серия уровней с нарастающей сложностью.")+(d?'<br><span style="color:#93c5fd">'+T("infRunLevel",d.level)+" · "+fmtAge(d.at||Date.now())+"</span>":"")+'</div></div><div style="width:100%">'+(bestInf>0?'<div class="irBest">'+ic("trophy",12,"#ffd24a")+" "+bestInf.toLocaleString()+"</div>":"")+(d?'<div class="irSubBtns"><button class="irMiniBtn" id="irContinue">'+ic("play",12)+" "+T("infContinue","ПРОДОЛЖИТЬ")+'</button><button class="irMiniBtn alt" id="irNew">'+ic("refresh",12)+" "+T("infNewRun","ЗАНОВО")+"</button></div>":"")+'</div></div><div class="irCard irPortal" id="irPortal" role="button" tabindex="0"><div><div class="irIcon">'+ic("shield",42,"#38e8ff")+'</div><div class="irTitle">'+T("bhModePortal","ОБОРОНА ПОРТАЛА")+'</div><div class="irDesc">'+T("bhModePortalDesc","Защищайте портал от бесконечных волн врагов как можно дольше.")+"</div></div>"+(bestPortal>0?'<div class="irBest">'+ic("timer",12,"#ffd24a")+" "+fmtMmSs(bestPortal)+"</div>":"")+'</div><div class="irCard irTower" id="irTower" role="button" tabindex="0"><div><div class="irIcon">'+ic("crown",42,"#ff8c24")+'</div><div class="irTitle">'+T("bhModeTower","БАШНЯ")+'</div><div class="irDesc">'+T("bhModeTowerDesc","Бесконечные башни со всё большей сложностью. Каждая 10-я башня — с боссом.")+"</div></div>"+(bestTower>0?'<div class="irBest">'+ic("flag",12,"#ffd24a")+" "+bestTower+" "+T("bhTowerWord","БАШНЯ")+"</div>":"")+'</div></div><button class="irBack" id="irBack">'+(window.BBIcons?window.BBIcons.btnHtml("back",T("back","НАЗАД"),13):T("back","НАЗАД"))+"</button>";const launchPortal=()=>{window.SFX&&window.SFX.menu&&window.SFX.menu(),hide(),typeof window.startBlackHoleMode=="function"&&window.startBlackHoleMode("portal",hard,!0)},launchTower=()=>{window.SFX&&window.SFX.menu&&window.SFX.menu(),hide(),typeof window.startBlackHoleMode=="function"&&window.startBlackHoleMode("tower",hard,!0)},cCard=ov.querySelector("#irClassic"),cCont=ov.querySelector("#irContinue"),cNew=ov.querySelector("#irNew");cCont&&(cCont.onclick=ev=>{ev.stopPropagation(),window.SFX&&window.SFX.menu&&window.SFX.menu(),hide(),resume()||startFresh()}),cNew&&(cNew.onclick=ev=>{ev.stopPropagation(),window.SFX&&window.SFX.menu&&window.SFX.menu(),hide(),clear(),startFresh()}),cCard&&(cCard.onclick=()=>{window.SFX&&window.SFX.menu&&window.SFX.menu(),hide(),d&&resume()||startFresh()}),ov.querySelector("#irPortal").onclick=launchPortal,ov.querySelector("#irTower").onclick=launchTower,ov.querySelector("#irBack").onclick=()=>{window.SFX&&window.SFX.back&&window.SFX.back(),hide(),hard&&typeof window.showMapH=="function"?window.showMapH():typeof window.showMap=="function"?window.showMap():typeof window.showDiff=="function"&&window.showDiff()},ov.style.display="flex";try{navScr="infResume"}catch{}return"ask"}function saveIfLiveRun(){if(!(g(()=>gState,"menu")==="playing"||g(()=>gState,"")==="paused"))return!1;try{if(typeof bhMode<"u"&&bhMode&&bhMode!=="classic")return!1}catch{}return save()}window.addEventListener("beforeunload",()=>{try{saveIfLiveRun()}catch{}}),window.InfSave={has,load,save,saveIfLiveRun,clear,resume,open,hide,startFresh}})();
