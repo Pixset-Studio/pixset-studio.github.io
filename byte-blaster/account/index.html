@@ -269,6 +269,11 @@ window.PIXSET_ACCOUNT_URL = '/byte-blaster/account/';
           </a>
         </div>
 
+        <h3 data-sect="worlds" data-sect-title="МИРЫ" data-sect-title-en="WORLDS">
+          <span data-l="ru">Прогресс по мирам и коллекциям</span><span data-l="en">World &amp; Collection Progress</span>
+        </h3>
+        <div id="bbWorldsMount" style="margin-bottom:20px"></div>
+
         <h3 data-sect="achievements" data-sect-title="ДОСТИЖЕНИЯ" data-sect-title-en="ACHIEVEMENTS">
           <span data-l="ru">Достижения Byte Blaster</span><span data-l="en">Byte Blaster Achievements</span>
         </h3>
@@ -508,6 +513,7 @@ window.PIXSET_ACCOUNT_URL = '/byte-blaster/account/';
 <script src="/byte-blaster/assets/config.js"></script>
 <script src="/byte-blaster/assets/site.js"></script>
 <script src="/byte-blaster/assets/bb-achievements.js"></script>
+<script src="/byte-blaster/assets/bb-worlds.js"></script>
 <script src="/byte-blaster/assets/pixset-me.js?v=822f1690"></script>
 <script type="module">
 // Модуль аккаунтов лежит на сайте студии, домен тот же — сессия у сайта игры и
@@ -1174,6 +1180,7 @@ async function renderWallet(user) {
 // ── Профиль ─────────────────────────────────────────────────────────────
 const BB_SAVE_KEYS = ['bbAdv3','bbAdvH','bbInfRun','bbRecords','bbAchievements','bbAch','bbAchTimes','bbAchStats','bbStats','bbRainbow','bbSaveSlot','bbPlaytime','bbSettings'];
 let bbAchCtl = null;
+let bbWorldsCtl = null;
 function collectBbSaves() {
   const out = {};
   for (const k of BB_SAVE_KEYS) {
@@ -1236,6 +1243,9 @@ function buildLocalBbStatsSnapshot() {
     score: Math.max(sumObj(adv.scores), Number(rec.infinite) || 0, Number(rec.adventure) || 0),
     bestInf: Number(rec.infiniteLevel) || 0,
     coins: Number(st.coins) || 0,
+    ...(window.ByteBlasterWorlds && window.ByteBlasterWorlds.buildSnapshotFields
+      ? window.ByteBlasterWorlds.buildSnapshotFields(localStorage)
+      : {}),
   };
 }
 function paintBbStatsMeta() {
@@ -1259,8 +1269,14 @@ function placeAchievementsCard(signedIn) {
   const host = $('bbAchievementsMount');
   const api = window.ByteBlasterAchievements;
   if (host && api && api.mountShowcase) {
-    if (!bbAchCtl) bbAchCtl = api.mountShowcase(host, { atlasUrl: '/byte-blaster/assets/ach-atlas.webp' });
+    if (!bbAchCtl) bbAchCtl = api.mountShowcase(host, { atlasUrl: '/byte-blaster/assets/ach-atlas.webp?v=1.0.4-ach100' });
     else bbAchCtl.refresh();
+  }
+  const wHost = $('bbWorldsMount');
+  const wApi = window.ByteBlasterWorlds;
+  if (wHost && wApi && wApi.mount) {
+    if (!bbWorldsCtl) bbWorldsCtl = wApi.mount(wHost, {});
+    else bbWorldsCtl.refresh();
   }
 }
 async function loadBbCloudInfo(uid) {

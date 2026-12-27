@@ -1,62 +1,128 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-site-lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Музыка — BYTE BLASTER</title>
-<meta name="description" content="Саундтрек Byte Blaster: шестнадцать тем — меню, карта мира, одиннадцать миров, босс, звезда и победа.">
+<meta name="description" content="Интерактивный саундтрек Byte Blaster: 16 тем с плейлистами, избранным, перемешиванием, режимом 8 бит и фоновым управлением.">
+<meta name="theme-color" content="#04040f">
 <link rel="icon" href="/byte-blaster/game/icons/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script>
+(function(){try{var s=localStorage.getItem('bbSiteLang')||localStorage.getItem('pixsetSiteLang');if(s!=='ru'&&s!=='en'){
+var L=(navigator.languages&&navigator.languages[0])||navigator.language||'ru';
+s=/^(ru|uk|be|kk|ky|uz|tg|tk|az|hy)/i.test(L)?'ru':'en';}
+document.documentElement.setAttribute('data-site-lang',s);
+document.documentElement.setAttribute('lang',s);}catch(e){
+document.documentElement.setAttribute('data-site-lang','ru');}})();
+</script>
 <style>
-  :root{--acc:#0ff;color-scheme:dark}
+  :root{--acc:#00e5ff;--bg:#04040f;--panel:#080c1f;--line:rgba(0,229,255,.22);--text:#d7e8f8;--dim:#6f8ca8;color-scheme:dark}
   @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#1f2b4a #04040f}}
   ::-webkit-scrollbar{width:10px;height:10px;background:#04040f}
   ::-webkit-scrollbar-track{background:#04040f}
   ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#16305a,#0f2140);border:2px solid #04040f;border-radius:8px}
   ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#1d4a7a,#14315c)}
-  ::-webkit-scrollbar-thumb:active{background:#0ff}
-  ::-webkit-scrollbar-corner{background:#04040f}
-  ::-webkit-scrollbar-button{display:none;width:0;height:0}
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;padding:24px 16px 80px;color:#c8dcf0;
-    background:radial-gradient(120% 120% at 50% 0%,#0b1030,#04040f 70%);
+  body{margin:0;min-height:100vh;padding:22px 16px 120px;color:var(--text);
+    background:radial-gradient(120% 110% at 50% 0%,#0b1234,#04040f 68%);
     font-family:'Share Tech Mono',ui-monospace,monospace}
-  .wrap{max-width:820px;margin:0 auto}
-  .back{display:inline-block;margin-bottom:16px;color:#4af;text-decoration:none;font-size:14px}
+  .wrap{max-width:880px;margin:0 auto}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .back{display:inline-flex;align-items:center;gap:6px;color:#58b6ff;text-decoration:none;font-size:14px}
   .back:hover{color:#fff}
-  h1{font-family:'Press Start 2P',monospace;font-size:clamp(15px,4.2vw,24px);color:var(--acc);
-    letter-spacing:3px;text-shadow:0 0 18px #0ff8;margin:10px 0 8px}
-  .sub{color:#5a7a9a;font-size:14px;line-height:1.65;margin-bottom:24px}
+  .langsw{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:#060918}
+  .langsw button{border:0;border-radius:0;padding:7px 11px;font-family:'Share Tech Mono',monospace;font-size:12px;
+    background:transparent;color:var(--dim);cursor:pointer;letter-spacing:1px}
+  .langsw button+button{border-left:1px solid var(--line)}
+  .langsw button.on{background:rgba(0,229,255,.16);color:var(--acc);font-weight:700}
+  h1{font-family:'Press Start 2P',monospace;font-size:clamp(15px,4vw,24px);color:var(--acc);
+    letter-spacing:2px;margin:8px 0 10px}
+  .sub{color:var(--dim);font-size:14px;line-height:1.6;margin:0 0 18px}
+
+  .controls-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .styles{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#060918}
+  .st{font-family:'Press Start 2P',monospace;font-size:9px;letter-spacing:1px;padding:10px 14px;
+    background:transparent;color:var(--dim);border:0;border-radius:0;cursor:pointer;white-space:nowrap;
+    transition:background .15s ease,color .15s ease}
+  .st+.st{border-left:1px solid var(--line)}
+  .st:hover{color:#bfe6ff;background:rgba(0,229,255,.07)}
+  .st.on{background:rgba(0,229,255,.18);color:var(--acc)}
+
+  .playlists{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .pl{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);
+    border-radius:6px;background:var(--panel);color:var(--dim);font-family:'Share Tech Mono',monospace;
+    font-size:12.5px;cursor:pointer;transition:border-color .15s ease,color .15s ease,background .15s ease}
+  .pl:hover{border-color:var(--acc);color:var(--text)}
+  .pl.on{border-color:var(--acc);background:rgba(0,229,255,.14);color:var(--acc);font-weight:700}
+  .pl-cnt{font-size:11px;opacity:.75}
+
   .list{display:grid;gap:8px}
-  .tr{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #0ff3;
-    border-radius:6px;background:#06061acc;cursor:pointer;transition:border-color .15s,background .15s}
-  .tr:hover{border-color:#0ff8;background:#0a0a24cc}
-  .tr.on{border-color:var(--acc);background:#0ff14;box-shadow:0 0 18px #0ff3}
-  .ico{flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;border-radius:4px;
-    background:#0a0a24;border:1px solid #0ff4;color:var(--acc);font-size:15px}
+  .tr{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;
+    border:1px solid var(--line);border-radius:7px;background:rgba(8,12,31,.86);cursor:pointer;
+    transition:border-color .16s ease,background .16s ease,transform .16s ease;overflow:hidden}
+  .tr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--tcol,var(--acc));opacity:.7}
+  .tr:hover{border-color:var(--tcol,var(--acc));background:rgba(12,18,44,.95);transform:translateY(-1px)}
+  .tr.on{border-color:var(--tcol,var(--acc));background:rgba(12,24,52,.98)}
+  .ico{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:5px;
+    background:#050816;border:1px solid var(--tcol,var(--acc));color:var(--tcol,var(--acc));font-size:12px;font-weight:700}
+  .eq{display:none;align-items:flex-end;gap:2px;height:14px}
+  .eq i{display:block;width:3px;height:14px;background:var(--tcol,var(--acc));border-radius:1px;
+    transform-origin:bottom center;animation:eqPulse .78s ease-in-out infinite alternate}
+  .eq i:nth-child(2){animation-delay:.18s;animation-duration:.62s}
+  .eq i:nth-child(3){animation-delay:.34s;animation-duration:.9s}
+  @keyframes eqPulse{0%{transform:scaleY(.22)}100%{transform:scaleY(1)}}
+  .tr.on.playing .num-txt{display:none}
+  .tr.on.playing .eq{display:flex}
+
   .nm{flex:1 1 auto;min-width:0}
-  .nm b{display:block;font-family:'Press Start 2P',monospace;font-size:10px;letter-spacing:1px;
-    color:#dff;margin-bottom:5px;overflow-wrap:anywhere}
-  .nm span{color:#5a7a9a;font-size:13px}
-  .dur{flex:0 0 auto;color:#4a6a8a;font-size:13px;font-variant-numeric:tabular-nums}
-  .bar{height:3px;background:#0ff2;border-radius:2px;overflow:hidden;margin-top:8px;display:none}
+  .nm b{display:block;font-family:'Press Start 2P',monospace;font-size:10px;line-height:1.35;
+    letter-spacing:.8px;color:#edf7ff;margin-bottom:4px;overflow-wrap:anywhere}
+  .nm .mood{display:block;color:var(--dim);font-size:12.5px}
+  .bar{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;margin-top:8px;display:none;cursor:pointer}
   .tr.on .bar{display:block}
-  .bar i{display:block;height:100%;width:0;background:var(--acc);box-shadow:0 0 8px #0ff}
-  .foot{position:fixed;left:0;right:0;bottom:0;padding:12px 16px;background:#04040fe8;
-    border-top:1px solid #0ff3;display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap}
-  button{font-family:'Press Start 2P',monospace;font-size:10px;letter-spacing:1px;padding:11px 15px;
-    background:#0a0a20;color:var(--acc);border:2px solid var(--acc);border-radius:4px;cursor:pointer}
-  button:hover{background:#0ff2;color:#fff}
-  .vol{display:flex;align-items:center;gap:8px;color:#5a7a9a;font-size:13px}
-  input[type=range]{accent-color:#0ff;width:120px}
-  .note{margin-top:26px;color:#4a6a8a;font-size:13px;line-height:1.7;border-top:1px solid #0ff2;padding-top:18px}
-  /* Переключатель состава: те же ноты, разные инструменты. */
-  .styles{display:flex;gap:0;margin-bottom:18px;border:1px solid #0ff4;border-radius:5px;
-    overflow:hidden;width:max-content;max-width:100%}
-  .st{font-family:'Press Start 2P',monospace;font-size:9px;letter-spacing:1px;padding:11px 16px;
-    background:#06061a;color:#5a7a9a;border:0;border-radius:0;cursor:pointer;white-space:nowrap}
-  .st + .st{border-left:1px solid #0ff4}
-  .st:hover{color:#9cf;background:#0a0a24}
-  .st.on{background:#0ff2;color:var(--acc);text-shadow:0 0 10px #0ff8}
+  .bar i{display:block;height:100%;width:0;background:var(--tcol,var(--acc))}
+
+  .fav{flex:0 0 32px;width:32px;height:32px;display:grid;place-items:center;border-radius:5px;
+    border:1px solid transparent;background:transparent;color:var(--dim);cursor:pointer;padding:0;
+    transition:color .15s ease,border-color .15s ease,background .15s ease}
+  .fav:hover{color:#ffd700;border-color:rgba(255,215,0,.35);background:rgba(255,215,0,.07)}
+  .fav.on{color:#ffd700}
+  .dur{flex:0 0 auto;min-width:44px;text-align:right;color:#7fa0be;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .empty{padding:24px 16px;text-align:center;border:1px dashed var(--line);border-radius:7px;color:var(--dim);font-size:13.5px}
+
+  .note{margin-top:24px;color:var(--dim);font-size:13px;line-height:1.65;
+    border-top:1px solid var(--line);padding-top:16px}
+
+  /* Docked bottom player */
+  .dock{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
+    background:rgba(4,6,18,.96);border-top:1px solid var(--line);z-index:20}
+  .dock-in{max-width:880px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .now{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .now-title{font-family:'Press Start 2P',monospace;font-size:9px;color:#edf7ff;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.7px}
+  .now-meta{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+  .transport{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .tbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;height:36px;
+    padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);
+    font-family:'Share Tech Mono',monospace;font-size:12px;cursor:pointer;
+    transition:border-color .15s ease,color .15s ease,background .15s ease}
+  .tbtn:hover{border-color:var(--acc);color:#fff}
+  .tbtn.on{border-color:var(--acc);color:var(--acc);background:rgba(0,229,255,.14)}
+  .tbtn.play{min-width:96px;border-color:var(--acc);background:rgba(0,229,255,.16);color:var(--acc);font-weight:700}
+  .vol{display:inline-flex;align-items:center;gap:6px;color:var(--dim)}
+  .vol input[type=range]{accent-color:#00e5ff;width:96px;cursor:pointer}
+  @media (max-width:600px){
+    .dock-in{justify-content:center}
+    .now{flex:1 1 100%;text-align:center}
+    .now-meta{justify-content:center}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .eq i{animation:none !important;transform:scaleY(.7)}
+    .tr{transition:none}
+  }
 </style>
 <!-- поиск: этот блок дописывает seo.js, править вручную незачем -->
 <link rel="canonical" href="https://pixset-studio.github.io/byte-blaster/music/">
@@ -64,41 +130,80 @@
 <meta property="og:site_name" content="Byte Blaster">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:title" content="Музыка — BYTE BLASTER">
-<meta property="og:description" content="Саундтрек Byte Blaster: шестнадцать тем — меню, карта мира, одиннадцать миров, босс, звезда и победа.">
+<meta property="og:description" content="Интерактивный саундтрек Byte Blaster: 16 тем с плейлистами, избранным, перемешиванием, режимом 8 бит и фоновым управлением.">
 <meta property="og:url" content="https://pixset-studio.github.io/byte-blaster/music/">
 <meta property="og:image" content="https://pixset-studio.github.io/byte-blaster/assets/logo-512.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Музыка — BYTE BLASTER">
-<meta name="twitter:description" content="Саундтрек Byte Blaster: шестнадцать тем — меню, карта мира, одиннадцать миров, босс, звезда и победа.">
+<meta name="twitter:description" content="Интерактивный саундтрек Byte Blaster: 16 тем с плейлистами, избранным, перемешиванием, режимом 8 бит и фоновым управлением.">
 <meta name="twitter:image" content="https://pixset-studio.github.io/byte-blaster/assets/logo-512.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Byte Blaster","item":"https://pixset-studio.github.io/byte-blaster/"},{"@type":"ListItem","position":2,"name":"Музыка","item":"https://pixset-studio.github.io/byte-blaster/music/"}]}</script>
 <!-- /поиск -->
 </head>
 <body>
 <div class="wrap">
-  <a class="back" href="/byte-blaster/">← на главную</a>
-  <h1>МУЗЫКА ИГРЫ</h1>
-  <p class="sub">Шестнадцать тем Byte Blaster. Каждая собирается нотами прямо в браузере — как в самой игре.</p>
-  <div class="styles" id="styles">
-    <button class="st on" data-style="modern">ОБЫЧНАЯ</button>
-    <button class="st" data-style="chip">8 БИТ</button>
+  <div class="topbar">
+    <a class="back" href="/byte-blaster/" id="backLink">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      <span id="backTxt">на главную</span>
+    </a>
+    <div class="langsw" role="group" aria-label="Language">
+      <button type="button" data-lang="ru" id="langRu">RU</button>
+      <button type="button" data-lang="en" id="langEn">EN</button>
+    </div>
   </div>
+
+  <h1 id="pageTitle">МУЗЫКА ИГРЫ</h1>
+  <p class="sub" id="pageSub">Шестнадцать тем Byte Blaster с плейлистами, избранным и фоновым управлением. Каждая собирается нотами прямо в браузере — без mp3.</p>
+
+  <div class="controls-top">
+    <div class="styles" id="styles">
+      <button type="button" class="st on" data-style="modern" id="stModern">ОБЫЧНАЯ</button>
+      <button type="button" class="st" data-style="chip" id="stChip">8 БИТ</button>
+    </div>
+  </div>
+
+  <div class="playlists" id="playlists" role="tablist" aria-label="Playlists"></div>
   <div class="list" id="list"></div>
-  <p class="note" id="note">
-    Ноты одни и те же, отличается состав: в обычной версии у мелодии есть второй расстроенный
-    голос и мягкий фильтр на всю музыку, в восьмибитной — голые волны без обработки.
-    Переключать можно прямо во время игры трека.
-    <br><br>
-    Треков как файлов не существует: на сайте нет ни одного mp3. Музыка описана нотами
-    и звучит благодаря синтезатору в браузере — ровно так же, как внутри игры.
-  </p>
+
+  <p class="note" id="note"></p>
 </div>
 
-<div class="foot">
-  <button id="prev">PREV</button>
-  <button id="toggle">ИГРАТЬ</button>
-  <button id="next">NEXT</button>
-  <label class="vol"><svg class="ico-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> <input type="range" id="vol" min="0" max="100" value="80"></label>
+<div class="dock" role="region" aria-label="Audio Player">
+  <div class="dock-in">
+    <div class="now">
+      <div class="now-title" id="nowTitle">—</div>
+      <div class="now-meta">
+        <span id="nowPlaylist"></span>
+        <span id="nowTime">0:00 / 0:00</span>
+      </div>
+    </div>
+    <div class="transport">
+      <button type="button" class="tbtn" id="shuffleBtn" title="Shuffle" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+      </button>
+      <button type="button" class="tbtn" id="prev" title="Previous">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+      </button>
+      <button type="button" class="tbtn play" id="toggle">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="toggleIco"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span id="toggleTxt">ИГРАТЬ</span>
+      </button>
+      <button type="button" class="tbtn" id="next" title="Next">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+      </button>
+      <button type="button" class="tbtn" id="repeatBtn" title="Repeat">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        <span id="repeatTxt" style="font-size:10px"></span>
+      </button>
+      <label class="vol">
+        <button type="button" class="tbtn" id="muteBtn" style="min-width:32px;height:32px;padding:0" aria-label="Mute">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="volIco"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+        <input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume">
+      </label>
+    </div>
+  </div>
 </div>
 
 <script src="/byte-blaster/assets/music-data.js"></script>
@@ -106,106 +211,444 @@
 <script>
 (function () {
   'use strict';
-  // Порядок — как игрок встречает темы: меню, карта, одиннадцать миров, затем
-  // особые. Названия миров совпадают с картой мира в игре.
+
+  var PREFS_KEY = 'bbMusicPrefs';
+  var FAVS_KEY = 'bbMusicFavs';
+  var STYLE_KEY = 'bbMusicStyle';
+
+  // Названия и акценты миров строго синхронизированы с WORLDMAP_README.md (v1.0.4).
   var TRACKS = [
-    ['menu',     '01', 'ГЛАВНОЕ МЕНЮ',      'спокойный пульс терминала'],
-    ['worldmap', '02', 'КАРТА МИРА',        'медленно, высоко, с эхом'],
-    ['world0',   '03', 'КИБЕРГОРОД',        'ровный ход, всё блестит'],
-    ['world1',   '04', 'НЕОНОВЫЕ ДЖУНГЛИ',  'живая чаща под кислотным светом'],
-    ['world2',   '05', 'МИР ЛАВЫ',          'тяжёлый жар'],
-    ['world3',   '06',  'ЛЕДЯНЫЕ ПЕЩЕРЫ',    'хрустально и гулко'],
-    ['world4',   '07',  'ТОКСИЧНОЕ БОЛОТО',  'вязко и мутно'],
-    ['world5',   '08', 'НЕБЕСНАЯ КРЕПОСТЬ', 'высота и ветер'],
-    ['world6',   '09', 'МОРСКИЕ ГЛУБИНЫ',   'давление и темнота'],
-    ['world7',   '10', 'ПУСТЫННЫЕ РУИНЫ',   'зной над мёртвым городом'],
-    ['world8',   '11', 'ПУСТОТНАЯ СТАНЦИЯ', 'холодный вакуум'],
-    ['world9',   '12',  'ФИНАЛЬНАЯ КРЕПОСТЬ','последний рубеж'],
-    ['world10',  '13', 'ПРИЗМА-АНОМАЛИЯ',   'преломлённый спектр'],
-    ['boss',     '14', 'БОСС',              'фригийский лад, брейк'],
-    ['star',     '15', 'ЗВЕЗДА',            'короткий разгон'],
-    ['victory',  '16', 'ПОБЕДА',            'маршевая фанфара'],
+    { id: 'menu',     num: '01', group: 'menus',  col: '#00e5ff', ru: 'ГЛАВНОЕ МЕНЮ',        en: 'MAIN MENU',       moodRu: 'спокойный пульс терминала',        moodEn: 'calm pulse of the terminal' },
+    { id: 'worldmap', num: '02', group: 'menus',  col: '#4affa0', ru: 'КАРТА МИРА',          en: 'WORLD MAP',       moodRu: 'медленно, высоко, с эхом',         moodEn: 'slow, high, echoing across sectors' },
+    { id: 'world0',   num: '03', group: 'worlds', col: '#00e5ff', ru: 'КИБЕР-СИТИ',          en: 'CYBER CITY',      moodRu: 'ровный ход, неоновый блеск',       moodEn: 'steady pulse, neon sheen' },
+    { id: 'world1',   num: '04', group: 'worlds', col: '#4affa0', ru: 'НЕОНОВЫЕ ДЖУНГЛИ',    en: 'NEON JUNGLE',     moodRu: 'живая чаща под кислотным светом',  moodEn: 'living thicket under acid glow' },
+    { id: 'world2',   num: '05', group: 'worlds', col: '#ff6a22', ru: 'ЛАВОВЫЙ МИР',         en: 'LAVA WORLD',      moodRu: 'тяжёлый жар плавилен',             moodEn: 'heavy forge heat' },
+    { id: 'world3',   num: '06', group: 'worlds', col: '#88ddff', ru: 'ЛЕДЯНЫЕ ПЕЩЕРЫ',      en: 'ICE CAVES',       moodRu: 'хрустально и гулко',               moodEn: 'crystalline and hollow' },
+    { id: 'world4',   num: '07', group: 'worlds', col: '#f2b85c', ru: 'ПУСТЫННЫЕ РУИНЫ',     en: 'DESERT RUINS',    moodRu: 'зной над забытым городом',         moodEn: 'heat haze over forgotten ruins' },
+    { id: 'world5',   num: '08', group: 'worlds', col: '#b870ff', ru: 'КОСМОСТАНЦИЯ',        en: 'SPACE STATION',   moodRu: 'низкая гравитация и орбита',       moodEn: 'low gravity and cold orbit' },
+    { id: 'world6',   num: '09', group: 'worlds', col: '#28e080', ru: 'ТЁМНЫЙ ЛЕС',          en: 'DARK FOREST',     moodRu: 'датчики в сумрачном лабиринте',    moodEn: 'sensors inside a shadowed maze' },
+    { id: 'world7',   num: '10', group: 'worlds', col: '#c8ff28', ru: 'ТОКСИЧНАЯ ЗОНА',      en: 'TOXIC ZONE',      moodRu: 'вязкие пары и коррозия',           moodEn: 'thick haze and corrosion' },
+    { id: 'world8',   num: '11', group: 'worlds', col: '#96a8ff', ru: 'ГРОЗОВЫЕ ВЕРШИНЫ',    en: 'STORM PEAKS',     moodRu: 'высота, ветер и молнии',           moodEn: 'altitude, crosswind and lightning' },
+    { id: 'world9',   num: '12', group: 'worlds', col: '#ff3b5c', ru: 'ФИНАЛЬНАЯ КРЕПОСТЬ',  en: 'FINAL FORTRESS',  moodRu: 'последний рубеж ядра GRID',        moodEn: 'last bastion of the GRID core' },
+    { id: 'world10',  num: '13', group: 'worlds', col: '#f066ff', ru: 'ПРИЗМА-АНОМАЛИЯ',     en: 'PRISM ANOMALY',   moodRu: 'преломлённый спектр',              moodEn: 'refracted spectrum beyond the map' },
+    { id: 'boss',     num: '14', group: 'combat', col: '#ff4f6e', ru: 'БОСС',                en: 'BOSS FIGHT',      moodRu: 'фригийский лад, жёсткий брейк',    moodEn: 'phrygian mode, driving breakbeat' },
+    { id: 'star',     num: '15', group: 'combat', col: '#ffd700', ru: 'ЗВЕЗДА',              en: 'STAR POWER',      moodRu: 'короткий разгон неуязвимости',     moodEn: 'short invincibility surge' },
+    { id: 'victory',  num: '16', group: 'combat', col: '#4affa0', ru: 'ПОБЕДА',              en: 'VICTORY',         moodRu: 'маршевая фанфара финиша',          moodEn: 'triumphant stage-clear fanfare' }
   ];
 
-  var listEl = document.getElementById('list');
-  var toggleBtn = document.getElementById('toggle');
-  var idx = -1, rows = [];
+  var PLAYLISTS = [
+    { id: 'all',    ru: 'Все',          en: 'All' },
+    { id: 'menus',  ru: 'Меню и карта', en: 'Menus & Map' },
+    { id: 'worlds', ru: 'Миры (11)',    en: 'Worlds (11)' },
+    { id: 'combat', ru: 'Бой и особые', en: 'Combat & Special' },
+    { id: 'favs',   ru: 'Избранное',    en: 'Favorites' }
+  ];
 
-  /* ── Состав ────────────────────────────────────────────────────────────
-     По умолчанию обычный — это оригинальное звучание игры. Выбор запоминаем,
-     чтобы не переключать при каждом заходе. */
+  var player = window.BBPlayer || {
+    style: function (s) { return s || 'modern'; },
+    length: function () { return { seconds: 60 }; },
+    play: function () {},
+    stop: function () {},
+    isPlaying: function () { return false; },
+    onTick: function () {},
+    onEnd: function () {},
+    volume: function () {}
+  };
+
+  function getLang() {
+    var a = document.documentElement.getAttribute('data-site-lang');
+    return a === 'en' ? 'en' : 'ru';
+  }
+  function setLang(l) {
+    l = l === 'en' ? 'en' : 'ru';
+    document.documentElement.setAttribute('data-site-lang', l);
+    document.documentElement.setAttribute('lang', l);
+    try { localStorage.setItem('bbSiteLang', l); } catch (e) {}
+    applyStaticLang();
+    renderPlaylists();
+    renderList();
+    paintNow();
+  }
+  function t(ru, en) { return getLang() === 'en' ? en : ru; }
+
+  function loadJson(k, fb) {
+    try {
+      var r = localStorage.getItem(k);
+      return r ? JSON.parse(r) : fb;
+    } catch (e) { return fb; }
+  }
+  function saveJson(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+
+  var favs = loadJson(FAVS_KEY, []);
+  if (!Array.isArray(favs)) favs = [];
+  var prefs = loadJson(PREFS_KEY, {});
+  if (!prefs || typeof prefs !== 'object') prefs = {};
+
+  var state = {
+    playlist: PLAYLISTS.some(function (p) { return p.id === prefs.playlist; }) ? prefs.playlist : 'all',
+    shuffle: !!prefs.shuffle,
+    repeat: prefs.repeat === 'one' || prefs.repeat === 'off' ? prefs.repeat : 'all',
+    volume: typeof prefs.volume === 'number' ? Math.max(0, Math.min(100, prefs.volume)) : 80,
+    muted: false,
+    prevVolume: 80,
+    currentId: TRACKS.some(function (x) { return x.id === prefs.lastTrack; }) ? prefs.lastTrack : TRACKS[0].id,
+    step: 0,
+    total: 0
+  };
+
+  function persistPrefs() {
+    saveJson(PREFS_KEY, {
+      playlist: state.playlist,
+      shuffle: state.shuffle,
+      repeat: state.repeat,
+      volume: state.volume,
+      lastTrack: state.currentId
+    });
+  }
+
+  function isFav(id) { return favs.indexOf(id) >= 0; }
+  function toggleFav(id) {
+    var i = favs.indexOf(id);
+    if (i >= 0) favs.splice(i, 1);
+    else favs.push(id);
+    saveJson(FAVS_KEY, favs);
+    renderPlaylists();
+    renderList();
+  }
+
+  function getQueue() {
+    if (state.playlist === 'all') return TRACKS.slice();
+    if (state.playlist === 'favs') return TRACKS.filter(function (x) { return isFav(x.id); });
+    return TRACKS.filter(function (x) { return x.group === state.playlist; });
+  }
+
+  function findTrack(id) {
+    for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return TRACKS[i];
+    return TRACKS[0];
+  }
+
+  function mmss(s) {
+    s = Math.max(0, Math.round(Number(s) || 0));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  var listEl = document.getElementById('list');
+  var plEl = document.getElementById('playlists');
+  var toggleBtn = document.getElementById('toggle');
+  var toggleTxt = document.getElementById('toggleTxt');
+  var toggleIco = document.getElementById('toggleIco');
+  var shuffleBtn = document.getElementById('shuffleBtn');
+  var repeatBtn = document.getElementById('repeatBtn');
+  var repeatTxt = document.getElementById('repeatTxt');
+  var volInput = document.getElementById('vol');
+  var muteBtn = document.getElementById('muteBtn');
+  var volIco = document.getElementById('volIco');
   var styleBtns = [].slice.call(document.querySelectorAll('.st'));
+  var rowMap = Object.create(null);
+
   function setStyle(name, remember) {
-    var s = window.BBPlayer.style(name);
+    var s = player.style(name);
     styleBtns.forEach(function (b) { b.classList.toggle('on', b.dataset.style === s); });
-    if (remember) { try { localStorage.setItem('bbMusicStyle', s); } catch (e) {} }
+    if (remember) { try { localStorage.setItem(STYLE_KEY, s); } catch (e) {} }
   }
   styleBtns.forEach(function (b) {
     b.onclick = function () { setStyle(b.dataset.style, true); };
   });
-  var saved = null;
-  try { saved = localStorage.getItem('bbMusicStyle'); } catch (e) {}
-  setStyle(saved || 'modern', false);
+  var savedStyle = null;
+  try { savedStyle = localStorage.getItem(STYLE_KEY); } catch (e) {}
+  setStyle(savedStyle || 'modern', false);
 
-  function mmss(s) {
-    s = Math.max(0, Math.round(s));
-    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  function updateMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    var tr = findTrack(state.currentId);
+    if (!tr) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: getLang() === 'en' ? tr.en : tr.ru,
+        artist: 'Pixset Studio',
+        album: 'Byte Blaster OST',
+        artwork: [{ src: '/byte-blaster/assets/logo-512.png', sizes: '512x512', type: 'image/png' }]
+      });
+      navigator.mediaSession.playbackState = player.isPlaying() ? 'playing' : 'paused';
+    } catch (e) {}
   }
 
-  TRACKS.forEach(function (t, i) {
-    var row = document.createElement('div');
-    row.className = 'tr';
-    var len = window.BBPlayer.length(t[0]);
-    row.innerHTML =
-      '<span class="ico">' + t[1] + '</span>' +
-      '<span class="nm"><b></b><span></span><span class="bar"><i></i></span></span>' +
-      '<span class="dur">' + (len ? mmss(len.seconds) : '—') + '</span>';
-    row.querySelector('b').textContent = t[2];
-    row.querySelector('.nm span').textContent = t[3];
-    row.onclick = function () { select(i); };
-    listEl.appendChild(row);
-    rows.push(row);
+  function wireMediaSessionHandlers() {
+    if (!('mediaSession' in navigator)) return;
+    var handlers = {
+      play: function () { playTrack(state.currentId); },
+      pause: function () { player.stop(); paintNow(); },
+      previoustrack: function () { stepTrack(-1); },
+      nexttrack: function () { stepTrack(1); }
+    };
+    Object.keys(handlers).forEach(function (k) {
+      try { navigator.mediaSession.setActionHandler(k, handlers[k]); } catch (e) {}
+    });
+  }
+
+  function applyStaticLang() {
+    var en = getLang() === 'en';
+    document.getElementById('langRu').classList.toggle('on', !en);
+    document.getElementById('langEn').classList.toggle('on', en);
+    document.getElementById('backTxt').textContent = en ? 'back to home' : 'на главную';
+    document.getElementById('pageTitle').textContent = en ? 'GAME SOUNDTRACK' : 'МУЗЫКА ИГРЫ';
+    document.getElementById('pageSub').textContent = en
+      ? 'Sixteen Byte Blaster themes with playlists, favorites, shuffle and background media controls. Synthesized live in the browser — no mp3 files.'
+      : 'Шестнадцать тем Byte Blaster с плейлистами, избранным, перемешиванием и фоновым управлением. Каждая собирается нотами прямо в браузере — без mp3.';
+    document.getElementById('stModern').textContent = en ? 'MODERN' : 'ОБЫЧНАЯ';
+    document.getElementById('stChip').textContent = en ? '8-BIT' : '8 БИТ';
+    document.getElementById('note').textContent = en
+      ? 'Same notes, different instruments: Modern adds a detuned second voice and a warm filter; 8-Bit uses raw waves. Switch live while playing. Hotkeys: Space play/pause, Arrows prev/next, F favorite. Background playback uses your system Media Session controls.'
+      : 'Ноты одни и те же, отличается состав: в обычной версии у мелодии есть второй расстроенный голос и мягкий фильтр, в 8-битной — чистые волны. Переключать можно прямо во время трека. Клавиши: Пробел — пауза/пуск, Стрелки — соседний трек, F — в избранное. Поддерживается фоновое управление через системный медиаплеер (Media Session).';
+  }
+
+  function renderPlaylists() {
+    plEl.innerHTML = '';
+    PLAYLISTS.forEach(function (pl) {
+      var cnt = pl.id === 'all' ? TRACKS.length
+        : pl.id === 'favs' ? favs.length
+        : TRACKS.filter(function (x) { return x.group === pl.id; }).length;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pl' + (state.playlist === pl.id ? ' on' : '');
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', state.playlist === pl.id ? 'true' : 'false');
+      b.innerHTML = '<span></span><span class="pl-cnt">' + cnt + '</span>';
+      b.firstChild.textContent = getLang() === 'en' ? pl.en : pl.ru;
+      b.onclick = function () {
+        state.playlist = pl.id;
+        persistPrefs();
+        renderPlaylists();
+        renderList();
+        paintNow();
+      };
+      plEl.appendChild(b);
+    });
+  }
+
+  function renderList() {
+    listEl.innerHTML = '';
+    rowMap = Object.create(null);
+    var q = getQueue();
+    if (!q.length) {
+      var emp = document.createElement('div');
+      emp.className = 'empty';
+      emp.textContent = t(
+        'В избранном пока пусто. Нажмите на звезду справа от любого трека.',
+        'Your favorites playlist is empty. Click the star next to any track.'
+      );
+      listEl.appendChild(emp);
+      return;
+    }
+
+    q.forEach(function (tr) {
+      var row = document.createElement('div');
+      row.className = 'tr';
+      row.style.setProperty('--tcol', tr.col);
+      var len = player.length(tr.id);
+      var durTxt = len && len.seconds ? mmss(len.seconds) : '—';
+      var fav = isFav(tr.id);
+
+      var ico = document.createElement('span');
+      ico.className = 'ico';
+      ico.innerHTML = '<span class="num-txt">' + tr.num + '</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>';
+
+      var nm = document.createElement('span');
+      nm.className = 'nm';
+      var title = document.createElement('b');
+      title.textContent = getLang() === 'en' ? tr.en : tr.ru;
+      var mood = document.createElement('span');
+      mood.className = 'mood';
+      mood.textContent = getLang() === 'en' ? tr.moodEn : tr.moodRu;
+      var bar = document.createElement('span');
+      bar.className = 'bar';
+      var barFill = document.createElement('i');
+      bar.appendChild(barFill);
+      bar.onclick = function (e) {
+        e.stopPropagation();
+        if (tr.id !== state.currentId || typeof player.seek !== 'function') return;
+        var rect = bar.getBoundingClientRect();
+        var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / (rect.width || 1)));
+        player.seek(ratio);
+      };
+      nm.appendChild(title);
+      nm.appendChild(mood);
+      nm.appendChild(bar);
+
+      var favBtn = document.createElement('button');
+      favBtn.type = 'button';
+      favBtn.className = 'fav' + (fav ? ' on' : '');
+      favBtn.setAttribute('aria-label', t('Избранное', 'Favorite'));
+      favBtn.setAttribute('aria-pressed', fav ? 'true' : 'false');
+      favBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="' + (fav ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>';
+      favBtn.onclick = function (e) {
+        e.stopPropagation();
+        toggleFav(tr.id);
+      };
+
+      var dur = document.createElement('span');
+      dur.className = 'dur';
+      dur.textContent = durTxt;
+
+      row.appendChild(ico);
+      row.appendChild(nm);
+      row.appendChild(favBtn);
+      row.appendChild(dur);
+      row.onclick = function () {
+        if (tr.id === state.currentId && player.isPlaying()) {
+          player.stop();
+          paintNow();
+        } else {
+          playTrack(tr.id);
+        }
+      };
+      listEl.appendChild(row);
+      rowMap[tr.id] = row;
+    });
+    paintNow();
+  }
+
+  function paintNow() {
+    var playing = !!player.isPlaying();
+    var tr = findTrack(state.currentId);
+    Object.keys(rowMap).forEach(function (id) {
+      var r = rowMap[id];
+      r.classList.toggle('on', id === state.currentId);
+      r.classList.toggle('playing', id === state.currentId && playing);
+    });
+    document.getElementById('nowTitle').textContent = tr ? (getLang() === 'en' ? tr.en : tr.ru) : '—';
+    var plObj = PLAYLISTS.find(function (p) { return p.id === state.playlist; }) || PLAYLISTS[0];
+    document.getElementById('nowPlaylist').textContent = getLang() === 'en' ? plObj.en : plObj.ru;
+    toggleTxt.textContent = playing ? t('ПАУЗА', 'PAUSE') : t('ИГРАТЬ', 'PLAY');
+    toggleIco.innerHTML = playing
+      ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
+      : '<polygon points="5 3 19 12 5 21 5 3"/>';
+    shuffleBtn.classList.toggle('on', state.shuffle);
+    shuffleBtn.setAttribute('aria-pressed', state.shuffle ? 'true' : 'false');
+    repeatBtn.classList.toggle('on', state.repeat !== 'off');
+    repeatTxt.textContent = state.repeat === 'one' ? '1' : '';
+    var len = tr ? player.length(tr.id) : null;
+    var totSec = len && len.seconds ? len.seconds : 0;
+    var curSec = state.total > 0 ? (state.step / state.total) * totSec : 0;
+    document.getElementById('nowTime').textContent = mmss(curSec) + ' / ' + mmss(totSec);
+    volIco.innerHTML = state.muted || state.volume === 0
+      ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'
+      : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
+    updateMediaSession();
+  }
+
+  function playTrack(id) {
+    state.currentId = id;
+    state.step = 0;
+    persistPrefs();
+    player.play(id);
+    paintNow();
+  }
+
+  function stepTrack(dir) {
+    var q = getQueue();
+    if (!q.length) q = TRACKS.slice();
+    if (state.shuffle && q.length > 1) {
+      var pick = q[Math.floor(Math.random() * q.length)];
+      if (pick.id === state.currentId) pick = q[(q.indexOf(pick) + 1) % q.length];
+      playTrack(pick.id);
+      return;
+    }
+    var cur = q.findIndex(function (x) { return x.id === state.currentId; });
+    if (cur < 0) cur = 0;
+    var next = (cur + dir + q.length) % q.length;
+    playTrack(q[next].id);
+  }
+
+  player.onTick(function (step, total) {
+    state.step = step;
+    state.total = total;
+    var row = rowMap[state.currentId];
+    if (row && total > 0) {
+      row.querySelector('.bar i').style.width = (step / total * 100).toFixed(1) + '%';
+    }
+    var tr = findTrack(state.currentId);
+    var len = tr ? player.length(tr.id) : null;
+    var totSec = len && len.seconds ? len.seconds : 0;
+    var curSec = total > 0 ? (step / total) * totSec : 0;
+    document.getElementById('nowTime').textContent = mmss(curSec) + ' / ' + mmss(totSec);
   });
 
-  function paint() {
-    rows.forEach(function (r, i) { r.classList.toggle('on', i === idx); });
-    toggleBtn.textContent = window.BBPlayer.isPlaying() ? 'ПАУЗА' : 'ИГРАТЬ';
-  }
-
-  function select(i) {
-    if (i === idx && window.BBPlayer.isPlaying()) { window.BBPlayer.stop(); paint(); return; }
-    idx = (i + TRACKS.length) % TRACKS.length;
-    window.BBPlayer.play(TRACKS[idx][0]);
-    paint();
-  }
-
-  window.BBPlayer.onTick(function (step, total) {
-    var row = rows[idx];
-    if (!row) return;
-    row.querySelector('.bar i').style.width = (step / total * 100).toFixed(1) + '%';
+  player.onEnd(function () {
+    if (state.repeat === 'one') {
+      playTrack(state.currentId);
+      return;
+    }
+    var q = getQueue();
+    if (state.repeat === 'off' && q.length) {
+      var cur = q.findIndex(function (x) { return x.id === state.currentId; });
+      if (cur === q.length - 1 && !state.shuffle) {
+        player.stop();
+        paintNow();
+        return;
+      }
+    }
+    stepTrack(1);
   });
-  // Трек кончился — сам переходим к следующему, как в плейлисте.
-  window.BBPlayer.onEnd(function () { select(idx + 1); });
 
   toggleBtn.onclick = function () {
-    if (window.BBPlayer.isPlaying()) { window.BBPlayer.stop(); paint(); }
-    else select(idx < 0 ? 0 : idx);
+    if (player.isPlaying()) { player.stop(); paintNow(); }
+    else playTrack(state.currentId);
   };
-  document.getElementById('prev').onclick = function () { select(idx - 1); };
-  document.getElementById('next').onclick = function () { select(idx + 1); };
-  document.getElementById('vol').oninput = function () { window.BBPlayer.volume(this.value / 100); };
+  document.getElementById('prev').onclick = function () { stepTrack(-1); };
+  document.getElementById('next').onclick = function () { stepTrack(1); };
+  shuffleBtn.onclick = function () {
+    state.shuffle = !state.shuffle;
+    persistPrefs();
+    paintNow();
+  };
+  repeatBtn.onclick = function () {
+    state.repeat = state.repeat === 'all' ? 'one' : (state.repeat === 'one' ? 'off' : 'all');
+    persistPrefs();
+    paintNow();
+  };
 
-  // Пробел — играть/пауза, стрелки — соседний трек. Обычное поведение плеера.
+  volInput.value = String(state.volume);
+  player.volume(state.volume / 100);
+  volInput.oninput = function () {
+    state.volume = Number(this.value) || 0;
+    state.muted = state.volume === 0;
+    player.volume(state.volume / 100);
+    persistPrefs();
+    paintNow();
+  };
+  muteBtn.onclick = function () {
+    if (!state.muted) {
+      state.prevVolume = state.volume || 80;
+      state.muted = true;
+      state.volume = 0;
+    } else {
+      state.muted = false;
+      state.volume = state.prevVolume || 80;
+    }
+    volInput.value = String(state.volume);
+    player.volume(state.volume / 100);
+    persistPrefs();
+    paintNow();
+  };
+
+  document.getElementById('langRu').onclick = function () { setLang('ru'); };
+  document.getElementById('langEn').onclick = function () { setLang('en'); };
+
   document.addEventListener('keydown', function (e) {
-    // На кнопке пробел и так её нажимает — иначе выбор состава заодно ставил
-    // бы музыку на паузу.
     if (e.target && /INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)) return;
     if (e.code === 'Space') { e.preventDefault(); toggleBtn.click(); }
-    else if (e.code === 'ArrowDown' || e.code === 'ArrowRight') select(idx + 1);
-    else if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') select(idx - 1);
+    else if (e.code === 'ArrowDown' || e.code === 'ArrowRight') { e.preventDefault(); stepTrack(1); }
+    else if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') { e.preventDefault(); stepTrack(-1); }
+    else if (e.key === 'f' || e.key === 'F') { toggleFav(state.currentId); }
   });
 
-  paint();
+  wireMediaSessionHandlers();
+  applyStaticLang();
+  renderPlaylists();
+  renderList();
 })();
 </script>
 <script type="module" src="/byte-blaster/assets/pixset-sale-banner.js"></script>

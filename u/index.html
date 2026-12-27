@@ -398,6 +398,7 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
 <script src="/assets/pixset-me.js?v=822f1690"></script>
 <script src="/Hearthhold/assets/hh-achievements.js"></script>
 <script src="/byte-blaster/assets/bb-achievements.js"></script>
+<script src="/byte-blaster/assets/bb-worlds.js"></script>
 <script type="module">
 import {
   supabase, getPublicProfile, sendFriendRequest, getFriends, humanError,
@@ -548,6 +549,9 @@ function gameCard(g, index) {
         <div class="gbar"><i style="width:${pct}%"></i></div>
       </div>` : ''}
     ${groups || `<p class="dim">${esc(L('Игрок ещё не начинал.', 'This player has not started yet.'))}</p>`}
+    ${slug === 'byte-blaster' ? `
+      <div class="gsec">${esc(L('Прогресс по мирам и коллекциям', 'World & Collection Progress'))}</div>
+      <div class="hh-ach-host" data-bb-worlds-idx="${index}"></div>` : ''}
     ${hasAchShowcase ? `
       <div class="gsec">${esc(L('Достижения в игре (100)', 'In-Game Achievements (100)'))}</div>
       <div class="hh-ach-host" data-${slug === 'byte-blaster' ? 'bb' : 'hh'}-ach-idx="${index}"></div>` : ''}
@@ -559,6 +563,19 @@ function gameCard(g, index) {
 function mountGameAchShowcases(games) {
   clearAchShowcases();
   const readOnlyStorage = { getItem: () => null, setItem: () => {} };
+  const wApi = window.ByteBlasterWorlds;
+  if (wApi && wApi.mount) {
+    $('games').querySelectorAll('[data-bb-worlds-idx]').forEach((hostEl) => {
+      const idx = Number(hostEl.dataset.bbWorldsIdx);
+      const g = games[idx];
+      const d = (g && g.data) || {};
+      const ctl = wApi.mount(hostEl, {
+        storage: readOnlyStorage,
+        remoteStats: d,
+      });
+      if (ctl) achShowcaseRefs.push(ctl);
+    });
+  }
   const bbApi = window.ByteBlasterAchievements;
   if (bbApi && bbApi.mountShowcase) {
     $('games').querySelectorAll('[data-bb-ach-idx]').forEach((hostEl) => {
@@ -566,7 +583,7 @@ function mountGameAchShowcases(games) {
       const g = games[idx];
       const d = (g && g.data) || {};
       const ctl = bbApi.mountShowcase(hostEl, {
-        atlasUrl: '/byte-blaster/assets/ach-atlas.webp',
+        atlasUrl: '/byte-blaster/assets/ach-atlas.webp?v=1.0.4-ach100',
         readOnly: true,
         compact: true,
         storage: readOnlyStorage,

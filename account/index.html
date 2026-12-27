@@ -650,6 +650,7 @@ catch(e){d.setAttribute('data-site-lang','ru');}})();
 <script src="/assets/pixset-me.js?v=822f1690"></script>
 <script src="/Hearthhold/assets/hh-achievements.js"></script>
 <script src="/byte-blaster/assets/bb-achievements.js"></script>
+<script src="/byte-blaster/assets/bb-worlds.js"></script>
 <script type="module">
 import {
   supabase, register, login, logout, resetPassword,
@@ -1409,18 +1410,31 @@ async function renderMyProgress(nickname) {
         <div class="gbar"><i style="width:${pct}%"></i></div>
       </div>` : ''}
       ${groupsHtml}
+      ${slug === 'byte-blaster' ? `<div class="gsec">${esc(L('Прогресс по мирам и коллекциям', 'World & Collection Progress'))}</div><div class="hh-ach-host" data-acct-bb-worlds="${idx}"></div>` : ''}
       ${hasAch ? `<div class="gsec">${esc(L('Достижения в игре (100)', 'In-Game Achievements (100)'))}</div><div class="hh-ach-host" data-acct-${slug === 'byte-blaster' ? 'bb' : 'hh'}-ach="${idx}"></div>` : ''}
     </div>`;
   }).join('');
 
   const readOnlyStorage = { getItem: () => null, setItem: () => {} };
+  const wApi = window.ByteBlasterWorlds;
+  if (wApi && wApi.mount) {
+    host.querySelectorAll('[data-acct-bb-worlds]').forEach((el) => {
+      const g = games[Number(el.dataset.acctBbWorlds)];
+      const d = (g && g.data) || {};
+      const ctl = wApi.mount(el, {
+        storage: g._localOnly ? undefined : readOnlyStorage,
+        remoteStats: g._localOnly ? undefined : d,
+      });
+      if (ctl) progAchRefs.push(ctl);
+    });
+  }
   const bbApi = window.ByteBlasterAchievements;
   if (bbApi && bbApi.mountShowcase) {
     host.querySelectorAll('[data-acct-bb-ach]').forEach((el) => {
       const g = games[Number(el.dataset.acctBbAch)];
       const d = (g && g.data) || {};
       const ctl = bbApi.mountShowcase(el, {
-        atlasUrl: '/byte-blaster/assets/ach-atlas.webp',
+        atlasUrl: '/byte-blaster/assets/ach-atlas.webp?v=1.0.4-ach100',
         readOnly: !g._localOnly,
         compact: true,
         storage: g._localOnly ? undefined : readOnlyStorage,

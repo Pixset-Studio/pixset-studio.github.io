@@ -977,3 +977,76 @@ h1 .h-ico, h2 .h-ico { display: inline-block; }
 .hh-ach-prog-fill { height: 100%; background: var(--cyan); transition: width .2s ease; }
 .hh-ach-empty { padding: 18px 14px; text-align: center; border-radius: 8px; border: 1px dashed var(--line); color: var(--dim); font-size: 13px; }
 @media (max-width: 540px) { .hh-ach-grid { grid-template-columns: 1fr; } }
+
+/* ── Интерактивная База знаний и бестиарий (.bb-kb-*) ── */
+.bb-kb { display: flex; flex-direction: column; gap: 12px; margin: 14px 0 8px; }
+.bb-kb-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.bb-kb-search-wrap {
+  position: relative; flex: 1 1 240px; min-width: 0;
+  display: flex; align-items: center;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
+  padding: 0 10px; gap: 8px; color: var(--dim);
+}
+.bb-kb-search-wrap:focus-within { border-color: var(--cyan); color: var(--cyan); }
+.bb-kb-search {
+  flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: var(--text);
+  font-family: var(--mono); font-size: 13.5px; padding: 10px 0; outline: none;
+}
+.bb-kb-spoiler-btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 13px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+  color: var(--dim); font-family: var(--mono); font-size: 12px; cursor: pointer;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.bb-kb-spoiler-btn:hover { border-color: var(--cyan); color: var(--text); }
+.bb-kb-spoiler-btn.on { border-color: #ff4f6e; background: rgba(255,79,110,.14); color: #ffb3c0; }
+.bb-kb-tabs, .bb-kb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bb-kb-tab, .bb-kb-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px;
+  border: 1px solid var(--line); border-radius: 5px; background: var(--bg-2);
+  color: var(--dim); font-family: var(--mono); font-size: 11.5px; cursor: pointer;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.bb-kb-tab:hover, .bb-kb-chip:hover { border-color: var(--cyan); color: var(--text); }
+.bb-kb-tab.on { border-color: var(--cyan); background: rgba(0,255,255,.12); color: var(--cyan); font-weight: 700; }
+.bb-kb-chip.on { border-color: var(--magenta); background: rgba(255,0,255,.12); color: #f6b8ff; font-weight: 700; }
+.bb-kb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(238px, 1fr)); gap: 10px; }
+.bb-kb-card {
+  position: relative; display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 13px; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--panel); overflow: hidden;
+  transition: transform .16s ease, border-color .16s ease;
+}
+.bb-kb-card::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 2px;
+  background: var(--kcol, var(--cyan)); opacity: .9;
+}
+.bb-kb-card:hover { transform: translateY(-2px); border-color: var(--kcol, var(--cyan)); }
+.bb-kb-card.is-spoiler { border-style: dashed; background: rgba(255,79,110,.05); }
+.bb-kb-chead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bb-kb-code {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+  padding: 2px 6px; border-radius: 3px; border: 1px solid var(--kcol, var(--cyan));
+  color: var(--kcol, var(--cyan));
+}
+.bb-kb-kind { font-family: var(--mono); font-size: 10px; letter-spacing: .8px; color: var(--dim); }
+.bb-kb-ctitle { font-family: var(--pixel); font-size: 10px; line-height: 1.4; color: #eef; }
+.bb-kb-cmeta { font-family: var(--mono); font-size: 11px; color: var(--kcol, var(--cyan)); }
+.bb-kb-cdesc { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--dim); }
+.bb-kb-ctip {
+  margin-top: auto; display: flex; align-items: flex-start; gap: 6px;
+  padding-top: 7px; border-top: 1px solid rgba(255,255,255,.07);
+  font-family: var(--mono); font-size: 11px; line-height: 1.4; color: #c7dcf5;
+}
+.bb-kb-ctip svg { flex: 0 0 auto; margin-top: 2px; color: var(--kcol, var(--cyan)); }
+.bb-kb-reveal {
+  margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; border-radius: 4px; border: 1px solid rgba(255,79,110,.6);
+  background: rgba(255,79,110,.12); color: #ffc2cc; font-family: var(--mono); font-size: 11px; cursor: pointer;
+}
+.bb-kb-reveal:hover { background: rgba(255,79,110,.22); color: #fff; }
+.bb-kb-empty {
+  grid-column: 1 / -1; padding: 20px 14px; text-align: center;
+  border: 1px dashed var(--line); border-radius: 7px; color: var(--dim); font-size: 13px;
+}
+@media (max-width: 540px) { .bb-kb-grid { grid-template-columns: 1fr; } }

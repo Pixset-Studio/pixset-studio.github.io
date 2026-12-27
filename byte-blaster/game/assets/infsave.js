@@ -6,17 +6,20 @@
 #bbInfResume h2{font-size:calc(19px * var(--bbText, 1));color:#f3e8ff;text-shadow:0 0 18px rgba(192,132,252,0.65);letter-spacing:3.5px;margin:0;display:inline-flex;align-items:center;gap:10px}
 #bbInfResume .irSub{font-family:var(--bbFontMono);font-size:calc(13px * var(--bbText, 1));color:#c4b5fd;letter-spacing:1.4px;margin-top:-8px}
 #bbInfResume .irCards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:stretch;width:100%;max-width:min(980px,100%)}
-#bbInfResume .irCard{background:url('assets/ui-card-frame.webp?v=1.0.4') center / 100% 100% no-repeat rgba(12,10,30,0.82);border:none;
-  border-radius:12px;box-sizing:border-box;padding:24px 22px;cursor:pointer;
-  transition:transform .22s cubic-bezier(0.16,1,0.3,1),filter .2s ease,box-shadow .2s ease,background .2s ease;
+#bbInfResume .irCard{background:linear-gradient(180deg,rgba(14,10,34,0.92),rgba(8,6,20,0.96));
+  border:2px solid transparent;border-image-source:url('assets/ui-card-frame.webp?v=1.0.4');
+  border-image-slice:48;border-image-width:14px;border-image-repeat:stretch;
+  border-radius:0;box-sizing:border-box;padding:22px 22px;cursor:pointer;
+  clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);
+  transition:transform .22s cubic-bezier(0.16,1,0.3,1),filter .2s ease,background .2s ease;
   text-align:center;flex:1 1 260px;min-width:220px;max-width:min(340px,100%);min-height:212px;
   display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;
-  box-shadow:0 16px 36px rgba(0,0,0,0.62)}
-#bbInfResume .irCard:hover,#bbInfResume .irCard:focus-visible{outline:none;filter:brightness(1.16);transform:translateY(-4px) scale(1.02);box-shadow:0 18px 42px rgba(192,132,252,0.28)}
+  box-shadow:none}
+#bbInfResume .irCard:hover,#bbInfResume .irCard:focus-visible{outline:none;filter:brightness(1.18);transform:translateY(-4px) scale(1.02)}
 #bbInfResume .irCard.irPortal{border-color:rgba(56,232,255,0.45)}
-#bbInfResume .irCard.irPortal:hover,#bbInfResume .irCard.irPortal:focus-visible{border-color:#38e8ff;box-shadow:0 18px 42px rgba(56,232,255,0.26)}
+#bbInfResume .irCard.irPortal:hover,#bbInfResume .irCard.irPortal:focus-visible{border-color:#38e8ff;box-shadow:none;filter:brightness(1.22) drop-shadow(0 0 18px rgba(56,232,255,0.28))}
 #bbInfResume .irCard.irTower{border-color:rgba(255,140,36,0.45)}
-#bbInfResume .irCard.irTower:hover,#bbInfResume .irCard.irTower:focus-visible{border-color:#ff8c24;box-shadow:0 18px 42px rgba(255,140,36,0.26)}
+#bbInfResume .irCard.irTower:hover,#bbInfResume .irCard.irTower:focus-visible{border-color:#ff8c24;box-shadow:none;filter:brightness(1.22) drop-shadow(0 0 18px rgba(255,140,36,0.28))}
 #bbInfResume .irIcon{display:flex;align-items:center;justify-content:center;color:#c084fc;margin-bottom:2px}
 #bbInfResume .irCard.irPortal .irIcon{color:#38e8ff}
 #bbInfResume .irCard.irTower .irIcon{color:#ff8c24}
